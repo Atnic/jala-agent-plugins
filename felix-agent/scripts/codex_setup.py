@@ -175,7 +175,7 @@ def catalog(name):
         "truncation_policy": {"mode": "tokens", "limit": 10000},
         "context_window": 256000, "effective_context_window_percent": 90,
         "experimental_supported_tools": [], "input_modalities": ["text"],
-        "supports_search_tool": False, "use_responses_lite": False,
+        "supports_search_tool": True, "use_responses_lite": False,
         "node_repl_disabled": True, "tool_mode": "direct",
     }]}
 
