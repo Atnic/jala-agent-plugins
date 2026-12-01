@@ -1,0 +1,130 @@
+"""Temporary loopback form: verify an API Contact key, then save in the OS store."""
+
+from __future__ import annotations
+
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hmac
+import html
+import json
+from pathlib import Path
+import secrets
+import sys
+import threading
+import time
+import webbrowser
+
+from client import Client
+from runtime import Connections, FelixError, normalize_url, profile_name
+
+
+def setup_server(name, *, connections=None, verify=None, lifetime=900):
+    name = profile_name(name)
+    connections = connections or Connections()
+    token, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(20)
+    content = (Path(__file__).parents[1] / "assets/connection-setup.html").read_text(encoding="utf-8")
+    content = content.replace("__NONCE__", nonce).replace("__CONNECTION__", html.escape(name)).encode()
+    lock = threading.Lock()
+
+    def check(connection):
+        Client(connection).request("agents.get", params={"agent_id": "agent_felix"})
+
+    verify = verify or check
+
+    class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            self.request.settimeout(5)
+            super().setup()
+
+        def log_message(self, *_args):
+            pass
+
+        def respond(self, status, value, *, document=False):
+            body = content if document else json.dumps(value).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "text/html; charset=utf-8" if document else "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'")
+            self.end_headers()
+            try:
+                self.wfile.write(body)
+            except OSError:
+                pass
+
+        def valid_host(self):
+            return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
+
+        def expired(self):
+            return self.server.completed or time.monotonic() >= self.server.deadline
+
+        def do_GET(self):
+            if not self.valid_host() or self.path != "/":
+                self.respond(404, {"error": "Not found."})
+            elif self.expired():
+                self.respond(410, {"error": "Setup ended. Run connections setup again."})
+            else:
+                self.respond(200, {}, document=True)
+
+        def do_POST(self):
+            origin = f"http://127.0.0.1:{self.server.server_port}"
+            supplied = self.headers.get("X-Setup-Token", "")
+            if (not self.valid_host() or self.path != "/api/setup" or self.headers.get("Origin") != origin
+                    or not hmac.compare_digest(supplied.encode(), token.encode())):
+                self.respond(403, {"error": "Invalid local setup session. Reopen the setup form."})
+                return
+            if self.headers.get("Content-Type") != "application/json":
+                self.respond(415, {"error": "Expected JSON from the local setup form."})
+                return
+            if not lock.acquire(blocking=False):
+                self.respond(409, {"error": "Connection verification is already running."})
+                return
+            try:
+                if self.expired():
+                    self.respond(410, {"error": "Setup ended. Run connections setup again."})
+                    return
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 16384:
+                    raise FelixError("Setup request is empty or too large.")
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict) or set(payload) != {"base_url", "api_key"}:
+                    raise FelixError("Provide the instance URL and API Contact key.")
+                key = payload["api_key"]
+                if not isinstance(key, str) or not 8 <= len(key) <= 4096 or not all(33 <= ord(c) <= 126 for c in key):
+                    raise FelixError("Enter the Felix API key generated for an API Contact.")
+                connection = {"base_url": normalize_url(payload["base_url"]), "api_key": key}
+                verify(connection)
+                public = connections.save(name, connection["base_url"], key)
+                self.server.result = {"connection": name, "base_url": public["base_url"], "verified": True, "storage": "native"}
+                self.server.completed = True
+                self.respond(200, {"ok": True, **self.server.result})
+            except FelixError as error:
+                self.respond(400, {"error": str(error)})
+            except (ValueError, UnicodeError, OSError):
+                self.respond(400, {"error": "Setup could not be saved. Check the form and local credential-store access."})
+            except Exception:
+                self.respond(500, {"error": "Connection setup failed. Check Felix and OS credential-store access."})
+            finally:
+                lock.release()
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    server.timeout = 0.25
+    server.completed = False
+    server.result = None
+    server.deadline = time.monotonic() + lifetime
+    server.setup_url = f"http://127.0.0.1:{server.server_port}/#session={token}"
+    return server
+
+
+def run_setup(name):
+    with setup_server(name) as server:
+        print("Local Felix connection setup: " + server.setup_url, file=sys.stderr, flush=True)
+        if not webbrowser.open(server.setup_url):
+            print("Open the local link above in your browser to continue.", file=sys.stderr, flush=True)
+        while not server.completed and time.monotonic() < server.deadline:
+            server.handle_request()
+        if not server.completed:
+            raise FelixError("Setup expired before saving. Run connections setup again.")
+        return server.result

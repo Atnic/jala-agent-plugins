@@ -23,7 +23,7 @@
     {
       "name": "felix-agent",
       "source": "./felix-agent",
-      "description": "Set up, manage, troubleshoot, and configure a local Felix Agent deployment and its custom skills."
+      "description": "Manage Felix deployments and communicate with named local or remote instances through the full Agents API."
     },
     {
       "name": "figma-ui",

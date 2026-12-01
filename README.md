@@ -54,7 +54,7 @@ See [`crisp-jala/README.md`](crisp-jala/README.md) for setup and local installat
 
 ### `felix-agent`
 
-Set up and manage a local Felix Agent deployment, connections, and custom skills. Requires Git, Docker Compose v2, Python 3 for backups, and interactive setup. See [setup](felix-agent/README.md).
+Set up and manage Felix deployments and custom skills, or communicate with multiple named local/remote instances through the full Agents API. API access uses Python 3.9+, a local connection form, and the OS credential store; local deployment management also requires Git and Docker Compose v2. See [setup and API access](felix-agent/README.md).
 
 ### `figma-ui`
 
@@ -284,7 +284,7 @@ Complete the selected plugin's requirements:
 | `9router-jala` | Python 3.9+, `keyring`, and a per-user API key; native saved-key support on macOS/Windows/Linux; see [setup](9router-jala/README.md). |
 | `app-store-connect` | Python 3.9+, `pip` and network access for the first runtime install, App Store Connect API access and a team or individual `.p8` key; individual transaction reads additionally require an In-App Purchase key with matching issuer and app identifiers, plus Keychain, Windows Credential Manager, or Linux Secret Service; see [setup](app-store-connect/README.md). |
 | `crisp-jala` | Python 3.9+, native OS secret store, and browser network inspection for login-session capture; see [setup](crisp-jala/README.md). |
-| `felix-agent` | Docker Engine or Desktop with Compose v2, Git, Python 3 for backups, and interactive Felix setup. See [setup](felix-agent/README.md). |
+| `felix-agent` | API: Python 3.9+, browser setup, and native OS credential store. Local deployment: also Docker Compose v2 and Git. See [setup](felix-agent/README.md). |
 | `figma-ui` | Figma Desktop and the local bridge; see [setup](figma-ui/README.md). |
 | `gog` | Local `gog` CLI and Google account authorization; see [setup](gog/README.md). |
 | `google-play-console` | Python 3.9+, `pip` and network access for the first runtime install, a Google Cloud Desktop OAuth client JSON file or optional service-account JSON, Play Console API permissions, and Keychain, Windows Credential Manager, or Linux Secret Service; see [setup](google-play-console/README.md). |

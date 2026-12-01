@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Felix Agents API CLI. API output is JSON; credentials stay in the OS store."""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import os
+from pathlib import Path
+import sys
+
+from client import Client, OPERATIONS
+from runtime import Connections, FelixError, credential_runtime, profile_name, state_dir
+from sessions import Sessions
+
+
+def parser():
+    result = argparse.ArgumentParser(description=__doc__)
+    result.add_argument("--connection", help="Explicit named Felix instance/API Contact; no default")
+    commands = result.add_subparsers(dest="command", required=True)
+    commands.add_parser("operations", help="List every supported API operation and route")
+    connections = commands.add_parser("connections", help="Set up/list/check/remove local connection profiles")
+    connections.add_argument("action", choices=["setup", "list", "status", "forget"])
+    connections.add_argument("--check", action="store_true", help="Verify current access with agent discovery")
+    api = commands.add_parser("api", help="Invoke one supported API operation")
+    api.add_argument("operation", choices=sorted(OPERATIONS))
+    for field in ["agent", "session", "turn", "subagent", "file", "environment", "artifact"]:
+        api.add_argument(f"--{field}-id")
+    api.add_argument("--query", action="append", default=[], metavar="KEY=VALUE", help="Repeat for pagination/filters")
+    api.add_argument("--body-file", help="JSON request file; '-' reads stdin")
+    api.add_argument("--idempotency-key", help="For message input only; never automatically retries")
+    api.add_argument("--file", help="Local file for files.upload")
+    api.add_argument("--purpose", choices=["user_data", "vision", "assistants"], default="user_data")
+    api.add_argument("--expires-after", type=int, help="Upload TTL in seconds")
+    api.add_argument("--output", help="New local file for binary content downloads")
+    api.add_argument("--seconds", type=float, default=20, help="Bounded SSE subscription duration, at most 300")
+    api.add_argument("--all", action="store_true", help="Collect every list page")
+    sessions = commands.add_parser("sessions", help="Start/send/wait with durable submission receipts")
+    sessions.add_argument("action", choices=["start", "send", "wait", "cancel"])
+    sessions.add_argument("--session-id")
+    sessions.add_argument("--turn-id", help="Required for wait; optional observed turn for cancel")
+    source = sessions.add_mutually_exclusive_group()
+    source.add_argument("--input-file", help="UTF-8 prompt file; '-' reads stdin")
+    source.add_argument("--messages-file", help="JSON user-message array, including inline images")
+    sessions.add_argument("--metadata-file", help="JSON metadata for new sessions")
+    sessions.add_argument("--idempotency-key", help="Stable message key; generated and saved if omitted")
+    sessions.add_argument("--retry-uncertain", action="store_true", help="Explicitly retry the same uncertain keyed submission")
+    sessions.add_argument("--wait-seconds", type=float, default=20, help="0–300 seconds; timeout keeps execution running")
+    return result
+
+
+def read_file(path, *, as_json=False):
+    if path is None:
+        return None
+    if path == "-":
+        text = sys.stdin.read(16 * 1024 * 1024 + 1)
+    else:
+        with Path(path).open(encoding="utf-8") as stream:
+            text = stream.read(16 * 1024 * 1024 + 1)
+    if len(text) > 16 * 1024 * 1024:
+        raise FelixError("Input file exceeds 16 MiB.")
+    return json.loads(text) if as_json else text
+
+
+def run(args, connections, saved_connection=None):
+    if args.command == "operations":
+        return {name: {"method": op.method, "path": "/v1" + op.path, "kind": op.kind} for name, op in OPERATIONS.items()}
+    if args.command == "connections" and args.action == "list":
+        return {"connections": connections.list(), "note": "Saved verification is historical; use status --check for current access."}
+    if not args.connection:
+        raise FelixError("Every connection operation requires an explicit --connection NAME before the command.")
+    profile_name(args.connection)
+    if args.command == "connections":
+        if args.action == "setup":
+            from local_setup import run_setup
+            return run_setup(args.connection)
+        if args.action == "forget":
+            return connections.forget(args.connection)
+        value = saved_connection if saved_connection is not None else connections.load(args.connection)
+        result = {"connection": args.connection, "base_url": value["base_url"], "configured": True, "storage": "native"}
+        if args.check:
+            result["agent"] = Client(value).request("agents.get", params={"agent_id": "agent_felix"})
+            result["access_verified_now"] = True
+        return result
+    client = Client(saved_connection if saved_connection is not None else connections.load(args.connection))
+    if args.command == "api":
+        params = {field: getattr(args, field) for field in ["agent_id", "session_id", "turn_id", "subagent_id", "file_id", "environment_id", "artifact_id"]}
+        query = []
+        for pair in args.query:
+            if "=" not in pair:
+                raise FelixError("Each --query must have KEY=VALUE format.")
+            query.append(tuple(pair.split("=", 1)))
+        body = read_file(args.body_file, as_json=True)
+        if args.all:
+            if not (args.operation.endswith(".list") or args.operation in {"turns.items", "subagents.items", "subagents.turns", "subagents.turn-items"}):
+                raise FelixError("--all is supported only for paginated list operations.")
+            if any([body is not None, args.file, args.output, args.idempotency_key]):
+                raise FelixError("List pagination cannot include a body, upload, output, or idempotency key.")
+            return {"connection": args.connection, "data": client.pages(args.operation, params=params, query=query)}
+        response = client.request(args.operation, params=params, query=query, body=body,
+                                  idempotency_key=args.idempotency_key, upload=args.file, purpose=args.purpose,
+                                  expires_after=args.expires_after, output=args.output, seconds=args.seconds)
+        result = {"connection": args.connection, "result": response}
+        if isinstance(response, dict) and "events" in response and OPERATIONS[args.operation].kind != "upload":
+            session_ids = {e.get("session_id") or (e["session"].get("id") if isinstance(e.get("session"), dict) else None)
+                           for e in response["events"] if isinstance(e, dict)}
+            if args.session_id:
+                session_ids.add(args.session_id)
+            session_ids.discard(None)
+            # SSE is advisory. Reconcile persisted state after every bounded subscription.
+            result["durable"] = [{"session": client.request("sessions.get", params={"session_id": sid}),
+                                   "turns": client.pages("turns.list", params={"session_id": sid}, query=[("limit", "100")])}
+                                  for sid in sorted(session_ids)]
+        return result
+    workflows = Sessions(client, connections.home, args.connection)
+    if not 0 <= args.wait_seconds <= 300:
+        raise FelixError("Wait duration must be between 0 and 300 seconds.")
+    if args.action in {"start", "send"}:
+        if args.input_file is None and args.messages_file is None:
+            raise FelixError("Provide --input-file or --messages-file.")
+        value = read_file(args.messages_file, as_json=True) if args.messages_file else read_file(args.input_file)
+        if args.action == "start":
+            if args.idempotency_key or args.retry_uncertain:
+                raise FelixError("Session creation has no idempotency guarantee. Message keys apply only to sessions send.")
+            return workflows.start(value, args.wait_seconds, read_file(args.metadata_file, as_json=True))
+        if not args.session_id:
+            raise FelixError("sessions send requires --session-id.")
+        if args.retry_uncertain and not args.idempotency_key:
+            raise FelixError("--retry-uncertain requires the original --idempotency-key.")
+        return workflows.send(args.session_id, value, args.wait_seconds, args.idempotency_key, args.retry_uncertain)
+    if not args.session_id:
+        raise FelixError("Provide --session-id.")
+    if args.action == "wait":
+        if not args.turn_id:
+            raise FelixError("sessions wait requires an explicit --turn-id.")
+        return {"connection": args.connection, **workflows.wait(args.session_id, args.turn_id, args.wait_seconds)}
+    client.request("events.send", params={"session_id": args.session_id}, body={"events": [{"type": "agent.session.input.cancel"}]})
+    result = {"connection": args.connection, "session_id": args.session_id, "cancel_admitted": True,
+              "note": "Cancellation targets active work, not an arbitrary turn. Queued input may survive."}
+    if args.turn_id:
+        result["observed_turn"] = workflows.wait(args.session_id, args.turn_id, args.wait_seconds)
+    return result
+
+
+def main(argv=None):
+    args = parser().parse_args(argv)
+    connections = Connections()
+    key = None
+    saved_connection = None
+    try:
+        local_command = args.command == "operations" or (args.command == "connections" and args.action == "list")
+        if not local_command and not args.connection:
+            raise FelixError("Every connection operation requires an explicit --connection NAME before the command.")
+        if args.connection:
+            profile_name(args.connection)
+        # Reuse this plugin's isolated dependency runtime without changing host Python.
+        python = state_dir() / "runtime" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        if importlib.util.find_spec("keyring") is None:
+            if args.command == "connections" and args.action == "setup":
+                python = credential_runtime()
+            if python.exists() and Path(sys.prefix).resolve() != python.parent.parent.resolve():
+                os.execv(str(python), [str(python), str(Path(__file__).resolve()), *(argv if argv is not None else sys.argv[1:])])
+        if args.connection and not local_command and not (args.command == "connections" and args.action in {"setup", "forget"}):
+            saved_connection = connections.load(args.connection)
+            key = saved_connection["api_key"]
+        value = run(args, connections, saved_connection)
+        rendered = json.dumps(redact(value, key), ensure_ascii=False)
+        print(rendered)
+        return 0
+    except FelixError as error:
+        value = {"error": str(error), "connection": args.connection, **error.details}
+    except (OSError, ValueError, KeyError, TypeError):
+        value = {"error": "Local input, saved state, or response is invalid. Check files and connection; inspect Felix state before repeating a write.", "connection": args.connection}
+    rendered = json.dumps(redact(value, key), ensure_ascii=False)
+    print(rendered)
+    return 1
+
+
+def redact(value, key):
+    if isinstance(value, str):
+        return value.replace(key, "[REDACTED]") if key else value
+    if isinstance(value, dict):
+        return {redact(k, key): redact(v, key) for k, v in value.items()}
+    if isinstance(value, list):
+        return [redact(v, key) for v in value]
+    return value
+
+
+if __name__ == "__main__":
+    sys.exit(main())

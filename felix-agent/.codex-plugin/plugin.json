@@ -1,7 +1,7 @@
 {
   "name": "felix-agent",
-  "version": "0.1.0",
-  "description": "Set up, manage, troubleshoot, and configure a local Felix Agent deployment and its custom skills.",
+  "version": "0.2.0",
+  "description": "Manage Felix deployments and communicate with named local or remote instances through the full Agents API.",
   "author": {
     "name": "JALA"
   },

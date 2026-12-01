@@ -63,6 +63,18 @@ The person who controls a Felix installation and its protected capabilities.
 **API Contact**:
 A contact represented by an API-channel identity; it is distinct from the Felix Owner.
 
+**Felix connection**:
+A named association with one Felix installation, used by this harness to communicate as an API Contact. Multiple connections can represent different installations or contacts.
+
+**Felix Agents API**:
+The Felix interface through which an API Contact discovers Felix, maintains conversations, and requests work under that contact's permissions.
+
+**Felix API session**:
+A persistent conversation owned by an API Contact, containing its inputs and Felix's work history.
+
+**Felix API turn**:
+One execution within a Felix API session, with its own progress and outcome.
+
 **Built-in Felix skill**:
 A skill supplied with Felix that the Owner cannot change.
 

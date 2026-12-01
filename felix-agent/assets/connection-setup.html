@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect Felix Agent</title>
+<style>
+  :root { color-scheme: light dark; font: 100%/1.5 system-ui, sans-serif; }
+  body { max-inline-size: 34rem; margin: 3rem auto; padding-inline: 1.25rem; }
+  h1 { line-height: 1.2; }
+  label { display: block; margin-block: 1.25rem .3rem; font-weight: 600; }
+  input, button { font: inherit; font-size: max(1rem, 1em); min-block-size: 3rem; padding: .7rem; box-sizing: border-box; }
+  input { inline-size: 100%; border: 1px solid #767676; border-radius: .4rem; }
+  button { margin-block-start: 1.5rem; cursor: pointer; }
+  :focus-visible { outline: 3px solid #e9780b; outline-offset: 3px; }
+  #status { min-block-size: 3rem; }
+</style>
+<main>
+  <h1>Connect Felix Agent</h1>
+  <p>Connection: <strong>__CONNECTION__</strong></p>
+  <p>In this Felix instance’s Owner Console, open Contacts, create or select an API Contact, set its permissions, and generate its API key.</p>
+  <form id="setup" action="/api/setup" method="post" aria-describedby="help">
+    <label for="base-url">Felix URL (required)</label>
+    <input id="base-url" name="base_url" type="url" required maxlength="2048" placeholder="https://felix.example.com" autocomplete="url" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="url-help">
+    <p id="url-help">Use the instance URL or its /v1 base URL. Local loopback HTTP is supported.</p>
+    <label for="api-key">API Contact key (required)</label>
+    <input id="api-key" name="api_key" type="password" required minlength="8" maxlength="4096" autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="help">
+    <button id="reveal" type="button" aria-pressed="false" aria-controls="api-key">Show key</button>
+    <p id="help">The key is verified against this instance and saved in your OS credential store.</p>
+    <button id="save" type="submit">Verify and save connection</button>
+  </form>
+  <p id="status" role="status" tabindex="-1"></p>
+  <noscript>This setup form requires JavaScript. Enable it and reopen the setup link.</noscript>
+</main>
+<script nonce="__NONCE__">
+  const token = new URLSearchParams(location.hash.slice(1)).get('session');
+  history.replaceState(null, '', '/');
+  const form = document.getElementById('setup');
+  const status = document.getElementById('status');
+  const key = document.getElementById('api-key');
+  const save = document.getElementById('save');
+  const reveal = document.getElementById('reveal');
+  reveal.addEventListener('click', () => {
+    const visible = key.type === 'password';
+    key.type = visible ? 'text' : 'password';
+    reveal.setAttribute('aria-pressed', String(visible));
+    reveal.textContent = visible ? 'Hide key' : 'Show key';
+  });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    save.disabled = true;
+    status.textContent = 'Verifying connection…';
+    try {
+      const fields = new FormData(form);
+      const response = await fetch('/api/setup', {
+        method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': token || ''},
+        body: JSON.stringify({base_url: fields.get('base_url'), api_key: fields.get('api_key')})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Connection could not be saved.');
+      key.value = '';
+      status.textContent = 'Connection verified and saved. You can close this window.';
+      form.hidden = true;
+    } catch (error) {
+      status.textContent = error.message;
+      save.disabled = false;
+    }
+    status.focus();
+  });
+</script>
+</html>
