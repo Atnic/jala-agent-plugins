@@ -230,7 +230,7 @@ def credential_runtime():
                 venv.EnvBuilder(with_pip=True).create(root)
             except (OSError, subprocess.SubprocessError):
                 raise FelixError("Could not create the credential runtime. Check Python venv/ensurepip support.") from None
-        result = subprocess.run([str(python), "-c", "import keyring"], capture_output=True)
+        result = subprocess.run([str(python), "-c", "import keyring, tomlkit"], capture_output=True)
         if result.returncode:
             installed = subprocess.run([str(python), "-m", "pip", "install", "--disable-pip-version-check",
                                         "-r", str(Path(__file__).with_name("requirements.txt"))], capture_output=True)

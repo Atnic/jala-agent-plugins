@@ -1,7 +1,7 @@
 {
   "name": "felix-agent",
-  "version": "0.2.0",
-  "description": "Manage Felix deployments and communicate with named local or remote instances through the full Agents API.",
+  "version": "0.3.0",
+  "description": "Manage Felix deployments and API connections, or configure Codex to use a saved Felix instance.",
   "author": {
     "name": "JALA"
   },

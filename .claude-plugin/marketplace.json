@@ -23,7 +23,7 @@
     {
       "name": "felix-agent",
       "source": "./felix-agent",
-      "description": "Manage Felix deployments and communicate with named local or remote instances through the full Agents API."
+      "description": "Manage Felix deployments and API connections, or configure Codex to use a saved Felix instance."
     },
     {
       "name": "figma-ui",

@@ -17,12 +17,16 @@ from client import Client
 from runtime import Connections, FelixError, normalize_url, profile_name
 
 
-def setup_server(name, *, connections=None, verify=None, lifetime=900):
+def setup_server(name, *, connections=None, verify=None, lifetime=900,
+                 process=None, form_path=None, replacements=None):
     name = profile_name(name)
     connections = connections or Connections()
     token, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(20)
-    content = (Path(__file__).parents[1] / "assets/connection-setup.html").read_text(encoding="utf-8")
-    content = content.replace("__NONCE__", nonce).replace("__CONNECTION__", html.escape(name)).encode()
+    path = form_path or (Path(__file__).parents[1] / "assets/connection-setup.html")
+    content = path.read_text(encoding="utf-8").replace("__NONCE__", nonce).replace("__CONNECTION__", html.escape(name))
+    for key, value in (replacements or {}).items():
+        content = content.replace(key, value)
+    content = content.encode()
     lock = threading.Lock()
 
     def check(connection):
@@ -88,6 +92,11 @@ def setup_server(name, *, connections=None, verify=None, lifetime=900):
                 if not 0 < length <= 16384:
                     raise FelixError("Setup request is empty or too large.")
                 payload = json.loads(self.rfile.read(length))
+                if process is not None:
+                    self.server.result = process(payload)
+                    self.server.completed = True
+                    self.respond(200, {"ok": True, **self.server.result})
+                    return
                 if not isinstance(payload, dict) or set(payload) != {"base_url", "api_key"}:
                     raise FelixError("Provide the instance URL and API Contact key.")
                 key = payload["api_key"]
@@ -119,8 +128,12 @@ def setup_server(name, *, connections=None, verify=None, lifetime=900):
 
 
 def run_setup(name):
-    with setup_server(name) as server:
-        print("Local Felix connection setup: " + server.setup_url, file=sys.stderr, flush=True)
+    return run_form(setup_server(name), label="Felix connection setup")
+
+
+def run_form(server, *, label):
+    with server:
+        print("Local " + label + ": " + server.setup_url, file=sys.stderr, flush=True)
         if not webbrowser.open(server.setup_url):
             print("Open the local link above in your browser to continue.", file=sys.stderr, flush=True)
         while not server.completed and time.monotonic() < server.deadline:

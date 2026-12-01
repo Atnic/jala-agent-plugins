@@ -1,0 +1,7 @@
+# Select a saved Felix connection as Codex's provider
+
+Add a Codex setup workflow alongside Felix's Agents API skill, following 9Router's provider setup pattern. The user selects a named Felix connection in a local chooser or explicitly on the command line; the helper reads its API Contact key from native credential storage, verifies discovery access, and configures a Responses provider and compatible model catalog. Codex receives a private plaintext bearer copy as 9Router does; the OS store remains the source for subsequent setup and rotation.
+
+Active connection selection applies to Codex inference only. Ordinary Felix API requests retain the explicit connection requirement in ADR 0005. Use a distinct provider and catalog for each connection so model labels cannot redirect work between installations implicitly. Retain other providers, profiles and configuration; record only the previous settings the helper owns so undo can restore the prior selection while preserving later customizations. Configuration is changed only by explicit setup, not by installing the plugin or saving an API connection.
+
+Felix's Responses subset supports the configured text/function profile rather than every Codex tool family. Setup disables hosted web search and multi-agent tools, omits freeform tools and image input, and defaults to the existing ChatGPT-sign-in-plus-bearer pattern. Setup verification is read-only; a real Codex CLI with deterministic Felix execution is tested separately from deployed model and desktop behavior.

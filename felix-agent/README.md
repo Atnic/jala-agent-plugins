@@ -1,6 +1,6 @@
 # Felix Agent management and Agents API
 
-A skill and Python CLI plugin for Codex and Claude Code to manage [Felix Agent](https://felix-agent.farid-inawan.dev/) and communicate with multiple named local or remote instances. `felix-agent-api` covers the supported Agents API: discovery, sessions, turns, events, files, environment file staging, and published artifacts. `felix-agent-setup` manages local installations with the [official Docker Compose starter](https://github.com/frdteknikelektro/felix-agent-starter), connections, and custom skills.
+A skill and Python CLI plugin for Codex and Claude Code to manage [Felix Agent](https://felix-agent.farid-inawan.dev/) and communicate with multiple named local or remote instances. `felix-agent-api` covers the supported Agents API: discovery, sessions, turns, events, files, environment file staging, and published artifacts. `felix-agent-codex-setup` selects a saved Felix connection as Codex's active model provider. `felix-agent-setup` manages local installations with the [official Docker Compose starter](https://github.com/frdteknikelektro/felix-agent-starter), connections, and custom skills.
 
 ## Connect this harness to Felix
 
@@ -22,6 +22,26 @@ The user enters each instance's URL and Owner-generated API Contact key in a tem
 Conversation helpers wait up to 20 seconds by default, then return saved session/turn IDs so this harness can keep checking. Timeout leaves work running. Private local receipts retain submission IDs and idempotency keys; writes are never retried automatically. The Agents API uses Contact permissions: it cannot administer the Owner Console, approve protected requests, or create/configure agents. Turn completion can contain permission prose, so the harness checks the reply before declaring a task complete.
 
 Use `api OPERATION` for complete route access, including filters, metadata updates, deletion, uploads, downloads, and bounded SSE. See [the skill](skills/felix-agent-api/SKILL.md) and [API workflows](skills/felix-agent-api/references/api.md) for request bodies, recovery, file staging, and pagination. `operations` includes the currently empty subagent/trace read surfaces and their 404 lookup behavior. Availability still depends on the installed release and Contact permissions.
+
+## Use Felix as Codex's provider
+
+After saving one or more connections, open the local chooser:
+
+```sh
+python3 felix-agent/scripts/manage.py setup-codex
+```
+
+Select the active connection. The helper reads its key from the OS credential store and configures Codex's Responses provider and compatible model catalog. To activate a known connection directly, inspect status, or undo:
+
+```sh
+python3 felix-agent/scripts/manage.py --connection jali-production setup-codex --reuse-saved-key
+python3 felix-agent/scripts/manage.py codex-status
+python3 felix-agent/scripts/manage.py --connection jali-production revert-codex
+```
+
+Like 9Router setup, Codex receives a plaintext bearer copy in its private `config.toml`; the browser chooser never receives the key. Setup honors `CODEX_HOME` or defaults to `~/.codex`, preserves other providers/settings, and defaults to ChatGPT sign-in plus Felix inference. Use `--auth-mode api` for intentional API-only setup. Rerun setup after rotating the saved key. Restart Codex and start a new chat after switching instances.
+
+This active selection controls Codex inference; plugin API operations still require `--connection NAME`. Revert removes the selected helper-owned provider and restores matching prior global settings while retaining OS credentials. Felix's supported Codex profile uses text and function tools, with hosted search and multi-agent tools disabled. See [Codex setup](skills/felix-agent-codex-setup/SKILL.md) for limits, profile overrides, and recovery.
 
 ## Local installation management
 

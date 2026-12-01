@@ -1,1 +1,2 @@
 keyring>=25,<27
+tomlkit>=0.13,<1

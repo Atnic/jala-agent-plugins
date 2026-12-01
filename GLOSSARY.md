@@ -69,6 +69,9 @@ A named association with one Felix installation, used by this harness to communi
 **Felix Agents API**:
 The Felix interface through which an API Contact discovers Felix, maintains conversations, and requests work under that contact's permissions.
 
+**Active Felix Codex connection**:
+The Felix connection selected to answer Codex's own inference requests. It is separate from the connection explicitly selected for a plugin API operation.
+
 **Felix API session**:
 A persistent conversation owned by an API Contact, containing its inputs and Felix's work history.
 

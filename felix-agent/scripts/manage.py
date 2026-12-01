@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Felix Agents API CLI. API output is JSON; credentials stay in the OS store."""
+"""Felix API and Codex setup CLI. JSON output; credentials are handled locally."""
 
 from __future__ import annotations
 
@@ -20,6 +20,12 @@ def parser():
     result.add_argument("--connection", help="Explicit named Felix instance/API Contact; no default")
     commands = result.add_subparsers(dest="command", required=True)
     commands.add_parser("operations", help="List every supported API operation and route")
+    codex = commands.add_parser("setup-codex", help="Choose a saved Felix connection as Codex's active provider")
+    codex.add_argument("--reuse-saved-key", action="store_true", help="Apply --connection directly without opening the chooser")
+    codex.add_argument("--auth-mode", choices=["chatgpt", "api"], default="chatgpt",
+                       help="ChatGPT identity plus Felix inference (default), or explicit API-only mode")
+    commands.add_parser("codex-status", help="Inspect active Felix Codex connection without exposing keys")
+    commands.add_parser("revert-codex", help="Remove selected Felix provider and restore matching setup-owned settings")
     connections = commands.add_parser("connections", help="Set up/list/check/remove local connection profiles")
     connections.add_argument("action", choices=["setup", "list", "status", "forget"])
     connections.add_argument("--check", action="store_true", help="Verify current access with agent discovery")
@@ -68,9 +74,22 @@ def run(args, connections, saved_connection=None):
         return {name: {"method": op.method, "path": "/v1" + op.path, "kind": op.kind} for name, op in OPERATIONS.items()}
     if args.command == "connections" and args.action == "list":
         return {"connections": connections.list(), "note": "Saved verification is historical; use status --check for current access."}
+    if args.command == "codex-status":
+        from codex_setup import status
+        return status(args.connection)
+    if args.command == "setup-codex":
+        from codex_setup import configure, setup_web
+        if args.reuse_saved_key:
+            if not args.connection:
+                raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
+            return configure(connections, args.connection, args.auth_mode)
+        return setup_web(connections, args.connection, args.auth_mode)
     if not args.connection:
         raise FelixError("Every connection operation requires an explicit --connection NAME before the command.")
     profile_name(args.connection)
+    if args.command == "revert-codex":
+        from codex_setup import revert
+        return revert(connections, args.connection)
     if args.command == "connections":
         if args.action == "setup":
             from local_setup import run_setup
@@ -149,19 +168,22 @@ def main(argv=None):
     key = None
     saved_connection = None
     try:
-        local_command = args.command == "operations" or (args.command == "connections" and args.action == "list")
+        codex_command = args.command in {"setup-codex", "codex-status", "revert-codex"}
+        local_command = args.command in {"operations", "codex-status", "setup-codex"} or (args.command == "connections" and args.action == "list")
         if not local_command and not args.connection:
             raise FelixError("Every connection operation requires an explicit --connection NAME before the command.")
         if args.connection:
             profile_name(args.connection)
+        if args.command == "setup-codex" and args.reuse_saved_key and not args.connection:
+            raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
         # Reuse this plugin's isolated dependency runtime without changing host Python.
         python = state_dir() / "runtime" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-        if importlib.util.find_spec("keyring") is None:
-            if args.command == "connections" and args.action == "setup":
+        if importlib.util.find_spec("keyring") is None or (codex_command and importlib.util.find_spec("tomlkit") is None):
+            if args.command == "setup-codex" or (args.command == "connections" and args.action == "setup"):
                 python = credential_runtime()
             if python.exists() and Path(sys.prefix).resolve() != python.parent.parent.resolve():
                 os.execv(str(python), [str(python), str(Path(__file__).resolve()), *(argv if argv is not None else sys.argv[1:])])
-        if args.connection and not local_command and not (args.command == "connections" and args.action in {"setup", "forget"}):
+        if args.connection and not local_command and not codex_command and not (args.command == "connections" and args.action in {"setup", "forget"}):
             saved_connection = connections.load(args.connection)
             key = saved_connection["api_key"]
         value = run(args, connections, saved_connection)

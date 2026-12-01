@@ -54,7 +54,7 @@ See [`crisp-jala/README.md`](crisp-jala/README.md) for setup and local installat
 
 ### `felix-agent`
 
-Set up and manage Felix deployments and custom skills, or communicate with multiple named local/remote instances through the full Agents API. API access uses Python 3.9+, a local connection form, and the OS credential store; local deployment management also requires Git and Docker Compose v2. See [setup and API access](felix-agent/README.md).
+Set up and manage Felix deployments and custom skills, communicate with named local/remote instances through the full Agents API, or select a saved connection as Codex's active provider. API and Codex setup use Python 3.9+, local browser forms, and the OS credential store; local deployment management also requires Git and Docker Compose v2. See [setup and API access](felix-agent/README.md).
 
 ### `figma-ui`
 

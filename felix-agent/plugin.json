@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "felix-agent",
-  "version": "0.2.0",
-  "description": "Manage Felix deployments and communicate with named local or remote instances through the full Agents API.",
+  "version": "0.3.0",
+  "description": "Manage Felix deployments and API connections, or configure Codex to use a saved Felix instance.",
   "author": {
     "name": "JALA"
   },
@@ -18,8 +18,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Felix Agent",
-        "shortDescription": "Manage Felix deployments and Agents API connections.",
-        "longDescription": "Set up and manage Felix deployments, connections, and custom skills. Communicate with named local or remote instances through Agents API sessions, turns, events, files, and artifacts.",
+        "shortDescription": "Manage Felix and set it up as Codex's provider.",
+        "longDescription": "Manage Felix deployments and custom skills, communicate through the full Agents API, or select a saved connection as Codex's active provider using its OS-stored API key.",
         "developerName": "JALA",
         "websiteURL": "https://felix-agent.farid-inawan.dev/",
         "category": "Productivity",
@@ -34,7 +34,8 @@
           "Set up Felix Agent locally.",
           "Check Felix Agent status.",
           "Plan a backed-up Felix upgrade or migration.",
-          "Connect to a Felix instance and send it a task."
+          "Connect to a Felix instance and send it a task.",
+          "Set up Codex to use a saved Felix connection."
         ]
       }
     }

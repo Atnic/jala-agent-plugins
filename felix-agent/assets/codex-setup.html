@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use Felix in Codex</title>
+<style>
+  :root { color-scheme: light dark; font: 100%/1.5 system-ui, sans-serif; }
+  body { max-inline-size: 38rem; margin: 3rem auto; padding-inline: 1.25rem; }
+  h1 { line-height: 1.2; }
+  label { display: block; margin-block: 1.25rem .3rem; font-weight: 600; }
+  select, button { font: inherit; min-block-size: 3rem; padding: .7rem; box-sizing: border-box; }
+  select { inline-size: 100%; border: 1px solid #767676; border-radius: .4rem; }
+  select:user-invalid { border-color: #c84032; }
+  fieldset { margin-block: 1.5rem; border: 1px solid #767676; }
+  fieldset label { font-weight: 400; margin: .5rem 0; padding: .5rem; }
+  :focus-visible { outline: 3px solid #e9780b; outline-offset: 3px; }
+  #status { min-block-size: 3rem; }
+</style>
+<main>
+  <h1>Use Felix in Codex</h1>
+  <p>Choose which saved Felix instance should answer Codex requests.</p>
+  <form id="setup" action="/api/setup" method="post">
+    <label for="connection">Felix connection (required)</label>
+    <select id="connection" name="connection" required aria-describedby="credential-help">__OPTIONS__</select>
+    <p id="credential-help">Uses this connection’s API key from your OS credential store. A copy is saved in Codex’s private configuration file.</p>
+    <fieldset>
+      <legend>Codex sign-in</legend>
+      <label><input type="radio" name="auth_mode" value="chatgpt" __CHATGPT__> Keep ChatGPT sign-in for desktop features</label>
+      <label><input type="radio" name="auth_mode" value="api" __API__> API-only sign-in</label>
+    </fieldset>
+    <p>Felix handles inference using its Owner-configured Harness. Web search and subagent tools are disabled for this connection’s compatible Codex setup.</p>
+    <button id="save" type="submit">Activate connection in Codex</button>
+  </form>
+  <p id="status" role="status" tabindex="-1"></p>
+  <noscript>This local setup form requires JavaScript. Enable it and reopen the setup link.</noscript>
+</main>
+<script nonce="__NONCE__">
+  const token = new URLSearchParams(location.hash.slice(1)).get('session');
+  history.replaceState(null, '', '/');
+  const form = document.getElementById('setup');
+  const save = document.getElementById('save');
+  const status = document.getElementById('status');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    save.disabled = true;
+    status.textContent = 'Verifying the saved connection and updating Codex…';
+    try {
+      const fields = new FormData(form);
+      const response = await fetch('/api/setup', {
+        method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': token || ''},
+        body: JSON.stringify({connection: fields.get('connection'), auth_mode: fields.get('auth_mode')})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Codex setup could not be completed.');
+      form.hidden = true;
+      status.textContent = 'Activated ' + result.connection + '. Restart Codex and start a new chat to use this Felix instance.';
+      if (result.profiles_with_overrides?.length) {
+        status.textContent += ' Existing Codex profiles may override this selection: ' + result.profiles_with_overrides.join(', ') + '.';
+      }
+    } catch (error) {
+      status.textContent = error.message;
+      save.disabled = false;
+    }
+    status.focus();
+  });
+</script>
+</html>
