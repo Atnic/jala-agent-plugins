@@ -52,6 +52,8 @@ class CodexSetupTests(fixtures.StateCase):
         self.assertNotIn(fixtures.TEST_KEY, (self.root / codex_setup.STATE_FILE).read_text())
         catalog = json.loads(Path(result["catalog_path"]).read_text())["models"][0]
         self.assertEqual(catalog["slug"], "felix")
+        self.assertEqual(catalog["context_window"], 256000)
+        self.assertEqual(catalog["effective_context_window_percent"], 90)
         self.assertIsNone(catalog["apply_patch_tool_type"])
         self.assertEqual(catalog["input_modalities"], ["text"])
         self.assertFalse(catalog["supports_search_tool"])

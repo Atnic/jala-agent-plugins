@@ -173,7 +173,7 @@ def catalog(name):
         "include_apps_usage_instructions": True, "default_reasoning_summary": "none",
         "support_verbosity": False, "default_verbosity": None, "apply_patch_tool_type": None,
         "truncation_policy": {"mode": "tokens", "limit": 10000},
-        "context_window": 16000, "effective_context_window_percent": 90,
+        "context_window": 256000, "effective_context_window_percent": 90,
         "experimental_supported_tools": [], "input_modalities": ["text"],
         "supports_search_tool": False, "use_responses_lite": False,
         "node_repl_disabled": True, "tool_mode": "direct",
