@@ -30,6 +30,8 @@ def parser():
     opencode = commands.add_parser("setup-opencode", help="Choose a saved Felix connection as OpenCode's provider")
     opencode.add_argument("--reuse-saved-key", action="store_true")
     opencode.add_argument("--transport", choices=["websocket", "http"], default="websocket")
+    codex.add_argument("--model-name", help="Model display name; API model ID stays felix")
+    opencode.add_argument("--model-name", help="Model display name; API model ID stays felix")
     for command in [opencode, commands.add_parser("opencode-status"), commands.add_parser("revert-opencode")]:
         command.add_argument("--config", help="Explicit OpenCode JSON/JSONC config path")
     launcher = commands.add_parser("run-opencode", help="Start OpenCode with selected saved key in its child environment")
@@ -92,8 +94,8 @@ def run(args, connections, saved_connection=None):
         if args.reuse_saved_key:
             if not args.connection:
                 raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
-            return configure(connections, args.connection, args.config, args.transport)
-        return setup_web(connections, args.connection, args.config, args.transport)
+            return configure(connections, args.connection, args.config, args.transport, args.model_name)
+        return setup_web(connections, args.connection, args.config, args.transport, args.model_name)
     if args.command in {"revert-opencode", "run-opencode"}:
         if not args.connection:
             raise FelixError("Choose an explicit --connection NAME.")
@@ -109,8 +111,8 @@ def run(args, connections, saved_connection=None):
         if args.reuse_saved_key:
             if not args.connection:
                 raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
-            return configure(connections, args.connection, args.auth_mode, args.transport)
-        return setup_web(connections, args.connection, args.auth_mode, args.transport)
+            return configure(connections, args.connection, args.auth_mode, args.transport, args.model_name)
+        return setup_web(connections, args.connection, args.auth_mode, args.transport, args.model_name)
     if not args.connection:
         raise FelixError("Every connection operation requires an explicit --connection NAME before the command.")
     profile_name(args.connection)

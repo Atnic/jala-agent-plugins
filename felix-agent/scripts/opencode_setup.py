@@ -8,7 +8,7 @@ import secrets
 import subprocess
 
 from client import Client
-from codex_setup import PREFIX, read_local, replace_files
+from codex_setup import PREFIX, model_label, read_local, replace_files
 from jsonc_config import Document, MISSING
 from runtime import FelixError, local_lock, normalize_url, profile_name
 
@@ -35,11 +35,11 @@ def environment_key(name):
     return 'FELIX_AGENT_' + profile_name(name).encode().hex().upper() + '_API_KEY'
 
 
-def provider(name, connection, transport):
+def provider(name, connection, transport, model_name=None):
     return {'name': 'Felix — ' + name, 'env': [environment_key(name)],
             'package': '@opencode/ai/providers/openai/responses',
             'settings': {'baseURL': normalize_url(connection['base_url']), 'transport': transport},
-            'models': {'felix': {'name': 'Felix', 'modelID': 'felix', 'capabilities': {'toolCall': True}}}}
+            'models': {'felix': {'name': model_name or 'Felix', 'modelID': 'felix', 'capabilities': {'toolCall': True}}}}
 
 
 def state_path(path):
@@ -84,8 +84,9 @@ def commit(path, raw, state_raw, doc, state):
                   {state_path(path): state_raw, path: raw})
 
 
-def configure(connections, name, selected=None, transport='websocket'):
+def configure(connections, name, selected=None, transport='websocket', model_name=None):
     name = profile_name(name)
+    model_name = model_label(model_name)
     if transport not in {'websocket', 'http'}:
         raise FelixError('Choose websocket or http transport.')
     path = config_path(selected)
@@ -104,14 +105,16 @@ def configure(connections, name, selected=None, transport='websocket'):
             state['before'] = {'present': model is not MISSING}
             if model is not MISSING:
                 state['before']['value'] = model
-        entry = provider(name, connection, transport)
+        if model_name is None and owned:
+            model_name = model_label(owned['entry']['models']['felix']['name'])
+        entry = provider(name, connection, transport, model_name)
         doc = doc.edit(('providers', key), entry).edit(('model',), key + '/felix')
         state['providers'][key] = {'connection': name, 'entry': entry}
         state['applied'] = key + '/felix'
         if connections.load(name) != connection:
             raise FelixError('The saved Felix connection changed during verification. Run setup again.')
         commit(path, raw, state_raw, doc, state)
-    return {'connection': name, 'provider': key, 'model': key + '/felix', 'transport': transport,
+    return {'connection': name, 'provider': key, 'model': key + '/felix', 'transport': transport, 'model_name': model_name or 'Felix',
             'config_path': str(path), 'active': True, 'credential_source': 'native',
             'credential_in_config': False, 'environment_key': environment_key(name),
             'note': 'Launch with --connection NAME run-opencode to load the saved key. Discovery was checked; model execution and actual transport were not tested by setup.'}
@@ -263,7 +266,7 @@ def launch(connections, name, selected=None, arguments=(), executable='opencode'
     return {'connection': name, 'exit_code': child.returncode}
 
 
-def setup_server(connections, selected=None, path=None, transport='websocket'):
+def setup_server(connections, selected=None, path=None, transport='websocket', model_name=None):
     from local_setup import setup_server as form_server
     choices = [item for item in connections.list() if not item.get('invalid')]
     if not choices:
@@ -274,14 +277,14 @@ def setup_server(connections, selected=None, path=None, transport='websocket'):
     for item in choices:
         options += '<option value="' + html.escape(item['name'], quote=True) + '"' + (' selected' if item['name'] == selected else '') + '>' + html.escape(item['name'] + ' — ' + item['base_url']) + '</option>'
     def process(payload):
-        if not isinstance(payload, dict) or set(payload) != {'connection'}:
+        if not isinstance(payload, dict) or set(payload) not in ({'connection'}, {'connection', 'model_name'}):
             raise FelixError('Choose a saved Felix connection.')
-        return configure(connections, payload['connection'], path, transport)
+        return configure(connections, payload['connection'], path, transport, payload.get('model_name', model_name))
     return form_server('OpenCode', connections=connections, process=process,
                        form_path=Path(__file__).parents[1] / 'assets/opencode-setup.html',
-                       replacements={'__OPTIONS__': options, '__TRANSPORT__': transport})
+                       replacements={'__OPTIONS__': options, '__MODEL_NAME__': html.escape(model_label(model_name) or '', quote=True), '__TRANSPORT__': transport})
 
 
-def setup_web(connections, selected=None, path=None, transport='websocket'):
+def setup_web(connections, selected=None, path=None, transport='websocket', model_name=None):
     from local_setup import run_form
-    return run_form(setup_server(connections, selected, path, transport), label='Felix OpenCode setup')
+    return run_form(setup_server(connections, selected, path, transport, model_name), label='Felix OpenCode setup')

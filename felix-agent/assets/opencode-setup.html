@@ -23,6 +23,10 @@
       <label for="connection">Felix connection</label>
       <select id="connection" name="connection" required>__OPTIONS__</select>
     </div>
+    <div class="field">
+      <label for="model-name">Model name <span class="optional">(optional)</span></label>
+      <input id="model-name" name="model_name" type="text" maxlength="80" placeholder="Felix" value="__MODEL_NAME__" autocomplete="off">
+    </div>
     <button class="primary" id="save" type="submit">Continue</button>
   </form>
   <p id="status" role="status" tabindex="-1"></p>
@@ -47,7 +51,7 @@
       const fields = new FormData(form);
       const response = await fetch('/api/setup', {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': token || ''},
-        body: JSON.stringify({connection: fields.get('connection')})
+        body: JSON.stringify({connection: fields.get('connection'), model_name: fields.get('model_name') || null})
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'OpenCode setup could not be completed.');

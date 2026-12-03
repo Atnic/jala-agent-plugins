@@ -76,6 +76,21 @@ class CodexSetupTests(fixtures.StateCase):
         codex_setup.revert(self.store, "one")
         self.assertTrue(self.document()["features"]["interrupt_on_cancel"])
 
+    def test_custom_model_label_preserves_slug_and_survives_setup(self):
+        result = codex_setup.configure(self.store, "one", model_name="My assistant")
+        model = json.loads(Path(result["catalog_path"]).read_text())["models"][0]
+        self.assertEqual(model["display_name"], "My assistant")
+        self.assertEqual(model["slug"], "felix")
+        self.assertEqual(self.document()["model"], "felix")
+        codex_setup.configure(self.store, "one")
+        self.assertEqual(json.loads(Path(result["catalog_path"]).read_text())["models"][0]["display_name"], "My assistant")
+
+    def test_invalid_model_name_stops_before_key_access(self):
+        with patch.object(self.store, "load", side_effect=AssertionError("credential access")):
+            for value in ["", "   ", "bad\nname", "x" * 81]:
+                with self.assertRaises(FelixError): codex_setup.configure(self.store, "one", model_name=value)
+        self.assertFalse(self.config.exists())
+
     def test_switch_then_revert_restores_previous_global_selection(self):
         self.config.write_text('model="nine"\nmodel_provider="9router-jala"\nmodel_catalog_json="/old/catalog.json"\nweb_search="cached"\nforced_login_method="chatgpt"\n[features]\nmulti_agent=true\nother=true\n')
         original = self.document()
@@ -188,12 +203,13 @@ class CodexSetupTests(fixtures.StateCase):
                 origin = f"http://127.0.0.1:{server.server_port}"
                 headers = {"Content-Type": "application/json", "Origin": origin,
                            "X-Setup-Token": server.setup_url.split("#session=", 1)[1]}
-                connection.request("POST", "/api/setup", body=json.dumps({"connection": "two", "auth_mode": "chatgpt"}), headers=headers)
+                connection.request("POST", "/api/setup", body=json.dumps({"connection": "two", "auth_mode": "chatgpt", "model_name": "Browser label"}), headers=headers)
                 response = connection.getresponse()
                 payload = response.read().decode()
                 self.assertEqual(response.status, 200)
                 self.assertNotIn(fixtures.TEST_KEY, payload)
                 self.assertEqual(json.loads(payload)["connection"], "two")
+                self.assertEqual(json.loads(payload)["model_name"], "Browser label")
                 connection.close()
             finally:
                 server.shutdown(); thread.join(timeout=2)
@@ -222,7 +238,7 @@ class CodexUpstreamTests(fixtures.StateCase):
         root = self.home / "codex"
         self.store.save("contract", self.fixture["base_url"], self.fixture["keys"][0])
         with patch.dict(os.environ, {"CODEX_HOME": str(root)}):
-            result = codex_setup.configure(self.store, "contract", "api", transport=os.environ.get("FELIX_TEST_TRANSPORT", "websocket"))
+            result = codex_setup.configure(self.store, "contract", "api", transport=os.environ.get("FELIX_TEST_TRANSPORT", "websocket"), model_name="Custom Codex")
         env = {**os.environ, "CODEX_HOME": str(root)}
         env.pop("OPENAI_API_KEY", None)
         env.pop("OPENAI_BASE_URL", None)

@@ -61,6 +61,8 @@ The saved key stays in native credential storage and the launched child environm
 
 Stable client identity or eligible response IDs can retain Felix continuity. `store:false` controls public response retrieval independently of durable continuation and is not Zero Data Retention. Setup needs no compatibility shim or per-request fresh session identity. WebSocket request-size reductions do not imply inference-token savings or guaranteed lower latency. The server's [ADR-0074](https://github.com/frdteknikelektro/felix-agent/blob/main/docs/adr/0074-responses-websocket-transport.md) records version-specific acceptance.
 
+Both client setup forms accept an optional **Model name**, also available as `--model-name "My assistant"` on `setup-codex` or `setup-opencode`. It changes the displayed label while the API model ID remains `felix`. Existing connection-specific provider IDs stay stable. Later setup runs preserve the label when the option is omitted.
+
 ## Local installation management
 
 Requires Git, Docker Desktop or Engine with Compose v2, and Python 3 for backups. Browser setup is preferred; the user enters credentials in Felix's setup, not in chat. The setup console's one-time link is a secret and should remain in the user's terminal. Terminal setup is a fallback. Codex Full Access is recommended when required; Claude Code has different permission controls. The plugin does not change host permissions.
@@ -97,7 +99,7 @@ Use Codex 0.171.0 and OpenCode 2.3.2 for the recorded matrix; set `FELIX_TEST_TR
 
 | Check | Result |
 | --- | --- |
-| Complete Python suite, source-backed contracts enabled (after PR review fixes) | 67 passed, no skips |
+| Complete Python suite, source-backed contracts enabled (after PR review fixes) | 71 passed, no skips |
 | Generated config with Codex 0.171.0 and OpenCode 2.3.2, controlled local Felix | Native local tool rounds passed over WebSocket; no HTTP fallback |
 | Explicit HTTP config with both native clients | Both passed; no WebSocket upgrades |
 | Review regressions | Native project-provider override rejected before key access; inactive named connection launches with a private server; original undo model and JSONC comments retained |

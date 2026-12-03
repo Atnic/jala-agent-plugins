@@ -23,18 +23,17 @@
       <label for="connection">Felix connection</label>
       <select id="connection" name="connection" required>__OPTIONS__</select>
     </div>
-    <button class="primary" id="save" type="submit">Continue</button>
-    <details class="details">
-      <summary>Options</summary>
-      <div class="details-body">
+    <div class="field">
+      <label for="model-name">Model name <span class="optional">(optional)</span></label>
+      <input id="model-name" name="model_name" type="text" maxlength="80" placeholder="Felix" value="__MODEL_NAME__" autocomplete="off">
+    </div>
         <fieldset>
           <legend>Codex sign-in</legend>
           <label class="choice"><input type="radio" name="auth_mode" value="chatgpt" __CHATGPT__>Keep ChatGPT sign-in</label>
           <label class="choice"><input type="radio" name="auth_mode" value="api" __API__>Use API-only sign-in</label>
         </fieldset>
         <p>Your key is copied to Codex. Web search and subagents are off.</p>
-      </div>
-    </details>
+    <button class="primary" id="save" type="submit">Continue</button>
   </form>
   <p id="status" role="status" tabindex="-1"></p>
   <noscript>Enable JavaScript to continue.</noscript>
@@ -58,7 +57,7 @@
       const fields = new FormData(form);
       const response = await fetch('/api/setup', {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': token || ''},
-        body: JSON.stringify({connection: fields.get('connection'), auth_mode: fields.get('auth_mode')})
+        body: JSON.stringify({connection: fields.get('connection'), model_name: fields.get('model_name') || null, auth_mode: fields.get('auth_mode')})
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Codex setup could not be completed.');

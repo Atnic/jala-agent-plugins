@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect to Felix</title>
+<title>Connect to Felix instance</title>
 <style>__SETUP_CSS__</style>
 <script nonce="__NONCE__">__SETUP_THEME__</script>
 </head>
@@ -17,8 +17,7 @@
   </button>
   <div class="setup-content">
   <span class="product-mark" aria-hidden="true">🦊</span>
-  <h1 id="heading">Connect to Felix</h1>
-  <button class="endpoint" id="edit-url" type="button" aria-label="Change Felix URL" hidden><span id="endpoint-text"></span></button>
+  <h1 id="heading">Connect to Felix instance</h1>
   <form id="setup" action="/api/setup" method="post" aria-labelledby="heading">
     <div id="address-step">
       <div class="field">
@@ -26,10 +25,10 @@
         <input id="base-url" name="base_url" type="url" required maxlength="2048" placeholder="https://felix.example.com" autocomplete="url" autocorrect="off" autocapitalize="none" spellcheck="false">
       </div>
     </div>
-    <div id="key-step" hidden>
+    <div id="key-step">
       <div class="field key-field">
         <label for="api-key">API Contact key</label>
-        <input id="api-key" name="api_key" type="password" required minlength="8" maxlength="4096" placeholder=" " autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false" disabled>
+        <input id="api-key" name="api_key" type="password" required minlength="8" maxlength="4096" placeholder=" " autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false">
         <button class="reveal" id="reveal" type="button" aria-label="Show API key" aria-pressed="false" aria-controls="api-key">Show</button>
       </div>
     </div>
@@ -55,9 +54,6 @@
   const save = document.getElementById('save');
   const reveal = document.getElementById('reveal');
   const heading = document.getElementById('heading');
-  const edit = document.getElementById('edit-url');
-  const addressStep = document.getElementById('address-step');
-  const keyStep = document.getElementById('key-step');
   reveal.addEventListener('click', () => {
     const visible = key.type === 'password';
     key.type = visible ? 'text' : 'password';
@@ -65,34 +61,9 @@
     reveal.setAttribute('aria-label', visible ? 'Hide API key' : 'Show API key');
     reveal.textContent = visible ? 'Hide' : 'Show';
   });
-  edit.addEventListener('click', () => {
-    key.value = '';
-    key.type = 'password';
-    reveal.setAttribute('aria-pressed', 'false');
-    reveal.setAttribute('aria-label', 'Show API key');
-    reveal.textContent = 'Show';
-    key.disabled = true;
-    keyStep.hidden = true;
-    edit.hidden = true;
-    addressStep.hidden = false;
-    heading.textContent = 'Connect to Felix';
-    status.textContent = '';
-    url.focus();
-  });
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (key.disabled) {
-      addressStep.hidden = true;
-      keyStep.hidden = false;
-      key.disabled = false;
-      edit.hidden = false;
-      document.getElementById('endpoint-text').textContent = url.value;
-      heading.textContent = 'Enter your API key';
-      key.focus();
-      return;
-    }
     save.disabled = true;
-    edit.disabled = true;
     form.setAttribute('aria-busy', 'true');
     save.textContent = 'Connecting…';
     status.dataset.state = 'loading';
@@ -109,12 +80,10 @@
       status.dataset.state = 'success';
       status.textContent = 'Saved. You can close this window.';
       form.hidden = true;
-      edit.hidden = true;
     } catch (error) {
       status.dataset.state = 'error';
       status.textContent = error.message;
       save.disabled = false;
-      edit.disabled = false;
       save.textContent = 'Continue';
     } finally {
       form.removeAttribute('aria-busy');

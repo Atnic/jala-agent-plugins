@@ -60,6 +60,21 @@ class OpenCodeSetupTests(fixtures.StateCase):
         if os.name != 'nt':
             self.assertEqual(stat.S_IMODE(self.config.stat().st_mode), 0o600)
 
+    def test_custom_model_label_keeps_routing_and_api_id_stable(self):
+        result = self.apply('one', model_name='My assistant')
+        model = self.doc()['providers']['felix-agent-one']['models']['felix']
+        self.assertEqual(model['name'], 'My assistant')
+        self.assertEqual(model['modelID'], 'felix')
+        self.assertEqual(result['model'], 'felix-agent-one/felix')
+        self.apply('one')
+        self.assertEqual(self.doc()['providers']['felix-agent-one']['models']['felix']['name'], 'My assistant')
+
+    def test_invalid_model_name_stops_before_key_access(self):
+        with patch.object(self.store, 'load', side_effect=AssertionError('credential access')):
+            for value in ['', '   ', 'bad\nname', 'x' * 81]:
+                with self.assertRaises(FelixError): self.apply(model_name=value)
+        self.assertFalse(self.config.exists())
+
     def test_switch_revert_inactive_and_restore_original_model(self):
         self.config.write_text('{"model":"previous/local", "providers": {"previous":{}}, "custom":true}')
         self.apply()
@@ -233,12 +248,13 @@ class OpenCodeSetupTests(fixtures.StateCase):
                 self.assertNotIn(fixtures.TEST_KEY, document)
                 headers = {'Content-Type': 'application/json', 'Origin': f'http://127.0.0.1:{server.server_port}',
                            'X-Setup-Token': server.setup_url.split('#session=', 1)[1]}
-                conn.request('POST', '/api/setup', body=json.dumps({'connection': 'two'}), headers=headers)
+                conn.request('POST', '/api/setup', body=json.dumps({'connection': 'two', 'model_name': 'Browser label'}), headers=headers)
                 response = conn.getresponse()
                 body = response.read().decode()
                 self.assertEqual(response.status, 200)
                 self.assertNotIn(fixtures.TEST_KEY, body)
                 self.assertEqual(json.loads(body)['connection'], 'two')
+                self.assertEqual(self.doc()['providers']['felix-agent-two']['models']['felix']['name'], 'Browser label')
                 conn.close()
             finally:
                 server.shutdown()
@@ -287,7 +303,7 @@ class OpenCodeUpstreamTests(fixtures.StateCase):
         path.write_text('{// keep existing title preference\n"agents":{"title":{"disabled":true}}}')
         self.store.save('contract', self.fixture['base_url'], self.fixture['keys'][0])
         transport = os.environ.get('FELIX_TEST_TRANSPORT', 'websocket')
-        result = setup.configure(self.store, 'contract', path, transport)
+        result = setup.configure(self.store, 'contract', path, transport, model_name='Custom OpenCode')
         self.store.save('other', self.fixture['base_url'], self.fixture['keys'][1])
         setup.configure(self.store, 'other', path, transport)
         env = {'XDG_CONFIG_HOME': str(self.home / 'config'), 'XDG_DATA_HOME': str(self.home / 'data'),

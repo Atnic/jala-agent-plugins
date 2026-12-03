@@ -73,3 +73,5 @@ legend { margin-block-end: 8px; font-size: 13px; color: var(--muted); }
 .footer p { margin-block: 6px; }
 [hidden] { display: none !important; }
 @media (max-width: 480px) { main { padding: 72px 24px; } }
+
+.optional { color: var(--muted); font-weight: 400; font-size: 12px; }

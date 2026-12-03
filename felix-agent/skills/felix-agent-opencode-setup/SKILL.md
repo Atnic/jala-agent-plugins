@@ -15,3 +15,5 @@ Locate `<plugin-root>/scripts/manage.py` two levels above this skill. Use `felix
 Keys remain in the OS store and child environment, outside configuration, command arguments and browser payloads. Keep credentials out of chat. Key rotation takes effect on the next launch; endpoint changes require setup again. Use the launcher for new sessions after switching instances. Preserve public tool names, namespaces and call IDs; Felix handles the internal tool mapping.
 
 For undo, run `python3 <plugin-root>/scripts/manage.py --connection NAME revert-opencode`. It removes the matching helper-owned provider and restores the prior model when the current selection still matches setup. Later edits remain. A customized provider is retained and reported; resolve it explicitly before retrying. Native credentials remain saved. Hybrid/persona/worker policy is separate from provider setup.
+
+Set **Model name** in the form, or pass `--model-name "My assistant"` during setup, to change the displayed label. The API model ID remains `felix`; connection-specific routing IDs stay unchanged. Omitting the option on later setup runs preserves the existing label.

@@ -158,10 +158,18 @@ def replace_files(changes, originals=None):
                          rollback_completed=not rollback_failed, configuration_changed=rollback_failed) from None
 
 
-def catalog(name):
+def model_label(value):
+    if value is None:
+        return None
+    if not isinstance(value, str) or not 1 <= len(value.strip()) <= 80 or not value.isprintable():
+        raise FelixError("Model name must be 1–80 printable characters.")
+    return value.strip()
+
+
+def catalog(name, model_name=None):
     # Felix accepts standard function tools; freeform patches and hosted search are unsupported.
     return {"models": [{
-        "slug": "felix", "display_name": "Felix — " + name,
+        "slug": "felix", "display_name": model_name or "Felix — " + name,
         "description": "Owner-configured Felix through the selected API Contact.",
         "default_reasoning_level": "medium", "supported_reasoning_levels": [
             {"effort": effort, "description": effort.capitalize() + " reasoning effort"}
@@ -196,8 +204,9 @@ def profile_overrides(doc):
     return result
 
 
-def configure(connections, name, auth_mode="chatgpt", transport="websocket"):
+def configure(connections, name, auth_mode="chatgpt", transport="websocket", model_name=None):
     name = profile_name(name)
+    model_name = model_label(model_name)
     if auth_mode not in {"chatgpt", "api"}:
         raise FelixError("Choose chatgpt or api authentication mode.")
     if transport not in {"websocket", "http"}:
@@ -213,6 +222,12 @@ def configure(connections, name, auth_mode="chatgpt", transport="websocket"):
         state = state_document(state_raw)
         catalog_raw = read_local(catalog_path)  # Reject unsafe destinations before credential access.
         providers = doc.get("model_providers", {})
+        if model_name is None and provider_id in state["providers"] and catalog_raw:
+            try:
+                existing_catalog = json.loads(catalog_raw)
+                model_name = model_label(existing_catalog["models"][0]["display_name"])
+            except (ValueError, KeyError, IndexError, TypeError):
+                raise FelixError("Existing Felix model catalog is invalid. Configuration was left unchanged.") from None
         if provider_id in providers and provider_id not in state["providers"]:
             raise FelixError("This Felix provider name already exists without setup ownership. Choose another connection name.")
         if provider_id in providers and not isinstance(providers[provider_id], MutableMapping):
@@ -249,10 +264,10 @@ def configure(connections, name, auth_mode="chatgpt", transport="websocket"):
             raise FelixError("The saved Felix connection changed during verification. Run setup again.")
         if read_local(config_path) != original or read_local(state_path) != state_raw:
             raise FelixError("Codex configuration changed during verification. Retry without another editor.")
-        replace_files({catalog_path: (json.dumps(catalog(name), indent=2) + "\n").encode(),
+        replace_files({catalog_path: (json.dumps(catalog(name, model_name), indent=2) + "\n").encode(),
                        state_path: (json.dumps(state, indent=2) + "\n").encode(), config_path: merged},
                       {catalog_path: catalog_raw, state_path: state_raw, config_path: original})
-    return {"connection": name, "provider": provider_id, "model": "felix", "auth_mode": auth_mode, "transport": transport,
+    return {"connection": name, "provider": provider_id, "model": "felix", "auth_mode": auth_mode, "transport": transport, "model_name": model_name or "Felix — " + name,
             "config_path": str(config_path), "catalog_path": str(catalog_path), "active": True,
             "credential_source": "native", "credential_copied_to_private_config": True,
             "profiles_with_overrides": profile_overrides(doc),
@@ -324,7 +339,7 @@ def revert(connections, name):
             "credential_removed": False, "restart_codex": True}
 
 
-def setup_server(connections, selected=None, auth_mode="chatgpt", transport="websocket"):
+def setup_server(connections, selected=None, auth_mode="chatgpt", transport="websocket", model_name=None):
     from local_setup import setup_server as form_server
     choices = [item for item in connections.list() if not item.get("invalid")]
     if not choices:
@@ -336,15 +351,15 @@ def setup_server(connections, selected=None, auth_mode="chatgpt", transport="web
         (' selected' if item["name"] == selected else '') + '>' + html.escape(item["name"] + " — " + item["base_url"]) + '</option>'
         for item in choices)
     def process(payload):
-        if not isinstance(payload, dict) or set(payload) != {"connection", "auth_mode"}:
+        if not isinstance(payload, dict) or set(payload) not in ({"connection", "auth_mode"}, {"connection", "auth_mode", "model_name"}):
             raise FelixError("Choose a saved connection and Codex authentication mode.")
-        return configure(connections, payload["connection"], payload["auth_mode"], transport)
+        return configure(connections, payload["connection"], payload["auth_mode"], transport, payload.get("model_name", model_name))
     return form_server("Codex", connections=connections, process=process,
                        form_path=Path(__file__).parents[1] / "assets/codex-setup.html",
-                       replacements={"__OPTIONS__": options, "__CHATGPT__": "checked" if auth_mode == "chatgpt" else "",
+                       replacements={"__OPTIONS__": options, "__MODEL_NAME__": html.escape(model_label(model_name) or "", quote=True), "__CHATGPT__": "checked" if auth_mode == "chatgpt" else "",
                                      "__API__": "checked" if auth_mode == "api" else ""})
 
 
-def setup_web(connections, selected=None, auth_mode="chatgpt", transport="websocket"):
+def setup_web(connections, selected=None, auth_mode="chatgpt", transport="websocket", model_name=None):
     from local_setup import run_form
-    return run_form(setup_server(connections, selected, auth_mode, transport), label="Felix Codex setup")
+    return run_form(setup_server(connections, selected, auth_mode, transport, model_name), label="Felix Codex setup")
