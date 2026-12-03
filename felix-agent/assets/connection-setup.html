@@ -18,33 +18,30 @@
   <div class="setup-content">
   <span class="product-mark" aria-hidden="true">🦊</span>
   <h1 id="heading">Connect to Felix</h1>
-  <p class="intro" id="intro">Enter the address of your Felix instance.</p>
   <button class="endpoint" id="edit-url" type="button" aria-label="Change Felix URL" hidden><span id="endpoint-text"></span></button>
   <form id="setup" action="/api/setup" method="post" aria-labelledby="heading">
     <div id="address-step">
       <div class="field">
         <label for="base-url">Felix URL</label>
-        <input id="base-url" name="base_url" type="url" required maxlength="2048" placeholder=" " autocomplete="url" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="url-help">
+        <input id="base-url" name="base_url" type="url" required maxlength="2048" placeholder="https://felix.example.com" autocomplete="url" autocorrect="off" autocapitalize="none" spellcheck="false">
       </div>
-      <p class="help step-help" id="url-help">For example, https://felix.example.com</p>
     </div>
     <div id="key-step" hidden>
       <div class="field key-field">
         <label for="api-key">API Contact key</label>
-        <input id="api-key" name="api_key" type="password" required minlength="8" maxlength="4096" placeholder=" " autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="key-help" disabled>
+        <input id="api-key" name="api_key" type="password" required minlength="8" maxlength="4096" placeholder=" " autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false" disabled>
         <button class="reveal" id="reveal" type="button" aria-label="Show API key" aria-pressed="false" aria-controls="api-key">Show</button>
       </div>
-      <p class="help step-help" id="key-help">Your key is verified with Felix and saved in your OS credential store.</p>
     </div>
     <button class="primary" id="save" type="submit">Continue</button>
     <details class="details" id="connection-help">
-      <summary>Where do I find these details?</summary>
-      <div class="details-body"><p>Use your Felix instance’s address or its /v1 URL. Local loopback HTTP is also supported.</p><p>In the Felix Owner Console, open Contacts, select an API Contact, and generate its API key. Its permissions determine what you can do.</p></div>
+      <summary>Find your API key</summary>
+      <div class="details-body"><p>Owner Console → Contacts → API key.</p></div>
     </details>
   </form>
   <p id="status" role="status" tabindex="-1"></p>
-  <footer class="footer"><p>Connection: __CONNECTION__</p><p>Local setup · Felix Agent</p></footer>
-  <noscript>JavaScript is required for this secure local setup. Enable it and reopen the setup link.</noscript>
+  <footer class="footer"><p>Connection: __CONNECTION__</p></footer>
+  <noscript>Enable JavaScript to continue.</noscript>
   </div>
 </main>
 </div>
@@ -58,7 +55,6 @@
   const save = document.getElementById('save');
   const reveal = document.getElementById('reveal');
   const heading = document.getElementById('heading');
-  const intro = document.getElementById('intro');
   const edit = document.getElementById('edit-url');
   const addressStep = document.getElementById('address-step');
   const keyStep = document.getElementById('key-step');
@@ -80,7 +76,6 @@
     edit.hidden = true;
     addressStep.hidden = false;
     heading.textContent = 'Connect to Felix';
-    intro.textContent = 'Enter the address of your Felix instance.';
     status.textContent = '';
     url.focus();
   });
@@ -93,7 +88,6 @@
       edit.hidden = false;
       document.getElementById('endpoint-text').textContent = url.value;
       heading.textContent = 'Enter your API key';
-      intro.textContent = 'Connect using your Felix API Contact.';
       key.focus();
       return;
     }
@@ -102,7 +96,7 @@
     form.setAttribute('aria-busy', 'true');
     save.textContent = 'Connecting…';
     status.dataset.state = 'loading';
-    status.textContent = 'Verifying your connection…';
+    status.textContent = '';
     try {
       const response = await fetch('/api/setup', {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': token || ''},
@@ -112,9 +106,8 @@
       if (!response.ok) throw new Error(result.error || 'Could not connect. Check your URL and API key, then try again.');
       key.value = '';
       heading.textContent = 'You’re connected';
-      intro.textContent = 'Your Felix connection is ready to use.';
       status.dataset.state = 'success';
-      status.textContent = 'Connection verified and saved. You can close this window.';
+      status.textContent = 'Saved. You can close this window.';
       form.hidden = true;
       edit.hidden = true;
     } catch (error) {

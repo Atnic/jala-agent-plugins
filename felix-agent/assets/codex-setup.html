@@ -18,30 +18,26 @@
   <div class="setup-content">
   <span class="product-mark" aria-hidden="true">🦊</span>
   <h1 id="heading">Set up Codex</h1>
-  <p class="intro" id="intro">Choose the Felix connection you want to use.</p>
   <form id="setup" action="/api/setup" method="post" aria-labelledby="heading">
     <div class="field select-field">
       <label for="connection">Felix connection</label>
-      <select id="connection" name="connection" required aria-describedby="credential-help">__OPTIONS__</select>
+      <select id="connection" name="connection" required>__OPTIONS__</select>
     </div>
-    <p class="help" id="credential-help">Uses your saved key. No need to enter it again.</p>
     <button class="primary" id="save" type="submit">Continue</button>
     <details class="details">
-      <summary>Sign-in options and setup details</summary>
+      <summary>Options</summary>
       <div class="details-body">
         <fieldset>
           <legend>Codex sign-in</legend>
           <label class="choice"><input type="radio" name="auth_mode" value="chatgpt" __CHATGPT__>Keep ChatGPT sign-in</label>
           <label class="choice"><input type="radio" name="auth_mode" value="api" __API__>Use API-only sign-in</label>
         </fieldset>
-        <p>A copy of your saved key is placed in Codex’s private configuration file. Your other providers and settings are preserved.</p>
-        <p>Setup enables WebSocket support unless you selected HTTP on the command line. Web search and subagent tools are disabled for this compatible setup.</p>
+        <p>Your key is copied to Codex. Web search and subagents are off.</p>
       </div>
     </details>
   </form>
   <p id="status" role="status" tabindex="-1"></p>
-  <footer class="footer"><p>Local setup · Felix Agent</p></footer>
-  <noscript>JavaScript is required for this secure local setup. Enable it and reopen the setup link.</noscript>
+  <noscript>Enable JavaScript to continue.</noscript>
   </div>
 </main>
 </div>
@@ -57,7 +53,7 @@
     save.textContent = 'Setting up…';
     form.setAttribute('aria-busy', 'true');
     status.dataset.state = 'loading';
-    status.textContent = 'Verifying the saved connection and updating Codex…';
+    status.textContent = '';
     try {
       const fields = new FormData(form);
       const response = await fetch('/api/setup', {
@@ -68,9 +64,8 @@
       if (!response.ok) throw new Error(result.error || 'Codex setup could not be completed.');
       form.hidden = true;
       document.getElementById('heading').textContent = 'You’re all set';
-      document.getElementById('intro').textContent = 'Your Felix connection is ready for Codex.';
       status.dataset.state = 'success';
-      status.textContent = 'Activated ' + result.connection + '. Restart Codex and start a new chat to use this Felix instance.';
+      status.textContent = 'Restart Codex and start a new chat.';
       if (result.profiles_with_overrides?.length) {
         status.textContent += ' Existing Codex profiles may override this selection: ' + result.profiles_with_overrides.join(', ') + '.';
       }
