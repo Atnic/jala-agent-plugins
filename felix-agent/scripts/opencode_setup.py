@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
+import sys
 import subprocess
 
 from client import Client
@@ -156,6 +158,24 @@ def revert(connections, name, selected=None):
     return {'connection': name, 'reverted': True, 'restored_model': restored, 'credential_removed': False}
 
 
+def native_executable(executable):
+    if sys.platform != 'win32':
+        return executable
+    resolved = shutil.which(executable)
+    if not resolved:
+        raise FelixError('OpenCode was not found. Use --executable with the native opencode.exe path.')
+    path = Path(resolved)
+    if path.suffix.lower() == '.exe':
+        return str(path)
+    if path.suffix.lower() in {'.cmd', '.bat'}:
+        # npm exposes batch shims on Windows. Resolve the installed native CLI
+        # instead of interpreting prompts/arguments through a command shell.
+        for candidate in [path.with_suffix('.exe'), path.parent / 'node_modules/@opencode/cli/bin/opencode.exe']:
+            if candidate.is_file():
+                return str(candidate)
+    raise FelixError('Select the native opencode.exe using --executable; Windows batch wrappers are unsupported.')
+
+
 def launch_arguments(arguments, model):
     """Keep preflight and inference in the same directory and private server."""
     args = list(arguments)
@@ -201,7 +221,7 @@ def check_config_sources(executable, env, path, provider_id):
     # secrets, so retain it locally and never include it in errors or diagnostics.
     try:
         result = subprocess.run([executable, '--standalone', 'debug', 'config'], env=dict(env),
-                                capture_output=True, text=True, timeout=30)
+                                capture_output=True, text=True, encoding="utf-8", timeout=30)
         if result.returncode:
             raise ValueError()
         sources = json.loads(result.stdout)
@@ -235,6 +255,7 @@ def launch(connections, name, selected=None, arguments=(), executable='opencode'
     path, provider_id = config_path(selected), PREFIX + name
     model = provider_id + '/felix'
     args = launch_arguments(arguments, model)
+    executable = native_executable(executable)
     with local_lock(connections.home, 'opencode:' + str(path)):
         raw, state_raw, doc, state = read_documents(path)
         owned = state['providers'].get(provider_id)

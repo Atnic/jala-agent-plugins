@@ -89,6 +89,12 @@ The manifest uses `assets/felix-icon.png`, which centers the original square art
 
 Register this repository as a local marketplace using the [root instructions](../README.md#from-a-local-checkout), then install `felix-agent@jala-agent-plugins` in Codex. For Claude Code, use the [Claude installation instructions](../README.md#install-in-claude-code) and install the same identifier. Local registration is required until this package is published to the GitHub branch. Start a new session and invoke `felix-agent-api` for communication or `felix-agent-setup` for local deployment management.
 
+## Platform support
+
+macOS uses Keychain, Linux uses Secret Service with an unlocked D-Bus keyring, and Windows uses Credential Manager. Native macOS behavior has been exercised; Linux and Windows currently have local simulated API-contract checks, not native end-to-end verification. See [platform compatibility evidence and limits](docs/platform-compatibility.md).
+
+On Windows, OpenCode must run through its native `opencode.exe`. The launcher resolves the usual npm wrapper automatically when the native package is installed; use `--executable` if needed. Windows' credential-size limit is checked before replacing saved credentials. No plaintext fallback is used on Linux when Secret Service is unavailable.
+
 ## Verification
 
 ```sh
@@ -111,7 +117,7 @@ Use Codex 0.171.0 and OpenCode 2.3.2 for the recorded matrix; set `FELIX_TEST_TR
 
 | Check | Result |
 | --- | --- |
-| Complete Python suite, source-backed contracts enabled (after PR review fixes) | 78 passed, no skips |
+| Complete Python suite, source-backed contracts enabled (after PR review fixes) | 91 passed, no skips |
 | Generated config with Codex 0.171.0 and OpenCode 2.3.2, controlled local Felix | Native local tool rounds passed over WebSocket; no HTTP fallback |
 | Explicit HTTP config with both native clients | Both passed; no WebSocket upgrades |
 | Review regressions | Native project-provider override rejected before key access; inactive named connection launches with a private server; original undo model and JSONC comments retained |

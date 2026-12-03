@@ -25,3 +25,5 @@ Each provider declares one unique environment variable derived from the connecti
 ## Verification sources
 
 The authoritative server [Responses guide](https://github.com/frdteknikelektro/felix-agent/blob/main/docs/agents/responses-api.md#native-client-setup) and [ADR-0074](https://github.com/frdteknikelektro/felix-agent/blob/main/docs/adr/0074-responses-websocket-transport.md) own transport, cancellation, continuation and tested-version evidence. Public client names, supported namespaces and call IDs round-trip through the server's declared mapping; `_client` suffix removal is not a client convention.
+
+On Windows the launcher uses native `opencode.exe`, resolving the usual npm batch shim to its installed native binary when available. Otherwise select the native path with `--executable`. Native config-source output is decoded as UTF-8. See [platform evidence](../../../docs/platform-compatibility.md) for simulated checks and native Windows/Linux verification limits.

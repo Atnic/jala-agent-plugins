@@ -226,14 +226,15 @@ def main(argv=None):
             saved_connection = connections.load(args.connection)
             key = saved_connection["api_key"]
         value = run(args, connections, saved_connection)
-        rendered = json.dumps(redact(value, key), ensure_ascii=False)
+        # Lossless JSON even when Windows redirects stdout through a legacy codepage.
+        rendered = json.dumps(redact(value, key), ensure_ascii=True)
         print(rendered)
         return value.get("exit_code", 0) if args.command == "run-opencode" else 0
     except FelixError as error:
         value = {"error": str(error), "connection": args.connection, **error.details}
     except (OSError, ValueError, KeyError, TypeError):
         value = {"error": "Local input, saved state, or response is invalid. Check files and connection; inspect Felix state before repeating a write.", "connection": args.connection}
-    rendered = json.dumps(redact(value, key), ensure_ascii=False)
+    rendered = json.dumps(redact(value, key), ensure_ascii=True)
     print(rendered)
     return 1
 
