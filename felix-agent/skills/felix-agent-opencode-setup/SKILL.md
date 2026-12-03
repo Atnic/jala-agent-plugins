@@ -5,7 +5,9 @@ description: Configure, switch, inspect, launch, or revert OpenCode's Felix Resp
 
 # Use Felix in OpenCode
 
-Locate `<plugin-root>/scripts/manage.py` two levels above this skill. Use `felix-agent-api` to save a missing connection; the user enters its URL and API Contact key in the local form. Ordinary API operations still require an explicit connection.
+Locate `<plugin-root>/scripts/manage.py` two levels above this skill. Use the combined form below for a new connection. Ordinary API operations still require an explicit connection.
+
+For a new connection, use `python3 <plugin-root>/scripts/manage.py --connection NAME setup-client --client opencode`. One local form collects the URL, API Contact key, optional model name and client choice, then saves and configures it. If client setup fails after saving, the form reports the saved connection; fix the local config before retrying. Use the saved-connection paths below when credentials are already available.
 
 1. Run `python3 <plugin-root>/scripts/manage.py connections list`. Select the connection specified by the user. If none was specified, run `setup-opencode` to open the saved-connection chooser. The browser receives names and endpoints, never credentials.
 2. For an explicitly selected connection, run `python3 <plugin-root>/scripts/manage.py --connection NAME setup-opencode --reuse-saved-key`. Setup verifies agent discovery, then merges an instance-specific provider and selects it as the default model. It uses the OpenAI Responses adapter with WebSocket transport. Add `--transport http` for an intentional HTTP configuration. Read [OpenCode behavior](references/opencode.md) before handling custom config paths, overrides, recovery, or client-version incompatibility.

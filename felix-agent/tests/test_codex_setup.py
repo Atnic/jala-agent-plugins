@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 import test_agents_api as fixtures
 import codex_setup
+import unified_setup
 from manage import main
 from runtime import FelixError
 
@@ -236,9 +237,8 @@ class CodexUpstreamTests(fixtures.StateCase):
 
     def test_generated_config_runs_real_codex_and_local_tool_through_felix(self):
         root = self.home / "codex"
-        self.store.save("contract", self.fixture["base_url"], self.fixture["keys"][0])
         with patch.dict(os.environ, {"CODEX_HOME": str(root)}):
-            result = codex_setup.configure(self.store, "contract", "api", transport=os.environ.get("FELIX_TEST_TRANSPORT", "websocket"), model_name="Custom Codex")
+            result = unified_setup.connect(self.store, "contract", {"base_url": self.fixture["base_url"], "api_key": self.fixture["keys"][0], "client": "codex", "model_name": "Custom Codex"}, auth_mode="api", transport=os.environ.get("FELIX_TEST_TRANSPORT", "websocket"))
         env = {**os.environ, "CODEX_HOME": str(root)}
         env.pop("OPENAI_API_KEY", None)
         env.pop("OPENAI_BASE_URL", None)

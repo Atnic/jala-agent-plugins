@@ -20,6 +20,12 @@ def parser():
     result.add_argument("--connection", help="Explicit named Felix instance/API Contact; no default")
     commands = result.add_subparsers(dest="command", required=True)
     commands.add_parser("operations", help="List every supported API operation and route")
+    unified = commands.add_parser("setup-client", help="Connect a Felix instance and configure Codex or OpenCode in one form")
+    unified.add_argument("--client", choices=["codex", "opencode"], help="Preselect the client")
+    unified.add_argument("--model-name", help="Pre-fill the model display name; API ID stays felix")
+    unified.add_argument("--auth-mode", choices=["chatgpt", "api"], default="chatgpt")
+    unified.add_argument("--transport", choices=["websocket", "http"], default="websocket")
+    unified.add_argument("--config", help="OpenCode JSON/JSONC config path")
     codex = commands.add_parser("setup-codex", help="Choose a saved Felix connection as Codex's active provider")
     codex.add_argument("--reuse-saved-key", action="store_true", help="Apply --connection directly without opening the chooser")
     codex.add_argument("--auth-mode", choices=["chatgpt", "api"], default="chatgpt",
@@ -86,6 +92,10 @@ def run(args, connections, saved_connection=None):
         return {name: {"method": op.method, "path": "/v1" + op.path, "kind": op.kind} for name, op in OPERATIONS.items()}
     if args.command == "connections" and args.action == "list":
         return {"connections": connections.list(), "note": "Saved verification is historical; use status --check for current access."}
+    if args.command == "setup-client":
+        from unified_setup import setup_web
+        return setup_web(connections, args.connection, client=args.client, model_name=args.model_name,
+                         auth_mode=args.auth_mode, transport=args.transport, config=args.config)
     if args.command == "opencode-status":
         from opencode_setup import status
         return status(args.connection, args.config)
@@ -197,7 +207,7 @@ def main(argv=None):
     key = None
     saved_connection = None
     try:
-        codex_command = args.command in {"setup-codex", "codex-status", "revert-codex"}
+        codex_command = args.command in {"setup-client", "setup-codex", "codex-status", "revert-codex"}
         local_command = args.command in {"operations", "codex-status", "setup-codex", "opencode-status", "setup-opencode", "run-opencode", "revert-opencode"} or (args.command == "connections" and args.action == "list")
         if not local_command and not args.connection:
             raise FelixError("Every connection operation requires an explicit --connection NAME before the command.")
@@ -208,7 +218,7 @@ def main(argv=None):
         # Reuse this plugin's isolated dependency runtime without changing host Python.
         python = state_dir() / "runtime" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         if importlib.util.find_spec("keyring") is None or (codex_command and importlib.util.find_spec("tomlkit") is None):
-            if args.command in {"setup-codex", "setup-opencode"} or (args.command == "connections" and args.action == "setup"):
+            if args.command in {"setup-client", "setup-codex", "setup-opencode"} or (args.command == "connections" and args.action == "setup"):
                 python = credential_runtime()
             if python.exists() and Path(sys.prefix).resolve() != python.parent.parent.resolve():
                 os.execv(str(python), [str(python), str(Path(__file__).resolve()), *(argv if argv is not None else sys.argv[1:])])

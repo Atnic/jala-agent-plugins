@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 import test_agents_api as fixtures
 import opencode_setup as setup
+import unified_setup
 from jsonc_config import Document
 from manage import main
 from runtime import FelixError
@@ -301,9 +302,8 @@ class OpenCodeUpstreamTests(fixtures.StateCase):
     def test_generated_config_and_launcher_use_native_tools_without_http_fallback(self):
         path = self.home / 'opencode.jsonc'
         path.write_text('{// keep existing title preference\n"agents":{"title":{"disabled":true}}}')
-        self.store.save('contract', self.fixture['base_url'], self.fixture['keys'][0])
         transport = os.environ.get('FELIX_TEST_TRANSPORT', 'websocket')
-        result = setup.configure(self.store, 'contract', path, transport, model_name='Custom OpenCode')
+        result = unified_setup.connect(self.store, 'contract', {'base_url': self.fixture['base_url'], 'api_key': self.fixture['keys'][0], 'client': 'opencode', 'model_name': 'Custom OpenCode'}, config=path, transport=transport)
         self.store.save('other', self.fixture['base_url'], self.fixture['keys'][1])
         setup.configure(self.store, 'other', path, transport)
         env = {'XDG_CONFIG_HOME': str(self.home / 'config'), 'XDG_DATA_HOME': str(self.home / 'data'),
