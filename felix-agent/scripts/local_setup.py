@@ -23,7 +23,11 @@ def setup_server(name, *, connections=None, verify=None, lifetime=900,
     connections = connections or Connections()
     token, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(20)
     path = form_path or (Path(__file__).parents[1] / "assets/connection-setup.html")
-    content = path.read_text(encoding="utf-8").replace("__NONCE__", nonce).replace("__CONNECTION__", html.escape(name))
+    content = path.read_text(encoding="utf-8")
+    if "__SETUP_CSS__" in content:
+        stylesheet = Path(__file__).parents[1] / "assets/setup.css"
+        content = content.replace("__SETUP_CSS__", stylesheet.read_text(encoding="utf-8"))
+    content = content.replace("__NONCE__", nonce).replace("__CONNECTION__", html.escape(name))
     for key, value in (replacements or {}).items():
         content = content.replace(key, value)
     content = content.encode()

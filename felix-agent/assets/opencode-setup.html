@@ -1,30 +1,31 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Use Felix in OpenCode</title>
-<style>
-  :root { color-scheme: light dark; font: 100%/1.5 system-ui, sans-serif; }
-  body { max-inline-size: 38rem; margin: 3rem auto; padding-inline: 1.25rem; }
-  h1 { line-height: 1.2; }
-  label { display: block; margin-block: 1.25rem .3rem; font-weight: 600; }
-  select, button { font: inherit; min-block-size: 3rem; padding: .7rem; box-sizing: border-box; }
-  select { inline-size: 100%; border: 1px solid #767676; border-radius: .4rem; }
-  select:user-invalid { border-color: #c84032; }
-  :focus-visible { outline: 3px solid #e9780b; outline-offset: 3px; }
-  #status { min-block-size: 3rem; }
-</style>
+<title>Set up OpenCode</title>
+<style>__SETUP_CSS__</style>
+</head>
+<body>
+<header class="brand">Felix Agent</header>
 <main>
-  <h1>Use Felix in OpenCode</h1>
-  <p>Choose which saved Felix instance should answer OpenCode requests. Selected transport: __TRANSPORT__.</p>
-  <form id="setup" action="/api/setup" method="post">
-    <label for="connection">Felix connection (required)</label>
-    <select id="connection" name="connection" required aria-describedby="credential-help">__OPTIONS__</select>
-    <p id="credential-help">The API key stays in your OS credential store. Launch through run-opencode to supply it to the child process.</p>
-    <button id="save" type="submit">Activate connection in OpenCode</button>
+  <h1 id="heading">Set up OpenCode</h1>
+  <p class="intro" id="intro">Choose the Felix connection you want to use.</p>
+  <form id="setup" action="/api/setup" method="post" aria-labelledby="heading">
+    <div class="field select-field">
+      <label for="connection">Felix connection</label>
+      <select id="connection" name="connection" required aria-describedby="credential-help">__OPTIONS__</select>
+    </div>
+    <p class="help" id="credential-help">Uses your saved key. No need to enter it again.</p>
+    <button class="primary" id="save" type="submit">Continue</button>
+    <details class="details">
+      <summary>How does this work?</summary>
+      <div class="details-body"><p>Your key stays in your OS credential store. The launcher supplies it to OpenCode when you start a session.</p><p>Transport: __TRANSPORT__. Your other providers and project preferences are preserved.</p></div>
+    </details>
   </form>
   <p id="status" role="status" tabindex="-1"></p>
-  <noscript>This local setup form requires JavaScript. Enable it and reopen the setup link.</noscript>
+  <footer class="footer"><p>Local setup · Felix Agent</p></footer>
+  <noscript>JavaScript is required for this secure local setup. Enable it and reopen the setup link.</noscript>
 </main>
 <script nonce="__NONCE__">
   const token = new URLSearchParams(location.hash.slice(1)).get('session');
@@ -35,6 +36,9 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     save.disabled = true;
+    save.textContent = 'Setting up…';
+    form.setAttribute('aria-busy', 'true');
+    status.dataset.state = 'loading';
     status.textContent = 'Verifying the saved connection and updating OpenCode…';
     try {
       const fields = new FormData(form);
@@ -45,12 +49,19 @@
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'OpenCode setup could not be completed.');
       form.hidden = true;
-      status.textContent = 'Configured ' + result.connection + '. Launch OpenCode using --connection ' + result.connection + ' run-opencode to load its saved key.';
+      document.getElementById('heading').textContent = 'You’re all set';
+      document.getElementById('intro').textContent = 'Your Felix connection is ready for OpenCode.';
+      status.dataset.state = 'success';
+      status.textContent = 'Configured ' + result.connection + '. Return to your assistant to start OpenCode.';
     } catch (error) {
+      status.dataset.state = 'error';
       status.textContent = error.message;
       save.disabled = false;
+      save.textContent = 'Continue';
     }
+    form.removeAttribute('aria-busy');
     status.focus();
   });
 </script>
+</body>
 </html>

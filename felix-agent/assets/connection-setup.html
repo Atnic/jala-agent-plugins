@@ -1,35 +1,42 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect Felix Agent</title>
-<style>
-  :root { color-scheme: light dark; font: 100%/1.5 system-ui, sans-serif; }
-  body { max-inline-size: 34rem; margin: 3rem auto; padding-inline: 1.25rem; }
-  h1 { line-height: 1.2; }
-  label { display: block; margin-block: 1.25rem .3rem; font-weight: 600; }
-  input, button { font: inherit; font-size: max(1rem, 1em); min-block-size: 3rem; padding: .7rem; box-sizing: border-box; }
-  input { inline-size: 100%; border: 1px solid #767676; border-radius: .4rem; }
-  button { margin-block-start: 1.5rem; cursor: pointer; }
-  :focus-visible { outline: 3px solid #e9780b; outline-offset: 3px; }
-  #status { min-block-size: 3rem; }
-</style>
+<title>Connect to Felix</title>
+<style>__SETUP_CSS__</style>
+</head>
+<body>
+<header class="brand">Felix Agent</header>
 <main>
-  <h1>Connect Felix Agent</h1>
-  <p>Connection: <strong>__CONNECTION__</strong></p>
-  <p>In this Felix instance’s Owner Console, open Contacts, create or select an API Contact, set its permissions, and generate its API key.</p>
-  <form id="setup" action="/api/setup" method="post" aria-describedby="help">
-    <label for="base-url">Felix URL (required)</label>
-    <input id="base-url" name="base_url" type="url" required maxlength="2048" placeholder="https://felix.example.com" autocomplete="url" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="url-help">
-    <p id="url-help">Use the instance URL or its /v1 base URL. Local loopback HTTP is supported.</p>
-    <label for="api-key">API Contact key (required)</label>
-    <input id="api-key" name="api_key" type="password" required minlength="8" maxlength="4096" autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="help">
-    <button id="reveal" type="button" aria-pressed="false" aria-controls="api-key">Show key</button>
-    <p id="help">The key is verified against this instance and saved in your OS credential store.</p>
-    <button id="save" type="submit">Verify and save connection</button>
+  <h1 id="heading">Connect to Felix</h1>
+  <p class="intro" id="intro">Enter the address of your Felix instance.</p>
+  <button class="endpoint" id="edit-url" type="button" aria-label="Change Felix URL" hidden><span id="endpoint-text"></span></button>
+  <form id="setup" action="/api/setup" method="post" aria-labelledby="heading">
+    <div id="address-step">
+      <div class="field">
+        <label for="base-url">Felix URL</label>
+        <input id="base-url" name="base_url" type="url" required maxlength="2048" placeholder=" " autocomplete="url" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="url-help">
+      </div>
+      <p class="help step-help" id="url-help">For example, https://felix.example.com</p>
+    </div>
+    <div id="key-step" hidden>
+      <div class="field key-field">
+        <label for="api-key">API Contact key</label>
+        <input id="api-key" name="api_key" type="password" required minlength="8" maxlength="4096" placeholder=" " autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="key-help" disabled>
+        <button class="reveal" id="reveal" type="button" aria-label="Show API key" aria-pressed="false" aria-controls="api-key">Show</button>
+      </div>
+      <p class="help step-help" id="key-help">Your key is verified with Felix and saved in your OS credential store.</p>
+    </div>
+    <button class="primary" id="save" type="submit">Continue</button>
+    <details class="details" id="connection-help">
+      <summary>Where do I find these details?</summary>
+      <div class="details-body"><p>Use your Felix instance’s address or its /v1 URL. Local loopback HTTP is also supported.</p><p>In the Felix Owner Console, open Contacts, select an API Contact, and generate its API key. Its permissions determine what you can do.</p></div>
+    </details>
   </form>
   <p id="status" role="status" tabindex="-1"></p>
-  <noscript>This setup form requires JavaScript. Enable it and reopen the setup link.</noscript>
+  <footer class="footer"><p>Connection: __CONNECTION__</p><p>Local setup · Felix Agent</p></footer>
+  <noscript>JavaScript is required for this secure local setup. Enable it and reopen the setup link.</noscript>
 </main>
 <script nonce="__NONCE__">
   const token = new URLSearchParams(location.hash.slice(1)).get('session');
@@ -37,34 +44,80 @@
   const form = document.getElementById('setup');
   const status = document.getElementById('status');
   const key = document.getElementById('api-key');
+  const url = document.getElementById('base-url');
   const save = document.getElementById('save');
   const reveal = document.getElementById('reveal');
+  const heading = document.getElementById('heading');
+  const intro = document.getElementById('intro');
+  const edit = document.getElementById('edit-url');
+  const addressStep = document.getElementById('address-step');
+  const keyStep = document.getElementById('key-step');
   reveal.addEventListener('click', () => {
     const visible = key.type === 'password';
     key.type = visible ? 'text' : 'password';
     reveal.setAttribute('aria-pressed', String(visible));
-    reveal.textContent = visible ? 'Hide key' : 'Show key';
+    reveal.setAttribute('aria-label', visible ? 'Hide API key' : 'Show API key');
+    reveal.textContent = visible ? 'Hide' : 'Show';
   });
-  form.addEventListener('submit', async (event) => {
+  edit.addEventListener('click', () => {
+    key.value = '';
+    key.type = 'password';
+    reveal.setAttribute('aria-pressed', 'false');
+    reveal.setAttribute('aria-label', 'Show API key');
+    reveal.textContent = 'Show';
+    key.disabled = true;
+    keyStep.hidden = true;
+    edit.hidden = true;
+    addressStep.hidden = false;
+    heading.textContent = 'Connect to Felix';
+    intro.textContent = 'Enter the address of your Felix instance.';
+    status.textContent = '';
+    url.focus();
+  });
+  form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (key.disabled) {
+      addressStep.hidden = true;
+      keyStep.hidden = false;
+      key.disabled = false;
+      edit.hidden = false;
+      document.getElementById('endpoint-text').textContent = url.value;
+      heading.textContent = 'Enter your API key';
+      intro.textContent = 'Connect using your Felix API Contact.';
+      key.focus();
+      return;
+    }
     save.disabled = true;
-    status.textContent = 'Verifying connection…';
+    edit.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    save.textContent = 'Connecting…';
+    status.dataset.state = 'loading';
+    status.textContent = 'Verifying your connection…';
     try {
-      const fields = new FormData(form);
       const response = await fetch('/api/setup', {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': token || ''},
-        body: JSON.stringify({base_url: fields.get('base_url'), api_key: fields.get('api_key')})
+        body: JSON.stringify({base_url: url.value, api_key: key.value})
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Connection could not be saved.');
+      if (!response.ok) throw new Error(result.error || 'Could not connect. Check your URL and API key, then try again.');
       key.value = '';
+      heading.textContent = 'You’re connected';
+      intro.textContent = 'Your Felix connection is ready to use.';
+      status.dataset.state = 'success';
       status.textContent = 'Connection verified and saved. You can close this window.';
       form.hidden = true;
+      edit.hidden = true;
     } catch (error) {
+      status.dataset.state = 'error';
       status.textContent = error.message;
       save.disabled = false;
+      edit.disabled = false;
+      save.textContent = 'Continue';
+    } finally {
+      form.removeAttribute('aria-busy');
     }
     status.focus();
   });
 </script>
+</body>
 </html>
