@@ -2,7 +2,7 @@
 
 Interactive Codex setup uses the shared `setup-client --client codex` form, which preselects Codex and lets the user choose a saved connection. The `setup-codex` command opens the same form for compatibility. Both configure a custom Responses provider, supply a model catalog, and activate the chosen provider while retaining other settings. The browser never receives the API key. `--connection NAME setup-codex --reuse-saved-key` is the direct activation path; there is no implicit saved default for ordinary Felix API requests.
 
-The generated provider ID is `felix-agent-NAME`, its model label is `felix`, and its URL is the selected connection's verified `/v1` base URL. The catalog `models_felix_agent_NAME.json` contains only that selected connection's model: selecting another instance's display label must not silently send requests through the active instance's key. To switch instances, activate the other connection through setup. Existing configured provider entries are retained.
+The generated provider ID is `felix-agent-NAME`, its model ID is `felix`, and its default displayed name is `Felix`. Its URL is the selected connection's verified `/v1` base URL. The catalog `models_felix_agent_NAME.json` contains only that selected connection's model: selecting another instance's display label must not silently send requests through the active instance's key. To switch instances, activate the other connection through setup. Existing configured provider entries are retained.
 
 ## Credentials and authentication
 

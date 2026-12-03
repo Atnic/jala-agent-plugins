@@ -169,7 +169,7 @@ def model_label(value):
 def catalog(name, model_name=None):
     # Felix accepts standard function tools; freeform patches and hosted search are unsupported.
     return {"models": [{
-        "slug": "felix", "display_name": model_name or "Felix: " + name,
+        "slug": "felix", "display_name": model_name or "Felix",
         "description": "Owner-configured Felix through the selected API Contact.",
         "default_reasoning_level": "medium", "supported_reasoning_levels": [
             {"effort": effort, "description": effort.capitalize() + " reasoning effort"}
@@ -225,7 +225,9 @@ def configure(connections, name, auth_mode="chatgpt", transport="websocket", mod
         if model_name is None and provider_id in state["providers"] and catalog_raw:
             try:
                 existing_catalog = json.loads(catalog_raw)
-                model_name = model_label(existing_catalog["models"][0]["display_name"])
+                existing_name = model_label(existing_catalog["models"][0]["display_name"])
+                if existing_name != "Felix: " + name:
+                    model_name = existing_name
             except (ValueError, KeyError, IndexError, TypeError):
                 raise FelixError("Existing Felix model catalog is invalid. Configuration was left unchanged.") from None
         if provider_id in providers and provider_id not in state["providers"]:
@@ -250,7 +252,7 @@ def configure(connections, name, auth_mode="chatgpt", transport="websocket", mod
         if "model_providers" not in doc:
             doc["model_providers"] = toml_module().table()
         provider = doc["model_providers"].get(provider_id, toml_module().table())
-        for key, value in {"name": "Felix: " + name, "base_url": normalize_url(connection["base_url"]),
+        for key, value in {"name": "Felix", "base_url": normalize_url(connection["base_url"]),
                            "wire_api": "responses", "supports_websockets": transport == "websocket",
                            "requires_openai_auth": auth_mode == "chatgpt",
                            "experimental_bearer_token": connection["api_key"], "request_max_retries": 0}.items():
@@ -267,7 +269,7 @@ def configure(connections, name, auth_mode="chatgpt", transport="websocket", mod
         replace_files({catalog_path: (json.dumps(catalog(name, model_name), indent=2) + "\n").encode(),
                        state_path: (json.dumps(state, indent=2) + "\n").encode(), config_path: merged},
                       {catalog_path: catalog_raw, state_path: state_raw, config_path: original})
-    return {"connection": name, "provider": provider_id, "model": "felix", "auth_mode": auth_mode, "transport": transport, "model_name": model_name or "Felix: " + name,
+    return {"connection": name, "provider": provider_id, "model": "felix", "auth_mode": auth_mode, "transport": transport, "model_name": model_name or "Felix",
             "config_path": str(config_path), "catalog_path": str(catalog_path), "active": True,
             "credential_source": "native", "credential_copied_to_private_config": True,
             "profiles_with_overrides": profile_overrides(doc),
@@ -348,7 +350,7 @@ def setup_server(connections, selected=None, auth_mode="chatgpt", transport="web
         raise FelixError("The selected connection is not configured. Run connections setup first.")
     options = '<option value="" disabled' + ('' if selected else ' selected') + '>Choose a connection</option>' + "".join(
         '<option value="' + html.escape(item["name"], quote=True) + '"' +
-        (' selected' if item["name"] == selected else '') + '>' + html.escape(item["name"] + ": " + item["base_url"]) + '</option>'
+        (' selected' if item["name"] == selected else '') + '>' + html.escape(item["name"] + " - " + item["base_url"]) + '</option>'
         for item in choices)
     def process(payload):
         if not isinstance(payload, dict) or set(payload) not in ({"connection", "auth_mode"}, {"connection", "auth_mode", "model_name"}):

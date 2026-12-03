@@ -81,7 +81,7 @@ The saved key stays in native credential storage and the launched child environm
 
 Stable client identity or eligible response IDs can retain Felix continuity. `store:false` controls public response retrieval independently of durable continuation and is not Zero Data Retention. Setup needs no compatibility shim or per-request fresh session identity. WebSocket request-size reductions do not imply inference-token savings or guaranteed lower latency. The server's [ADR-0074](https://github.com/frdteknikelektro/felix-agent/blob/main/docs/adr/0074-responses-websocket-transport.md) records version-specific acceptance.
 
-The shared client setup form accepts an optional **Model name**, also available as `--model-name "My assistant"` on `setup-client`, `setup-codex`, or `setup-opencode`. It changes the displayed label while the API model ID remains `felix`. Existing connection-specific provider IDs stay stable. Later setup runs preserve the label when the option is omitted.
+The shared client setup form defaults the displayed model name to **Felix**. It accepts an optional **Model name**, also available as `--model-name "My assistant"` on `setup-client`, `setup-codex`, or `setup-opencode`; the API model ID remains `felix`. Existing connection-specific provider IDs stay stable. Later setup runs preserve a custom label when the option is omitted.
 
 ## Local installation management
 

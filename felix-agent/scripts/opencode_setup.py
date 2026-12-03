@@ -38,7 +38,7 @@ def environment_key(name):
 
 
 def provider(name, connection, transport, model_name=None):
-    return {'name': 'Felix: ' + name, 'env': [environment_key(name)],
+    return {'name': 'Felix', 'env': [environment_key(name)],
             'package': '@opencode/ai/providers/openai/responses',
             'settings': {'baseURL': normalize_url(connection['base_url']), 'transport': transport},
             'models': {'felix': {'name': model_name or 'Felix', 'modelID': 'felix', 'capabilities': {'toolCall': True}}}}
@@ -296,7 +296,7 @@ def setup_server(connections, selected=None, path=None, transport='websocket', m
         raise FelixError('The selected Felix connection is not configured.')
     options = '<option value="" disabled' + ('' if selected else ' selected') + '>Choose a connection</option>'
     for item in choices:
-        options += '<option value="' + html.escape(item['name'], quote=True) + '"' + (' selected' if item['name'] == selected else '') + '>' + html.escape(item['name'] + ': ' + item['base_url']) + '</option>'
+        options += '<option value="' + html.escape(item['name'], quote=True) + '"' + (' selected' if item['name'] == selected else '') + '>' + html.escape(item['name'] + ' - ' + item['base_url']) + '</option>'
     def process(payload):
         if not isinstance(payload, dict) or set(payload) not in ({'connection'}, {'connection', 'model_name'}):
             raise FelixError('Choose a saved Felix connection.')

@@ -19,4 +19,4 @@ Keys remain in the OS store and child environment, outside configuration, comman
 
 For undo, run `python3 <plugin-root>/scripts/manage.py --connection NAME revert-opencode`. It removes the matching helper-owned provider and restores the prior model when the current selection still matches setup. Later edits remain. A customized provider is retained and reported; resolve it explicitly before retrying. Native credentials remain saved. Hybrid/persona/worker policy is separate from provider setup.
 
-Set **Model name** in the form, or pass `--model-name "My assistant"` during setup, to change the displayed label. The API model ID remains `felix`; connection-specific routing IDs stay unchanged. Omitting the option on later setup runs preserves the existing label.
+The displayed model name defaults to **Felix**. Set **Model name** in the form, or pass `--model-name "My assistant"` during setup, to choose a custom label. The API model ID remains `felix`; connection-specific routing IDs stay unchanged. Omitting the option on later setup runs preserves a custom label.

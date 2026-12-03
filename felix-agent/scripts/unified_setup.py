@@ -64,7 +64,7 @@ def setup_server(connections, name, *, client=None, model_name=None, auth_mode='
         raise FelixError('The selected Felix connection is not configured. Add it first.')
     connection_options = '<option value="" disabled' + ('' if name else ' selected') + '>Choose a connection</option>'
     for item in choices:
-        connection_options += '<option value="' + html.escape(item['name'], quote=True) + '"' + (' selected' if item['name'] == name else '') + '>' + html.escape(item['name'] + ': ' + item['base_url']) + '</option>'
+        connection_options += '<option value="' + html.escape(item['name'], quote=True) + '"' + (' selected' if item['name'] == name else '') + '>' + html.escape(item['name'] + ' - ' + item['base_url']) + '</option>'
     client_options = '<option value="" disabled' + ('' if client else ' selected') + '>Choose a client</option>'
     for value, title in [('codex', 'Codex'), ('opencode', 'OpenCode')]:
         client_options += '<option value="' + value + '"' + (' selected' if client == value else '') + '>' + title + '</option>'
