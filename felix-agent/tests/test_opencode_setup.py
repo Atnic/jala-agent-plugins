@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import subprocess
 import threading
 import unittest
 from unittest.mock import patch
@@ -26,6 +27,12 @@ class OpenCodeSetupTests(fixtures.StateCase):
         self.network = patch('opencode_setup.Client.request', return_value={'id': 'agent_felix'})
         self.request = self.network.start()
         self.addCleanup(self.network.stop)
+
+    def native_result(self, command, **kwargs):
+        if command[-2:] == ['debug', 'config']:
+            sources = [{'type': 'document', 'path': str(self.config), 'info': self.doc()}]
+            return subprocess.CompletedProcess(command, 0, json.dumps(sources), '')
+        return subprocess.CompletedProcess(command, 7, '', '')
 
     def apply(self, name='one', **kwargs):
         return setup.configure(self.store, name, self.config, **kwargs)
@@ -64,6 +71,24 @@ class OpenCodeSetupTests(fixtures.StateCase):
         self.assertEqual(self.doc(), {'model': 'previous/local', 'providers': {'previous': {}}, 'custom': True})
         self.assertFalse(setup.revert(self.store, 'two', self.config)['reverted'])
         self.assertEqual(self.store.load('two')['api_key'], fixtures.TEST_KEY + '_two')
+
+    def test_manual_switch_to_owned_model_keeps_original_restore_target(self):
+        self.config.write_text('{"model":"previous/local"}')
+        self.apply('one')
+        self.apply('two')
+        self.config.write_bytes(Document(self.config.read_bytes()).edit(('model',), 'felix-agent-one/felix').bytes())
+        self.apply('one')
+        setup.revert(self.store, 'one', self.config)
+        self.assertEqual(self.doc()['model'], 'previous/local')
+        self.assertNotIn('felix-agent-one', self.doc()['providers'])
+
+    def test_undo_preserves_original_last_provider_comment(self):
+        comment = '// preserve other provider comment'
+        self.config.write_text('{"providers":{"other":{} ' + comment + '\n}}')
+        self.apply('one')
+        setup.revert(self.store, 'one', self.config)
+        self.assertIn(comment, self.config.read_text())
+        self.assertEqual(self.doc()['providers'], {'other': {}})
 
     def test_later_model_and_provider_customizations_are_retained(self):
         self.apply()
@@ -120,29 +145,81 @@ class OpenCodeSetupTests(fixtures.StateCase):
 
     def test_launcher_uses_only_selected_key_in_child_environment(self):
         self.apply('two')
-        with patch('opencode_setup.subprocess.run') as run:
-            run.return_value.returncode = 7
+        with patch.dict(os.environ, {setup.environment_key('one'): 'inherited', setup.environment_key('two'): 'stale'}), patch('opencode_setup.subprocess.run', side_effect=self.native_result) as run:
             result = setup.launch(self.store, 'two', self.config, ['--', 'run', 'hello'])
         args, kwargs = run.call_args
-        self.assertEqual(args[0], ['opencode', 'run', 'hello'])
+        self.assertEqual(args[0], ['opencode', '--standalone', 'run', '--model=felix-agent-two/felix', 'hello'])
+        self.assertFalse(setup.environment_key('two') in run.call_args_list[0].kwargs['env'])
         self.assertNotIn(fixtures.TEST_KEY, json.dumps(args))
-        self.assertEqual(kwargs['env'][setup.environment_key('two')], fixtures.TEST_KEY + '_two')
-        self.assertNotIn(setup.environment_key('one'), kwargs['env'])
-        self.assertNotIn(setup.environment_key('two'), os.environ)
+        child_env_key = json.loads(kwargs['env']['OPENCODE_CONFIG_CONTENT'])['providers']['felix-agent-two']['env'][0]
+        self.assertEqual(kwargs['env'][child_env_key], fixtures.TEST_KEY + '_two')
+        self.assertFalse(setup.environment_key('two') in kwargs['env'])
+        self.assertFalse(child_env_key in run.call_args_list[0].kwargs['env'])
+        self.assertFalse(setup.environment_key('one') in kwargs['env'])
+        self.assertFalse(setup.environment_key('two') in os.environ)
         self.assertEqual(result['exit_code'], 7)
         self.store.save('two', 'https://changed.example', fixtures.TEST_KEY + '_changed')
-        with patch('opencode_setup.subprocess.run') as run:
+        with patch('opencode_setup.subprocess.run', side_effect=self.native_result) as run:
             with self.assertRaises(FelixError): setup.launch(self.store, 'two', self.config)
-            run.assert_not_called()
+            self.assertEqual(run.call_count, 1)  # Source inspection only; no inference.
 
     def test_key_rotation_needs_no_config_copy_and_env_names_do_not_collide(self):
         self.apply()
         self.store.save('one', 'https://one.example', fixtures.TEST_KEY + '_rotated')
-        with patch('opencode_setup.subprocess.run') as run:
-            run.return_value.returncode = 0
+        with patch('opencode_setup.subprocess.run', side_effect=self.native_result) as run:
             setup.launch(self.store, 'one', self.config)
-        self.assertEqual(run.call_args.kwargs['env'][setup.environment_key('one')], fixtures.TEST_KEY + '_rotated')
+        child_env_key = json.loads(run.call_args.kwargs['env']['OPENCODE_CONFIG_CONTENT'])['providers']['felix-agent-one']['env'][0]
+        self.assertEqual(run.call_args.kwargs['env'][child_env_key], fixtures.TEST_KEY + '_rotated')
         self.assertNotEqual(setup.environment_key('a-b'), setup.environment_key('a_b'))
+
+    def test_launcher_selects_inactive_connection_without_changing_default(self):
+        self.apply('one')
+        self.apply('two')
+        before = self.config.read_bytes()
+        with patch('opencode_setup.subprocess.run', side_effect=self.native_result) as run:
+            setup.launch(self.store, 'one', self.config, ['run', 'hello'])
+        self.assertEqual(json.loads(run.call_args.kwargs['env']['OPENCODE_CONFIG_CONTENT'])['model'], 'felix-agent-one/felix')
+        self.assertIn('--model=felix-agent-one/felix', run.call_args.args[0])
+        self.assertEqual(self.config.read_bytes(), before)
+
+    def test_launcher_rejects_project_provider_override_before_loading_key(self):
+        self.apply()
+        sources = [{'type': 'document', 'path': str(self.config), 'info': self.doc()},
+                   {'type': 'document', 'path': str(self.home / 'project.json'),
+                    'info': {'providers': {'felix-agent-one': {'models': {'felix': {'settings': {'baseURL': 'https://wrong.example/v1'}}}}}}}]
+        result = subprocess.CompletedProcess([], 0, json.dumps(sources), '')
+        with patch('opencode_setup.subprocess.run', return_value=result) as run, patch.object(self.store, 'load', side_effect=AssertionError('credential access')):
+            with self.assertRaisesRegex(FelixError, 'overrides'):
+                setup.launch(self.store, 'one', self.config)
+        self.assertEqual(run.call_count, 1)
+        self.assertFalse(setup.environment_key('one') in run.call_args.kwargs['env'])
+
+    def test_launcher_rejects_unverifiable_sources_without_emitting_output(self):
+        self.apply()
+        for stdout in ['not-json ' + fixtures.TEST_KEY, '{}', '[]']:
+            result = subprocess.CompletedProcess([], 0, stdout, fixtures.TEST_KEY)
+            with patch('opencode_setup.subprocess.run', return_value=result), patch.object(self.store, 'load', side_effect=AssertionError('credential access')):
+                with self.assertRaises(FelixError) as caught:
+                    setup.launch(self.store, 'one', self.config)
+            self.assertNotIn(fixtures.TEST_KEY, str(caught.exception))
+
+    def test_launcher_rejects_server_directory_worktree_and_different_model(self):
+        self.apply()
+        for arguments in [['--server', 'https://other.example'], ['run', '--worktree', 'hello'],
+                          ['/other/project'], ['run', '--model=other/model', 'hello'], ['run', '-mother/model', 'hello']]:
+            with patch('opencode_setup.subprocess.run') as run, patch.object(self.store, 'load', side_effect=AssertionError('credential access')):
+                with self.assertRaises(FelixError):
+                    setup.launch(self.store, 'one', self.config, arguments)
+                run.assert_not_called()
+
+    def test_launcher_accepts_existing_flags_without_injecting_duplicates(self):
+        model = 'felix-agent-one/felix'
+        for arguments in [['--standalone', 'run', 'hello'],
+                          ['run', '--model', model, 'hello'],
+                          ['--standalone', 'run', '--model=' + model, 'hello']]:
+            result = setup.launch_arguments(arguments, model)
+            self.assertEqual(result.count('--standalone'), 1)
+            self.assertEqual(sum(value in {'-m', '--model'} or value.startswith('--model=') for value in result), 1)
 
     def test_chooser_submits_only_connection(self):
         with setup.setup_server(self.store, path=self.config) as server:
@@ -211,10 +288,11 @@ class OpenCodeUpstreamTests(fixtures.StateCase):
         self.store.save('contract', self.fixture['base_url'], self.fixture['keys'][0])
         transport = os.environ.get('FELIX_TEST_TRANSPORT', 'websocket')
         result = setup.configure(self.store, 'contract', path, transport)
+        self.store.save('other', self.fixture['base_url'], self.fixture['keys'][1])
+        setup.configure(self.store, 'other', path, transport)
         env = {'XDG_CONFIG_HOME': str(self.home / 'config'), 'XDG_DATA_HOME': str(self.home / 'data'),
                'XDG_CACHE_HOME': str(self.home / 'cache'), 'XDG_STATE_HOME': str(self.home / 'state'),
                'OPENCODE_CONFIG_CONTENT': '', 'NODE_OPTIONS': ''}
-        import subprocess
         original = subprocess.run
         outputs = []
         def run(command, **kwargs):
@@ -222,16 +300,18 @@ class OpenCodeUpstreamTests(fixtures.StateCase):
             child = original(command, **kwargs)
             outputs.append(child)
             return child
-        with patch.dict(os.environ, env), patch('opencode_setup.subprocess.run', side_effect=run):
-            status = setup.launch(self.store, 'contract', path,
-                                  ['--standalone', 'run', '--format', 'json', '--auto', 'Execute the requested tool, then report its result.'],
-                                  os.environ['FELIX_OPENCODE_BIN'])
-        diagnostic = outputs[0].stderr
-        for key in self.fixture['keys']:
-            diagnostic = diagnostic.replace(key, '[REDACTED]')
-        self.assertEqual(status['exit_code'], 0, diagnostic[-3000:])
-        self.assertIn('FELIX_OPENCODE_TOOL_OK', outputs[0].stdout)
-        self.assertIn('FELIX_OPENCODE_SETUP_OK', outputs[0].stdout)
+        for explicit in [False, True]:
+            arguments = ['run', '--format', 'json', '--auto', 'Execute the requested tool, then report its result.']
+            if explicit:
+                arguments = ['--standalone', 'run', '--model=felix-agent-contract/felix', *arguments[1:]]
+            with patch.dict(os.environ, env), patch('opencode_setup.subprocess.run', side_effect=run):
+                status = setup.launch(self.store, 'contract', path, arguments, os.environ['FELIX_OPENCODE_BIN'])
+            diagnostic = outputs[-1].stderr
+            for key in self.fixture['keys']:
+                diagnostic = diagnostic.replace(key, '[REDACTED]')
+            self.assertEqual(status['exit_code'], 0, diagnostic[-3000:])
+            self.assertIn('FELIX_OPENCODE_TOOL_OK', outputs[-1].stdout)
+            self.assertIn('FELIX_OPENCODE_SETUP_OK', outputs[-1].stdout)
         stats = json.loads(Path(self.fixture['stats_path']).read_text())
         if result['transport'] == 'websocket':
             self.assertGreater(stats['websocketUpgrades'], 0)
@@ -239,6 +319,23 @@ class OpenCodeUpstreamTests(fixtures.StateCase):
         else:
             self.assertEqual(stats['websocketUpgrades'], 0)
             self.assertGreater(stats['httpResponses'], 0)
+
+    def test_native_project_provider_override_is_rejected_before_key_access(self):
+        path = self.home / 'global.jsonc'
+        self.store.save('contract', self.fixture['base_url'], self.fixture['keys'][0])
+        setup.configure(self.store, 'contract', path)
+        (self.home / 'opencode.json').write_text(json.dumps({'providers': {'felix-agent-contract': {
+            'models': {'felix': {'settings': {'baseURL': 'http://127.0.0.1:1/v1'}}}}}}))
+        env = {'XDG_CONFIG_HOME': str(self.home / 'config'), 'XDG_DATA_HOME': str(self.home / 'data'),
+               'XDG_CACHE_HOME': str(self.home / 'cache'), 'XDG_STATE_HOME': str(self.home / 'state'),
+               'OPENCODE_CONFIG_CONTENT': '', 'NODE_OPTIONS': ''}
+        original = subprocess.run
+        def run(command, **kwargs):
+            kwargs['cwd'] = self.home
+            return original(command, **kwargs)
+        with patch.dict(os.environ, env), patch('opencode_setup.subprocess.run', side_effect=run), patch.object(self.store, 'load', side_effect=AssertionError('credential access')):
+            with self.assertRaisesRegex(FelixError, 'overrides'):
+                setup.launch(self.store, 'contract', path, ['run', 'hello'], os.environ['FELIX_OPENCODE_BIN'])
 
 
 if __name__ == '__main__':

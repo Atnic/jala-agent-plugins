@@ -57,7 +57,7 @@ python3 felix-agent/scripts/manage.py --connection local-felix revert-opencode
 
 Setup uses `@opencode/ai/providers/openai/responses` with WebSocket transport, tested server-side with OpenCode 2.3.2. It preserves unrelated JSON/JSONC configuration and selects a connection-specific provider. Add `--config /absolute/opencode.jsonc` to select a file, or `--transport http` during setup for HTTP. The launcher accepts `--executable /absolute/opencode` before `--` to select a compatible CLI. Check your version; setup does not upgrade the CLI.
 
-The saved key stays in native credential storage and the launched child environment, outside the config and command arguments. Key rotation takes effect on the next launch; endpoint changes require setup again. Project configuration and explicit CLI model choices retain native precedence. See [OpenCode setup](skills/felix-agent-opencode-setup/SKILL.md) for credential handling, overrides, undo and recovery.
+The saved key stays in native credential storage and the launched child environment, outside the config and command arguments. Key rotation takes effect on the next launch; endpoint changes require setup again. The launcher selects the explicit connection, checks native config sources before loading its key, and starts a private server. Conflicting project provider definitions and server/worktree/different-model overrides are rejected; unrelated project preferences are preserved. Run from the intended project directory. See [OpenCode setup](skills/felix-agent-opencode-setup/SKILL.md) for credential handling, overrides, undo and recovery.
 
 Stable client identity or eligible response IDs can retain Felix continuity. `store:false` controls public response retrieval independently of durable continuation and is not Zero Data Retention. Setup needs no compatibility shim or per-request fresh session identity. WebSocket request-size reductions do not imply inference-token savings or guaranteed lower latency. The server's [ADR-0074](https://github.com/frdteknikelektro/felix-agent/blob/main/docs/adr/0074-responses-websocket-transport.md) records version-specific acceptance.
 
@@ -97,9 +97,10 @@ Use Codex 0.171.0 and OpenCode 2.3.2 for the recorded matrix; set `FELIX_TEST_TR
 
 | Check | Result |
 | --- | --- |
-| Complete Python suite, source-backed contracts enabled | 59 passed, no skips |
+| Complete Python suite, source-backed contracts enabled (after PR review fixes) | 67 passed, no skips |
 | Generated config with Codex 0.171.0 and OpenCode 2.3.2, controlled local Felix | Native local tool rounds passed over WebSocket; no HTTP fallback |
 | Explicit HTTP config with both native clients | Both passed; no WebSocket upgrades |
+| Review regressions | Native project-provider override rejected before key access; inactive named connection launches with a private server; original undo model and JSONC comments retained |
 | Saved-connection live discovery | Passed using the native OS credential store |
 | Isolated live OpenCode 2.3.2 | Local tool marker returned; 1 WebSocket upgrade, 2 creates, zero HTTP fallback or protocol errors |
 | Isolated live Codex 0.171.0 | Local tool marker returned; 1 WebSocket upgrade, 3 creates, zero HTTP fallback or protocol errors |

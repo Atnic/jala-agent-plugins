@@ -107,7 +107,11 @@ class Document:
                 if comma:
                     b = comma[2]
                 elif index:
-                    a = members[index - 1][3][1]
+                    # Remove the separator separately so intervening comments survive.
+                    separator = members[index - 1][3]
+                    text = self.text[:a] + self.text[b:]
+                    text = text[:separator[1]] + text[separator[2]:]
+                    return Document(text.encode())
         elif value is MISSING:
             return self
         else:

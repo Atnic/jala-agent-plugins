@@ -4,6 +4,7 @@ import html
 import json
 import os
 from pathlib import Path
+import secrets
 import subprocess
 
 from client import Client
@@ -98,7 +99,8 @@ def configure(connections, name, selected=None, transport='websocket'):
         connection = connections.load(name)
         Client(connection).request('agents.get', params={'agent_id': 'agent_felix'})
         model = doc.get(('model',))
-        if model != state['applied']:
+        owned_models = {provider + '/felix' for provider in state['providers']}
+        if model != state['applied'] and model not in owned_models:
             state['before'] = {'present': model is not MISSING}
             if model is not MISSING:
                 state['before']['value'] = model
@@ -151,28 +153,113 @@ def revert(connections, name, selected=None):
     return {'connection': name, 'reverted': True, 'restored_model': restored, 'credential_removed': False}
 
 
-def launch(connections, name, selected=None, arguments=(), executable='opencode'):
-    name = profile_name(name)
-    path = config_path(selected)
-    check = status(name, path)
-    if not check['configured'] or not check['matches_setup']:
-        raise FelixError('Run setup-opencode for this connection before launching; its provider must still match setup.')
-    connection = connections.load(name)
-    _, _, doc, state = read_documents(path)
-    entry = state['providers'][PREFIX + name]['entry']
-    if entry['settings']['baseURL'] != normalize_url(connection['base_url']):
-        raise FelixError('The saved endpoint changed. Run setup-opencode again before launching.')
-    # Secrets are inherited only by the child. No shell, command-line secret or persisted copy.
-    env = {**os.environ, environment_key(name): connection['api_key'], 'OPENCODE_CONFIG': str(path)}
-    if env.get('OPENCODE_CONFIG_CONTENT'):
-        raise FelixError('Unset OPENCODE_CONFIG_CONTENT before using the saved-connection launcher.')
+def launch_arguments(arguments, model):
+    """Keep preflight and inference in the same directory and private server."""
     args = list(arguments)
     if args[:1] == ['--']:
         args = args[1:]
+    flags = args[:args.index('--')] if '--' in args else args
+    for item in flags:
+        if (item == '--server' or item.startswith('--server=') or item.startswith('--worktree')
+                or item.startswith('-w') or item.startswith('--standalone=')):
+            raise FelixError('The saved-key launcher uses a private server in the current directory. Run from the desired directory; server/worktree overrides are unsupported.')
+    private_server = [] if '--standalone' in flags else ['--standalone']
+    index = 0
+    while index < len(args):
+        item = args[index]
+        if item == 'run':
+            has_model = False
+            for offset, value in enumerate(flags[index + 1:], start=index + 1):
+                if value in {'-m', '--model'}:
+                    has_model = True
+                    if offset + 1 >= len(args) or args[offset + 1] != model:
+                        raise FelixError('The launch model must match the explicit Felix connection.')
+                elif value.startswith('--model=') or (value.startswith('-m') and value != '-m'):
+                    has_model = True
+                    selected = value.split('=', 1)[1] if value.startswith('--model=') else value[2:].lstrip('=')
+                    if selected != model:
+                        raise FelixError('The launch model must match the explicit Felix connection.')
+            model_flags = [] if has_model else ['--model=' + model]
+            return [*private_server, *args[:index + 1], *model_flags, *args[index + 1:]]
+        if item in {'--auto', '--continue', '-c', '--standalone', '--print-logs', '--help', '-h', '--version', '-v'}:
+            index += 1
+        elif item in {'--session', '-s', '--prompt', '--log-level'} and index + 1 < len(args):
+            index += 2
+        elif item.startswith(('--session=', '--prompt=', '--log-level=')):
+            index += 1
+        else:
+            raise FelixError('Launch interactive OpenCode or its run command from the desired project directory; other commands and directory overrides are unsupported.')
+    return [*private_server, *args]
+
+
+def check_config_sources(executable, env, path, provider_id):
+    # Native canonical source inspection handles all supported project/global layers.
+    # It runs before loading the saved key. Its output can contain unrelated user
+    # secrets, so retain it locally and never include it in errors or diagnostics.
     try:
-        child = subprocess.run([executable, *args], env=env)
-    except OSError:
-        raise FelixError('Could not start OpenCode. Install a compatible CLI or select its executable.') from None
+        result = subprocess.run([executable, '--standalone', 'debug', 'config'], env=dict(env),
+                                capture_output=True, text=True, timeout=30)
+        if result.returncode:
+            raise ValueError()
+        sources = json.loads(result.stdout)
+        if not isinstance(sources, list):
+            raise ValueError()
+        selected_found = False
+        for source in sources:
+            if not isinstance(source, dict):
+                raise ValueError()
+            if source.get('type') == 'directory':
+                continue
+            if source.get('type') != 'document' or not isinstance(source.get('info'), dict):
+                raise ValueError()
+            providers = source['info'].get('providers', {})
+            if not isinstance(providers, dict):
+                raise ValueError()
+            if provider_id not in providers:
+                continue
+            source_path = source.get('path')
+            if not isinstance(source_path, str) or Path(source_path).resolve() != path.resolve():
+                raise FelixError('Another OpenCode config source overrides the selected Felix provider. Remove that provider override before using its saved credential.')
+            selected_found = True
+        if not selected_found:
+            raise ValueError()
+    except (OSError, subprocess.TimeoutExpired, ValueError, TypeError):
+        raise FelixError('Could not verify OpenCode configuration sources. Use a compatible CLI; no saved credential was supplied.') from None
+
+
+def launch(connections, name, selected=None, arguments=(), executable='opencode'):
+    name = profile_name(name)
+    path, provider_id = config_path(selected), PREFIX + name
+    model = provider_id + '/felix'
+    args = launch_arguments(arguments, model)
+    with local_lock(connections.home, 'opencode:' + str(path)):
+        raw, state_raw, doc, state = read_documents(path)
+        owned = state['providers'].get(provider_id)
+        current = doc.get(('providers', provider_id)) if doc.get(('providers',)) is not MISSING else MISSING
+        if not owned or current != owned['entry']:
+            raise FelixError('Run setup-opencode for this connection before launching; its provider must still match setup.')
+        env = {key: value for key, value in os.environ.items()
+               if not (key.startswith('FELIX_AGENT_') and key.endswith('_API_KEY'))}
+        if env.get('OPENCODE_CONFIG_CONTENT'):
+            raise FelixError('Unset OPENCODE_CONFIG_CONTENT before using the saved-connection launcher.')
+        env['OPENCODE_CONFIG'] = str(path)
+        # Select this connection without rewriting the user's default model.
+        env['OPENCODE_CONFIG_CONTENT'] = json.dumps({'model': model})
+        check_config_sources(executable, env, path, provider_id)
+        if read_local(path) != raw or read_local(state_path(path)) != state_raw:
+            raise FelixError('OpenCode configuration changed during verification. Retry after the editor finishes.')
+        connection = connections.load(name)
+        if owned['entry']['settings']['baseURL'] != normalize_url(connection['base_url']):
+            raise FelixError('The saved endpoint changed. Run setup-opencode again before launching.')
+        # An unpredictable per-launch name prevents a different project provider
+        # or background agent from reusing the persisted provider's known env name.
+        credential_env = 'FELIX_AGENT_LAUNCH_' + secrets.token_hex(16).upper() + '_API_KEY'
+        env['OPENCODE_CONFIG_CONTENT'] = json.dumps({'model': model, 'providers': {provider_id: {'env': [credential_env]}}})
+        env[credential_env] = connection['api_key']
+        try:
+            child = subprocess.run([executable, *args], env=env)
+        except OSError:
+            raise FelixError('Could not start OpenCode. Install a compatible CLI or select its executable.') from None
     return {'connection': name, 'exit_code': child.returncode}
 
 
