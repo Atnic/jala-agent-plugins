@@ -1,4 +1,4 @@
-# Platform compatibility checks — 2026-12-03
+# Platform compatibility checks: 2026-12-03
 
 Checks ran locally on macOS arm64. No Linux/Windows VM, container, hosted runner or remote machine was used. Tests with simulated platform APIs are **not native Linux or Windows verification**.
 

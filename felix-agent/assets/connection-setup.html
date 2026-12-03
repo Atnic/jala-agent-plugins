@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect to Felix instance</title>
+<title>__PAGE_TITLE__</title>
 <style>__SETUP_CSS__</style>
 <script nonce="__NONCE__">__SETUP_THEME__</script>
 </head>
@@ -17,8 +17,12 @@
   </button>
   <div class="setup-content">
   <span class="product-mark" aria-hidden="true">🦊</span>
-  <h1 id="heading">Connect to Felix instance</h1>
+  <h1 id="heading">__PAGE_TITLE__</h1>
   <form id="setup" action="/api/setup" method="post" aria-labelledby="heading">
+    <div class="field">
+      <label for="connection-name">Connection name</label>
+      <input id="connection-name" name="name" type="text" required minlength="1" maxlength="64" placeholder="Work Felix" value="__CONNECTION__" __NAME_READONLY__ autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+    </div>
     <div id="address-step">
       <div class="field">
         <label for="base-url">Felix URL</label>
@@ -32,14 +36,13 @@
         <button class="reveal" id="reveal" type="button" aria-label="Show API key" aria-pressed="false" aria-controls="api-key">Show</button>
       </div>
     </div>
-    <button class="primary" id="save" type="submit">Continue</button>
+    <button class="primary" id="save" type="submit">__BUTTON_LABEL__</button>
     <details class="details" id="connection-help">
       <summary>Find your API key</summary>
       <div class="details-body"><p>Owner Console → Contacts → API key.</p></div>
     </details>
   </form>
   <p id="status" role="status" tabindex="-1"></p>
-  <footer class="footer"><p>Connection: __CONNECTION__</p></footer>
   <noscript>Enable JavaScript to continue.</noscript>
   </div>
 </main>
@@ -65,18 +68,18 @@
     event.preventDefault();
     save.disabled = true;
     form.setAttribute('aria-busy', 'true');
-    save.textContent = 'Connecting…';
+    save.textContent = 'Verifying…';
     status.dataset.state = 'loading';
     status.textContent = '';
     try {
       const response = await fetch('/api/setup', {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': token || ''},
-        body: JSON.stringify({base_url: url.value, api_key: key.value})
+        body: JSON.stringify({name: document.getElementById('connection-name').value, base_url: url.value, api_key: key.value})
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not connect. Check your URL and API key, then try again.');
       key.value = '';
-      heading.textContent = 'You’re connected';
+      heading.textContent = '__SUCCESS_TITLE__';
       status.dataset.state = 'success';
       status.textContent = 'Saved. You can close this window.';
       form.hidden = true;
@@ -84,7 +87,7 @@
       status.dataset.state = 'error';
       status.textContent = error.message;
       save.disabled = false;
-      save.textContent = 'Continue';
+      save.textContent = '__BUTTON_LABEL__';
     } finally {
       form.removeAttribute('aria-busy');
     }

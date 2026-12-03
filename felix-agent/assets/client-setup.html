@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect to Felix instance</title>
+<title>Set up a Felix client</title>
 <style>__SETUP_CSS__</style>
 <script nonce="__NONCE__">__SETUP_THEME__</script>
 </head>
@@ -17,20 +17,11 @@
   </button>
   <div class="setup-content">
   <span class="product-mark" aria-hidden="true">🦊</span>
-  <h1 id="heading">Connect to Felix instance</h1>
+  <h1 id="heading">Set up a Felix client</h1>
   <form id="setup" action="/api/setup" method="post" aria-labelledby="heading">
-    <div id="address-step">
-      <div class="field">
-        <label for="base-url">Felix URL</label>
-        <input id="base-url" name="base_url" type="url" required maxlength="2048" placeholder="https://felix.example.com" value="__BASE_URL__" autocomplete="url" autocorrect="off" autocapitalize="none" spellcheck="false">
-      </div>
-    </div>
-    <div id="key-step">
-      <div class="field key-field">
-        <label for="api-key">API Contact key</label>
-        <input id="api-key" name="api_key" type="password" required minlength="8" maxlength="4096" placeholder=" " autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false">
-        <button class="reveal" id="reveal" type="button" aria-label="Show API key" aria-pressed="false" aria-controls="api-key">Show</button>
-      </div>
+    <div class="field select-field">
+      <label for="connection">Felix connection</label>
+      <select id="connection" name="connection" required>__CONNECTION_OPTIONS__</select>
     </div>
     <div class="field">
       <label for="model-name">Model name <span class="optional">(optional)</span></label>
@@ -40,15 +31,10 @@
       <label for="client">Client</label>
       <select id="client" name="client" required>__CLIENT_OPTIONS__</select>
     </div>
-    <p class="client-note" id="client-note" hidden>Codex saves a private copy of your key.</p>
-    <button class="primary" id="save" type="submit">Connect</button>
-    <details class="details" id="connection-help">
-      <summary>Find your API key</summary>
-      <div class="details-body"><p>Owner Console → Contacts → API key.</p></div>
-    </details>
+    <p class="client-note" id="client-note" hidden>Codex saves a private copy of the saved key.</p>
+    <button class="primary" id="save" type="submit">Set up</button>
   </form>
   <p id="status" role="status" tabindex="-1"></p>
-  <footer class="footer"><p>Connection: __CONNECTION__</p></footer>
   <noscript>Enable JavaScript to continue.</noscript>
   </div>
 </main>
@@ -58,41 +44,30 @@
   history.replaceState(null, '', '/');
   const form = document.getElementById('setup');
   const status = document.getElementById('status');
-  const key = document.getElementById('api-key');
-  const url = document.getElementById('base-url');
   const save = document.getElementById('save');
-  const reveal = document.getElementById('reveal');
   const heading = document.getElementById('heading');
   const client = document.getElementById('client');
   const clientNote = document.getElementById('client-note');
   const updateNote = () => { clientNote.hidden = client.value !== 'codex'; };
   client.addEventListener('change', updateNote);
   updateNote();
-  reveal.addEventListener('click', () => {
-    const visible = key.type === 'password';
-    key.type = visible ? 'text' : 'password';
-    reveal.setAttribute('aria-pressed', String(visible));
-    reveal.setAttribute('aria-label', visible ? 'Hide API key' : 'Show API key');
-    reveal.textContent = visible ? 'Hide' : 'Show';
-  });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     save.disabled = true;
     form.setAttribute('aria-busy', 'true');
-    save.textContent = 'Connecting…';
+    save.textContent = 'Setting up…';
     status.dataset.state = 'loading';
     status.textContent = '';
     try {
       const response = await fetch('/api/setup', {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': token || ''},
-        body: JSON.stringify({base_url: url.value, api_key: key.value, model_name: document.getElementById('model-name').value || null, client: client.value})
+        body: JSON.stringify({connection: document.getElementById('connection').value, model_name: document.getElementById('model-name').value || null, client: client.value})
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not connect. Check your URL and API key, then try again.');
-      key.value = '';
-      heading.textContent = 'You’re connected';
+      if (!response.ok) throw new Error(result.error || 'Client setup could not be completed.');
+      heading.textContent = 'Client ready';
       status.dataset.state = 'success';
-      status.textContent = result.client === 'codex' ? 'Restart Codex and start a new chat.' : 'Ready. Return to your assistant to start OpenCode.';
+      status.textContent = result.client === 'codex' ? 'Restart Codex and start a new chat.' : 'Ready. Return to OpenCode to start.';
       if (result.profiles_with_overrides?.length) {
         status.textContent += ' Profiles may override this setup: ' + result.profiles_with_overrides.join(', ') + '.';
       }
@@ -101,7 +76,7 @@
       status.dataset.state = 'error';
       status.textContent = error.message;
       save.disabled = false;
-      save.textContent = 'Connect';
+      save.textContent = 'Set up';
     } finally {
       form.removeAttribute('aria-busy');
     }

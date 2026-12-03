@@ -2,25 +2,31 @@
 
 A skill and Python CLI plugin for Codex and Claude Code to manage [Felix Agent](https://felix-agent.farid-inawan.dev/) and communicate with multiple named local or remote instances. `felix-agent-api` covers the supported Agents API: discovery, sessions, turns, events, files, environment file staging, and published artifacts. `felix-agent-opencode-setup` configures OpenCode and launches it with a saved credential. `felix-agent-codex-setup` selects a saved Felix connection as Codex's active model provider. `felix-agent-setup` manages local installations with the [official Docker Compose starter](https://github.com/frdteknikelektro/felix-agent-starter), connections, and custom skills.
 
-## Connect and set up a client
+## Add connections and set up clients
 
-Open one form for the Felix URL, API Contact key, model display name and client choice:
+Add each Felix instance once. The connection form collects a local name, Felix URL and API Contact key:
 
 ```sh
-python3 felix-agent/scripts/manage.py --connection my-felix setup-client
+python3 felix-agent/scripts/manage.py connections add
+python3 felix-agent/scripts/manage.py connections list
 ```
 
-Choose Codex or OpenCode and select **Connect**. The helper verifies and saves the connection, then configures that client. Use `--client codex` or `--client opencode` to preselect it, and `--model-name "My assistant"` to prefill the label. The API model ID remains `felix`. Native credentials remain the source; Codex receives its documented private bearer copy. Existing saved-connection setup, status and undo commands remain available below.
+The key is verified and saved in the OS credential store. To update an existing connection's URL or key, use `--connection NAME connections setup`.
 
-If client setup fails after saving, the form explicitly reports that the connection was saved; correct the local configuration and retry. The existing client helpers preserve unrelated config and report write rollback outcomes.
+Set up a client separately. Select a saved connection and choose Codex or OpenCode:
+
+```sh
+python3 felix-agent/scripts/manage.py setup-client
+```
+
+Or open a client-specific setup form with `setup-codex` or `setup-opencode`. Use `--model-name "My assistant"` to set the displayed model label; the API model ID remains `felix`. Codex receives its documented private bearer copy.
 
 ## Connect this harness to Felix
 
 Requires Python 3.9+, a browser for connection setup, and macOS Keychain, Windows Credential Manager, or Linux Secret Service. The first connection setup installs an isolated `keyring` runtime if needed; Docker is needed only for local deployment management. Run from this checkout:
 
 ```sh
-python3 felix-agent/scripts/manage.py --connection jali-production connections setup
-python3 felix-agent/scripts/manage.py --connection local-felix connections setup
+python3 felix-agent/scripts/manage.py connections add
 python3 felix-agent/scripts/manage.py connections list
 python3 felix-agent/scripts/manage.py --connection jali-production connections status --check
 python3 felix-agent/scripts/manage.py --connection jali-production sessions start --input-file /absolute/task.txt

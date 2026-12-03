@@ -4,7 +4,7 @@ The CLI's `operations` command is the route catalog. Every remote command starts
 
 ## Connections
 
-`connections setup` verifies a Felix API Contact key using `agents.get`, then saves it in the native OS credential store: macOS Keychain, Windows Credential Manager, or Linux Secret Service. It uses an isolated `keyring` runtime as needed. A locked or unavailable store fails with a recovery message. There is no plaintext credential fallback. Enter secrets directly in the local form, using an Owner-generated API Contact key from the target instance's Contacts editor.
+`connections add` opens a local form for the connection name, Felix URL and API Contact key. `connections setup` updates the selected named connection. Both verify the key using `agents.get`, then save it in the native OS credential store: macOS Keychain, Windows Credential Manager, or Linux Secret Service. They use an isolated `keyring` runtime as needed. A locked or unavailable store fails with a recovery message. There is no plaintext credential fallback. Enter secrets directly in the local form, using an Owner-generated API Contact key from the target instance's Contacts editor.
 
 Local nonsecret connection metadata, lock files, and submission receipts live under `~/.local/share/jala-felix-agent`; `FELIX_AGENT_HOME` overrides that directory. This directory must belong to the current user. Unix directories/files are private; on Windows use a user-private directory with appropriate inherited ACLs. Receipts contain IDs, request hashes and idempotency keys, without prompt bodies or API keys. Do not delete receipts during unfinished work. Reimporting a connection creates a new receipt namespace; existing remote sessions remain accessible by their explicit IDs.
 

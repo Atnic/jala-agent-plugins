@@ -1,4 +1,4 @@
-"""One local form to save a Felix connection and configure its selected client."""
+"""Choose a saved Felix connection and configure a harness client."""
 
 import html
 from pathlib import Path
@@ -53,20 +53,39 @@ def connect(connections, name, payload, *, auth_mode='chatgpt', transport='webso
 
 def setup_server(connections, name, *, client=None, model_name=None, auth_mode='chatgpt', transport='websocket', config=None):
     from local_setup import setup_server as form_server
-    name = profile_name(name)
+    name = profile_name(name) if name else None
     if client not in {None, 'codex', 'opencode'}:
         raise FelixError('Choose Codex or OpenCode.')
     label = model_label(model_name)
-    existing = next((item for item in connections.list() if item['name'] == name and not item.get('invalid')), None)
-    options = '<option value="" disabled' + ('' if client else ' selected') + '>Choose a client</option>'
+    choices = [item for item in connections.list() if not item.get('invalid')]
+    if not choices:
+        raise FelixError('No saved Felix connections. Run connections add first.')
+    if name and name not in {item['name'] for item in choices}:
+        raise FelixError('The selected Felix connection is not configured. Add it first.')
+    connection_options = '<option value="" disabled' + ('' if name else ' selected') + '>Choose a connection</option>'
+    for item in choices:
+        connection_options += '<option value="' + html.escape(item['name'], quote=True) + '"' + (' selected' if item['name'] == name else '') + '>' + html.escape(item['name'] + ': ' + item['base_url']) + '</option>'
+    client_options = '<option value="" disabled' + ('' if client else ' selected') + '>Choose a client</option>'
     for value, title in [('codex', 'Codex'), ('opencode', 'OpenCode')]:
-        options += '<option value="' + value + '"' + (' selected' if client == value else '') + '>' + title + '</option>'
+        client_options += '<option value="' + value + '"' + (' selected' if client == value else '') + '>' + title + '</option>'
     def process(payload):
-        return connect(connections, name, payload, auth_mode=auth_mode, transport=transport, config=config)
-    return form_server(name, connections=connections, process=process,
+        if not isinstance(payload, dict) or set(payload) != {'connection', 'client', 'model_name'}:
+            raise FelixError('Choose a saved connection and client.')
+        selected = profile_name(payload['connection'])
+        if selected not in {item['name'] for item in choices}:
+            raise FelixError('Choose a saved Felix connection.')
+        selected_client = payload['client']
+        if selected_client == 'codex':
+            from codex_setup import configure
+            return {**configure(connections, selected, auth_mode, transport, payload['model_name']), 'client': 'codex'}
+        if selected_client == 'opencode':
+            from opencode_setup import configure
+            return {**configure(connections, selected, config, transport, payload['model_name']), 'client': 'opencode'}
+        raise FelixError('Choose Codex or OpenCode.')
+    return form_server(name or 'client-setup', connections=connections, process=process,
                        form_path=Path(__file__).parents[1] / 'assets/client-setup.html',
-                       replacements={'__BASE_URL__': html.escape(existing['base_url'] if existing else '', quote=True),
-                                     '__MODEL_NAME__': html.escape(label or '', quote=True), '__CLIENT_OPTIONS__': options})
+                       replacements={'__MODEL_NAME__': html.escape(label or '', quote=True),
+                                     '__CONNECTION_OPTIONS__': connection_options, '__CLIENT_OPTIONS__': client_options})
 
 
 def setup_web(connections, name, **options):
