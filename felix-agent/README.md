@@ -13,13 +13,15 @@ python3 felix-agent/scripts/manage.py connections list
 
 The key is verified and saved in the OS credential store. To update an existing connection's URL or key, use `--connection NAME connections setup`.
 
-Set up a client separately. Select a saved connection and choose Codex or OpenCode:
+Set up a client through the shared form. Select a saved connection and choose Codex or OpenCode, or preselect the client:
 
 ```sh
 python3 felix-agent/scripts/manage.py setup-client
+python3 felix-agent/scripts/manage.py setup-client --client codex
+python3 felix-agent/scripts/manage.py setup-client --client opencode
 ```
 
-Or open a client-specific setup form with `setup-codex` or `setup-opencode`. Use `--model-name "My assistant"` to set the displayed model label; the API model ID remains `felix`. Codex receives its documented private bearer copy.
+The interactive `setup-codex` and `setup-opencode` commands are compatibility aliases for the same form, with the client preselected. Add `--connection NAME` to preselect a saved connection. For scripted direct activation, use the client-specific command with `--connection NAME --reuse-saved-key`. Use `--model-name "My assistant"` to set the displayed model label; the API model ID remains `felix`. Codex receives its documented private bearer copy.
 
 ## Connect this harness to Felix
 
@@ -46,7 +48,7 @@ Use `api OPERATION` for complete route access, including filters, metadata updat
 After saving one or more connections, open the local chooser:
 
 ```sh
-python3 felix-agent/scripts/manage.py setup-codex
+python3 felix-agent/scripts/manage.py setup-client --client codex
 ```
 
 Select the active connection. The helper reads its key from the OS credential store and configures Codex's Responses provider and compatible model catalog. To activate a known connection directly, inspect status, or undo:
@@ -66,7 +68,7 @@ This active selection controls Codex inference; plugin API operations still requ
 Save a connection first, then open the chooser or select it explicitly:
 
 ```sh
-python3 felix-agent/scripts/manage.py setup-opencode
+python3 felix-agent/scripts/manage.py setup-client --client opencode
 python3 felix-agent/scripts/manage.py --connection local-felix setup-opencode --reuse-saved-key
 python3 felix-agent/scripts/manage.py opencode-status
 python3 felix-agent/scripts/manage.py --connection local-felix run-opencode -- run "Inspect this repository"
@@ -79,7 +81,7 @@ The saved key stays in native credential storage and the launched child environm
 
 Stable client identity or eligible response IDs can retain Felix continuity. `store:false` controls public response retrieval independently of durable continuation and is not Zero Data Retention. Setup needs no compatibility shim or per-request fresh session identity. WebSocket request-size reductions do not imply inference-token savings or guaranteed lower latency. The server's [ADR-0074](https://github.com/frdteknikelektro/felix-agent/blob/main/docs/adr/0074-responses-websocket-transport.md) records version-specific acceptance.
 
-Both client setup forms accept an optional **Model name**, also available as `--model-name "My assistant"` on `setup-codex` or `setup-opencode`. It changes the displayed label while the API model ID remains `felix`. Existing connection-specific provider IDs stay stable. Later setup runs preserve the label when the option is omitted.
+The shared client setup form accepts an optional **Model name**, also available as `--model-name "My assistant"` on `setup-client`, `setup-codex`, or `setup-opencode`. It changes the displayed label while the API model ID remains `felix`. Existing connection-specific provider IDs stay stable. Later setup runs preserve the label when the option is omitted.
 
 ## Local installation management
 

@@ -27,14 +27,14 @@ def parser():
     unified.add_argument("--auth-mode", choices=["chatgpt", "api"], default="chatgpt")
     unified.add_argument("--transport", choices=["websocket", "http"], default="websocket")
     unified.add_argument("--config", help="OpenCode JSON/JSONC config path")
-    codex = commands.add_parser("setup-codex", help="Choose a saved Felix connection as Codex's active provider")
+    codex = commands.add_parser("setup-codex", help="Open shared client setup with Codex preselected, or apply a saved connection")
     codex.add_argument("--reuse-saved-key", action="store_true", help="Apply --connection directly without opening the chooser")
     codex.add_argument("--auth-mode", choices=["chatgpt", "api"], default="chatgpt",
                        help="ChatGPT identity plus Felix inference (default), or explicit API-only mode")
     codex.add_argument("--transport", choices=["websocket", "http"], default="websocket")
     commands.add_parser("codex-status", help="Inspect active Felix Codex connection without exposing keys")
     commands.add_parser("revert-codex", help="Remove selected Felix provider and restore matching setup-owned settings")
-    opencode = commands.add_parser("setup-opencode", help="Choose a saved Felix connection as OpenCode's provider")
+    opencode = commands.add_parser("setup-opencode", help="Open shared client setup with OpenCode preselected, or apply a saved connection")
     opencode.add_argument("--reuse-saved-key", action="store_true")
     opencode.add_argument("--transport", choices=["websocket", "http"], default="websocket")
     codex.add_argument("--model-name", help="Model display name; API model ID stays felix")
@@ -101,12 +101,14 @@ def run(args, connections, saved_connection=None):
         from opencode_setup import status
         return status(args.connection, args.config)
     if args.command == "setup-opencode":
-        from opencode_setup import configure, setup_web
+        from opencode_setup import configure
         if args.reuse_saved_key:
             if not args.connection:
                 raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
             return configure(connections, args.connection, args.config, args.transport, args.model_name)
-        return setup_web(connections, args.connection, args.config, args.transport, args.model_name)
+        from unified_setup import setup_web
+        return setup_web(connections, args.connection, client="opencode", config=args.config,
+                         transport=args.transport, model_name=args.model_name)
     if args.command in {"revert-opencode", "run-opencode"}:
         if not args.connection:
             raise FelixError("Choose an explicit --connection NAME.")
@@ -118,12 +120,14 @@ def run(args, connections, saved_connection=None):
         from codex_setup import status
         return status(args.connection)
     if args.command == "setup-codex":
-        from codex_setup import configure, setup_web
+        from codex_setup import configure
         if args.reuse_saved_key:
             if not args.connection:
                 raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
             return configure(connections, args.connection, args.auth_mode, args.transport, args.model_name)
-        return setup_web(connections, args.connection, args.auth_mode, args.transport, args.model_name)
+        from unified_setup import setup_web
+        return setup_web(connections, args.connection, client="codex", auth_mode=args.auth_mode,
+                         transport=args.transport, model_name=args.model_name)
     if args.command == "connections" and args.action == "add":
         from local_setup import run_setup
         return run_setup()
