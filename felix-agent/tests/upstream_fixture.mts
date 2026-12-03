@@ -1,5 +1,6 @@
 // Optional integration fixture: real Felix server/engine, temporary Contacts and a fake Harness.
 import fs from "node:fs/promises";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -19,28 +20,38 @@ for (const name of ["plugin-a", "plugin-b"]) {
   await createContactFromEditor(cfg, "api", name, { allowed_permissions: [] });
   keys.push((await changeFelixApiKey(cfg, name, "create")).api_key);
 }
-let codexRuns = 0;
-const harness = process.argv[3] === "codex" ? { run: async (input: any) => {
-  codexRuns++;
+const nativeMode = process.argv[3];
+const harness = ["codex", "opencode"].includes(nativeMode) ? { run: async (input: any) => {
   const tools = input.sourceContext.clientTools;
+  const marker = nativeMode === "codex" ? "FELIX_CODEX_TOOL_OK" : "FELIX_OPENCODE_TOOL_OK";
   let parsed;
-  if (codexRuns === 1) {
-    const tool = tools.find((item: any) => item.name === "exec_command");
-    if (!tool) throw new Error("Expected Codex function exec_command");
+  if (!input.event.text.includes(marker)) {
+    const tool = tools.find((item: any) => item.name === (nativeMode === "codex" ? "exec_command" : "shell"));
+    if (!tool) throw new Error("Expected native function tool");
     const name = (tool.namespace ? tool.namespace + "." : "") + tool.name + "_client";
-    parsed = parseAgentOutput(JSON.stringify({ type: "client_tool_calls", calls: [{ name,
-      arguments: { cmd: "printf FELIX_CODEX_TOOL_OK", login: false, max_output_tokens: 100 } }] }), tools);
+    const args = nativeMode === "codex" ? { cmd: "printf " + marker, login: false, max_output_tokens: 100 }
+      : { command: "printf " + marker };
+    parsed = parseAgentOutput(JSON.stringify({ type: "client_tool_calls", calls: [{ name, arguments: args }] }), tools);
   } else {
-    if (!input.event.text.includes("FELIX_CODEX_TOOL_OK")) throw new Error("Expected local tool result");
-    parsed = { kind: "reply", text: "FELIX_CODEX_SETUP_OK" };
+    parsed = { kind: "reply", text: nativeMode === "codex" ? "FELIX_CODEX_SETUP_OK" : "FELIX_OPENCODE_SETUP_OK" };
   }
-  return { sessionId: "codex-contract-session", exitCode: 0, success: true, parsed, logPath: "/dev/null" };
+  return { sessionId: "native-contract-session", exitCode: 0, success: true, parsed, logPath: "/dev/null" };
 } } : new FakeHarness();
 const engine = new FelixEngine(cfg, [], harness);
 await engine.boot();
 const app = await startAppServer(cfg, engine, 0, { host: "127.0.0.1" });
+const stats = { websocketUpgrades: 0, httpResponses: 0 };
+const statsPath = path.join(cfg.WORKSPACE_DIR, "plugin-native-transport.json");
+const saveStats = () => writeFileSync(statsPath, JSON.stringify(stats));
+saveStats();
+app.server.on("upgrade", (req: any) => {
+  if (req.url?.split("?")[0] === "/v1/responses") { stats.websocketUpgrades++; saveStats(); }
+});
+app.server.on("request", (req: any) => {
+  if (req.url?.split("?")[0] === "/v1/responses" && req.method === "POST") { stats.httpResponses++; saveStats(); }
+});
 // Python consumes this pipe privately; tests never print its credentials.
-console.log("FIXTURE_READY:" + JSON.stringify({ base_url: `http://127.0.0.1:${app.port}/v1`, keys }));
+console.log("FIXTURE_READY:" + JSON.stringify({ base_url: `http://127.0.0.1:${app.port}/v1`, keys, stats_path: statsPath }));
 let stopping = false;
 async function stop() {
   if (stopping) return;

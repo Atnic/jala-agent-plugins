@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up OpenCode</title>
+<style>__SETUP_CSS__</style>
+<script nonce="__NONCE__">__SETUP_THEME__</script>
+</head>
+<body>
+<div class="layout">
+
+<main>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme">
+    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/></svg>
+  </button>
+  <div class="setup-content">
+  <span class="product-mark" aria-hidden="true">🦊</span>
+  <h1 id="heading">Set up OpenCode</h1>
+  <form id="setup" action="/api/setup" method="post" aria-labelledby="heading">
+    <div class="field select-field">
+      <label for="connection">Felix connection</label>
+      <select id="connection" name="connection" required>__OPTIONS__</select>
+    </div>
+    <div class="field">
+      <label for="model-name">Model name <span class="optional">(optional)</span></label>
+      <input id="model-name" name="model_name" type="text" maxlength="80" placeholder="Felix" value="__MODEL_NAME__" autocomplete="off">
+    </div>
+    <button class="primary" id="save" type="submit">Continue</button>
+  </form>
+  <p id="status" role="status" tabindex="-1"></p>
+  <noscript>Enable JavaScript to continue.</noscript>
+  </div>
+</main>
+</div>
+<script nonce="__NONCE__">
+  const token = new URLSearchParams(location.hash.slice(1)).get('session');
+  history.replaceState(null, '', '/');
+  const form = document.getElementById('setup');
+  const save = document.getElementById('save');
+  const status = document.getElementById('status');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    save.disabled = true;
+    save.textContent = 'Setting up…';
+    form.setAttribute('aria-busy', 'true');
+    status.dataset.state = 'loading';
+    status.textContent = '';
+    try {
+      const fields = new FormData(form);
+      const response = await fetch('/api/setup', {
+        method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': token || ''},
+        body: JSON.stringify({connection: fields.get('connection'), model_name: fields.get('model_name') || null})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'OpenCode setup could not be completed.');
+      form.hidden = true;
+      document.getElementById('heading').textContent = 'You’re all set';
+      status.dataset.state = 'success';
+      status.textContent = 'Ready. Return to your assistant to start OpenCode.';
+    } catch (error) {
+      status.dataset.state = 'error';
+      status.textContent = error.message;
+      save.disabled = false;
+      save.textContent = 'Continue';
+    }
+    form.removeAttribute('aria-busy');
+    status.focus();
+  });
+</script>
+</body>
+</html>

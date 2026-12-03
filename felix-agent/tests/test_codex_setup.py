@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 import test_agents_api as fixtures
 import codex_setup
+import unified_setup
 from manage import main
 from runtime import FelixError
 
@@ -62,6 +63,34 @@ class CodexSetupTests(fixtures.StateCase):
         self.assertFalse(doc["features"]["multi_agent"])
         if os.name != "nt":
             self.assertEqual(stat.S_IMODE(self.config.stat().st_mode), 0o600)
+
+    def test_transport_selection_keeps_native_interrupt_settings_unchanged(self):
+        self.config.write_text('[features]\ninterrupt_on_cancel=true\n')
+        result = codex_setup.configure(self.store, "one")
+        self.assertEqual(result["transport"], "websocket")
+        self.assertTrue(self.document()["model_providers"]["felix-agent-one"]["supports_websockets"])
+        self.assertTrue(self.document()["features"]["interrupt_on_cancel"])
+        self.assertFalse(json.loads(Path(result["catalog_path"]).read_text())["models"][0]["use_responses_lite"])
+        codex_setup.configure(self.store, "one", transport="http")
+        self.assertFalse(self.document()["model_providers"]["felix-agent-one"]["supports_websockets"])
+        self.assertEqual(codex_setup.status()["transport"], "http")
+        codex_setup.revert(self.store, "one")
+        self.assertTrue(self.document()["features"]["interrupt_on_cancel"])
+
+    def test_custom_model_label_preserves_slug_and_survives_setup(self):
+        result = codex_setup.configure(self.store, "one", model_name="My assistant")
+        model = json.loads(Path(result["catalog_path"]).read_text())["models"][0]
+        self.assertEqual(model["display_name"], "My assistant")
+        self.assertEqual(model["slug"], "felix")
+        self.assertEqual(self.document()["model"], "felix")
+        codex_setup.configure(self.store, "one")
+        self.assertEqual(json.loads(Path(result["catalog_path"]).read_text())["models"][0]["display_name"], "My assistant")
+
+    def test_invalid_model_name_stops_before_key_access(self):
+        with patch.object(self.store, "load", side_effect=AssertionError("credential access")):
+            for value in ["", "   ", "bad\nname", "x" * 81]:
+                with self.assertRaises(FelixError): codex_setup.configure(self.store, "one", model_name=value)
+        self.assertFalse(self.config.exists())
 
     def test_switch_then_revert_restores_previous_global_selection(self):
         self.config.write_text('model="nine"\nmodel_provider="9router-jala"\nmodel_catalog_json="/old/catalog.json"\nweb_search="cached"\nforced_login_method="chatgpt"\n[features]\nmulti_agent=true\nother=true\n')
@@ -175,12 +204,13 @@ class CodexSetupTests(fixtures.StateCase):
                 origin = f"http://127.0.0.1:{server.server_port}"
                 headers = {"Content-Type": "application/json", "Origin": origin,
                            "X-Setup-Token": server.setup_url.split("#session=", 1)[1]}
-                connection.request("POST", "/api/setup", body=json.dumps({"connection": "two", "auth_mode": "chatgpt"}), headers=headers)
+                connection.request("POST", "/api/setup", body=json.dumps({"connection": "two", "auth_mode": "chatgpt", "model_name": "Browser label"}), headers=headers)
                 response = connection.getresponse()
                 payload = response.read().decode()
                 self.assertEqual(response.status, 200)
                 self.assertNotIn(fixtures.TEST_KEY, payload)
                 self.assertEqual(json.loads(payload)["connection"], "two")
+                self.assertEqual(json.loads(payload)["model_name"], "Browser label")
                 connection.close()
             finally:
                 server.shutdown(); thread.join(timeout=2)
@@ -207,13 +237,12 @@ class CodexUpstreamTests(fixtures.StateCase):
 
     def test_generated_config_runs_real_codex_and_local_tool_through_felix(self):
         root = self.home / "codex"
-        self.store.save("contract", self.fixture["base_url"], self.fixture["keys"][0])
         with patch.dict(os.environ, {"CODEX_HOME": str(root)}):
-            result = codex_setup.configure(self.store, "contract", "api")
+            result = unified_setup.connect(self.store, "contract", {"base_url": self.fixture["base_url"], "api_key": self.fixture["keys"][0], "client": "codex", "model_name": "Custom Codex"}, auth_mode="api", transport=os.environ.get("FELIX_TEST_TRANSPORT", "websocket"))
         env = {**os.environ, "CODEX_HOME": str(root)}
         env.pop("OPENAI_API_KEY", None)
         env.pop("OPENAI_BASE_URL", None)
-        child = subprocess.run(["codex", "exec", "--ephemeral", "--skip-git-repo-check", "--ignore-rules",
+        child = subprocess.run([os.environ.get("FELIX_CODEX_BIN", "codex"), "exec", "--ephemeral", "--skip-git-repo-check", "--ignore-rules",
                                 "-C", str(self.home), "--json", "-s", "danger-full-access",
                                 "Execute the requested tool, then report its result."], env=env, capture_output=True, text=True, timeout=25)
         diagnostic = child.stderr
@@ -223,6 +252,13 @@ class CodexUpstreamTests(fixtures.StateCase):
         self.assertIn("FELIX_CODEX_TOOL_OK", child.stdout)
         self.assertIn("FELIX_CODEX_SETUP_OK", child.stdout)
         self.assertTrue(result["active"])
+        stats = json.loads(Path(self.fixture["stats_path"]).read_text())
+        if result["transport"] == "websocket":
+            self.assertGreater(stats["websocketUpgrades"], 0)
+            self.assertEqual(stats["httpResponses"], 0, "Unexpected HTTP fallback")
+        else:
+            self.assertEqual(stats["websocketUpgrades"], 0)
+            self.assertGreater(stats["httpResponses"], 0)
 
 
 if __name__ == "__main__":

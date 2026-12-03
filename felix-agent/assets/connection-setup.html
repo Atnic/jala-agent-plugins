@@ -1,70 +1,98 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect Felix Agent</title>
-<style>
-  :root { color-scheme: light dark; font: 100%/1.5 system-ui, sans-serif; }
-  body { max-inline-size: 34rem; margin: 3rem auto; padding-inline: 1.25rem; }
-  h1 { line-height: 1.2; }
-  label { display: block; margin-block: 1.25rem .3rem; font-weight: 600; }
-  input, button { font: inherit; font-size: max(1rem, 1em); min-block-size: 3rem; padding: .7rem; box-sizing: border-box; }
-  input { inline-size: 100%; border: 1px solid #767676; border-radius: .4rem; }
-  button { margin-block-start: 1.5rem; cursor: pointer; }
-  :focus-visible { outline: 3px solid #e9780b; outline-offset: 3px; }
-  #status { min-block-size: 3rem; }
-</style>
+<title>__PAGE_TITLE__</title>
+<style>__SETUP_CSS__</style>
+<script nonce="__NONCE__">__SETUP_THEME__</script>
+</head>
+<body>
+<div class="layout">
+
 <main>
-  <h1>Connect Felix Agent</h1>
-  <p>Connection: <strong>__CONNECTION__</strong></p>
-  <p>In this Felix instance’s Owner Console, open Contacts, create or select an API Contact, set its permissions, and generate its API key.</p>
-  <form id="setup" action="/api/setup" method="post" aria-describedby="help">
-    <label for="base-url">Felix URL (required)</label>
-    <input id="base-url" name="base_url" type="url" required maxlength="2048" placeholder="https://felix.example.com" autocomplete="url" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="url-help">
-    <p id="url-help">Use the instance URL or its /v1 base URL. Local loopback HTTP is supported.</p>
-    <label for="api-key">API Contact key (required)</label>
-    <input id="api-key" name="api_key" type="password" required minlength="8" maxlength="4096" autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="help">
-    <button id="reveal" type="button" aria-pressed="false" aria-controls="api-key">Show key</button>
-    <p id="help">The key is verified against this instance and saved in your OS credential store.</p>
-    <button id="save" type="submit">Verify and save connection</button>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme">
+    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/></svg>
+  </button>
+  <div class="setup-content">
+  <span class="product-mark" aria-hidden="true">🦊</span>
+  <h1 id="heading">__PAGE_TITLE__</h1>
+  <form id="setup" action="/api/setup" method="post" aria-labelledby="heading">
+    <div class="field">
+      <label for="connection-name">Connection name</label>
+      <input id="connection-name" name="name" type="text" required minlength="1" maxlength="64" placeholder="Work Felix" value="__CONNECTION__" __NAME_READONLY__ autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div id="address-step">
+      <div class="field">
+        <label for="base-url">Felix URL</label>
+        <input id="base-url" name="base_url" type="url" required maxlength="2048" placeholder="https://felix.example.com" autocomplete="url" autocorrect="off" autocapitalize="none" spellcheck="false">
+      </div>
+    </div>
+    <div id="key-step">
+      <div class="field key-field">
+        <label for="api-key">API Contact key</label>
+        <input id="api-key" name="api_key" type="password" required minlength="8" maxlength="4096" placeholder=" " autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false">
+        <button class="reveal" id="reveal" type="button" aria-label="Show API key" aria-pressed="false" aria-controls="api-key">Show</button>
+      </div>
+    </div>
+    <button class="primary" id="save" type="submit">__BUTTON_LABEL__</button>
+    <details class="details" id="connection-help">
+      <summary>Find your API key</summary>
+      <div class="details-body"><p>Owner Console → Contacts → API key.</p></div>
+    </details>
   </form>
   <p id="status" role="status" tabindex="-1"></p>
-  <noscript>This setup form requires JavaScript. Enable it and reopen the setup link.</noscript>
+  <noscript>Enable JavaScript to continue.</noscript>
+  </div>
 </main>
+</div>
 <script nonce="__NONCE__">
   const token = new URLSearchParams(location.hash.slice(1)).get('session');
   history.replaceState(null, '', '/');
   const form = document.getElementById('setup');
   const status = document.getElementById('status');
   const key = document.getElementById('api-key');
+  const url = document.getElementById('base-url');
   const save = document.getElementById('save');
   const reveal = document.getElementById('reveal');
+  const heading = document.getElementById('heading');
   reveal.addEventListener('click', () => {
     const visible = key.type === 'password';
     key.type = visible ? 'text' : 'password';
     reveal.setAttribute('aria-pressed', String(visible));
-    reveal.textContent = visible ? 'Hide key' : 'Show key';
+    reveal.setAttribute('aria-label', visible ? 'Hide API key' : 'Show API key');
+    reveal.textContent = visible ? 'Hide' : 'Show';
   });
-  form.addEventListener('submit', async (event) => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
     save.disabled = true;
-    status.textContent = 'Verifying connection…';
+    form.setAttribute('aria-busy', 'true');
+    save.textContent = 'Verifying…';
+    status.dataset.state = 'loading';
+    status.textContent = '';
     try {
-      const fields = new FormData(form);
       const response = await fetch('/api/setup', {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': token || ''},
-        body: JSON.stringify({base_url: fields.get('base_url'), api_key: fields.get('api_key')})
+        body: JSON.stringify({name: document.getElementById('connection-name').value, base_url: url.value, api_key: key.value})
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Connection could not be saved.');
+      if (!response.ok) throw new Error(result.error || 'Could not connect. Check your URL and API key, then try again.');
       key.value = '';
-      status.textContent = 'Connection verified and saved. You can close this window.';
+      heading.textContent = '__SUCCESS_TITLE__';
+      status.dataset.state = 'success';
+      status.textContent = 'Saved. You can close this window.';
       form.hidden = true;
     } catch (error) {
+      status.dataset.state = 'error';
       status.textContent = error.message;
       save.disabled = false;
+      save.textContent = '__BUTTON_LABEL__';
+    } finally {
+      form.removeAttribute('aria-busy');
     }
     status.focus();
   });
 </script>
+</body>
 </html>

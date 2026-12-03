@@ -22,6 +22,12 @@ Tool discovery keeps the bootstrap functions and `tool_search` declaration upfro
 
 The optional test starts a temporary Felix server with a deterministic Harness, applies this generated configuration under a temporary `CODEX_HOME`, then runs an actual Codex CLI through a local function call, its returned result, and a final reply. This tests transport and configuration rather than real model quality, deployed runtime compatibility, or ChatGPT desktop features.
 
+## WebSocket and cancellation
+
+Setup writes `supports_websockets=true` on the selected Responses provider. Use `setup-codex --transport http` to write `false` explicitly. Status reports the configured transport preference; an actual native-client run must observe WebSocket traffic to distinguish it from HTTP fallback. The server acceptance used Codex 0.171.0, not every installed CLI or desktop release.
+
+Setup keeps `use_responses_lite=false` in its compatibility catalog and leaves `features.interrupt_on_cancel` untouched. Native app-server interruption is a separate opt-in capability requiring eligible Responses Lite model metadata; WebSocket enablement alone does not establish cancellation parity. See [ADR-0074](https://github.com/frdteknikelektro/felix-agent/blob/main/docs/adr/0074-responses-websocket-transport.md) for actual app-server, CLI disconnect and deployed acceptance evidence. This setup does not modify the running desktop GUI or claim it was tested.
+
 ## Preservation and undo
 
 The helper honors `CODEX_HOME`, defaulting to `~/.codex`. It modifies `config.toml`, a connection-specific model catalog, and nonsecret setup state `felix-agent-codex.json` in that home. The state tracks helper-owned providers and prior values only for model/provider/catalog, login method, hosted search, and multi-agent settings. Credentials are never stored in that state or catalog. Other providers, profile definitions, comments and settings stay intact.

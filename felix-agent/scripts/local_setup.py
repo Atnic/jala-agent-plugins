@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hmac
+import base64
 import html
 import json
 from pathlib import Path
@@ -17,14 +18,26 @@ from client import Client
 from runtime import Connections, FelixError, normalize_url, profile_name
 
 
-def setup_server(name, *, connections=None, verify=None, lifetime=900,
+def setup_server(name=None, *, connections=None, verify=None, lifetime=900,
                  process=None, form_path=None, replacements=None):
-    name = profile_name(name)
+    name = profile_name(name) if name else None
     connections = connections or Connections()
     token, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(20)
     path = form_path or (Path(__file__).parents[1] / "assets/connection-setup.html")
-    content = path.read_text(encoding="utf-8").replace("__NONCE__", nonce).replace("__CONNECTION__", html.escape(name))
-    for key, value in (replacements or {}).items():
+    content = path.read_text(encoding="utf-8")
+    if "__SETUP_CSS__" in content:
+        stylesheet = Path(__file__).parents[1] / "assets/setup.css"
+        font = base64.b64encode((stylesheet.parent / "fonts/geist-latin-wght-normal.woff2").read_bytes()).decode("ascii")
+        content = content.replace("__SETUP_CSS__", stylesheet.read_text(encoding="utf-8").replace("__GEIST_FONT__", font))
+        content = content.replace("__SETUP_THEME__", (stylesheet.parent / "setup-theme.js").read_text(encoding="utf-8"))
+    content = content.replace("__NONCE__", nonce).replace("__CONNECTION__", html.escape(name or "", quote=True))
+    default_replacements = {
+        "__NAME_READONLY__": "readonly" if name else "",
+        "__PAGE_TITLE__": "Update Felix connection" if name else "Add Felix connection",
+        "__BUTTON_LABEL__": "Save changes" if name else "Add connection",
+        "__SUCCESS_TITLE__": "Connection updated" if name else "Connection added",
+    }
+    for key, value in {**default_replacements, **(replacements or {})}.items():
         content = content.replace(key, value)
     content = content.encode()
     lock = threading.Lock()
@@ -50,7 +63,7 @@ def setup_server(name, *, connections=None, verify=None, lifetime=900,
             self.send_header("Cache-Control", "no-store")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy", f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'")
+            self.send_header("Content-Security-Policy", f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; font-src data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'")
             self.end_headers()
             try:
                 self.wfile.write(body)
@@ -97,15 +110,20 @@ def setup_server(name, *, connections=None, verify=None, lifetime=900,
                     self.server.completed = True
                     self.respond(200, {"ok": True, **self.server.result})
                     return
-                if not isinstance(payload, dict) or set(payload) != {"base_url", "api_key"}:
-                    raise FelixError("Provide the instance URL and API Contact key.")
+                if not isinstance(payload, dict) or set(payload) != {"name", "base_url", "api_key"}:
+                    raise FelixError("Provide a connection name, instance URL and API Contact key.")
+                selected_name = profile_name(payload["name"])
+                if name is not None and selected_name != name:
+                    raise FelixError("The connection name cannot be changed while updating a saved connection.")
+                if name is None and any(item["name"] == selected_name for item in connections.list()):
+                    raise FelixError("That connection name already exists. Choose another name or update the saved connection.")
                 key = payload["api_key"]
                 if not isinstance(key, str) or not 8 <= len(key) <= 4096 or not all(33 <= ord(c) <= 126 for c in key):
                     raise FelixError("Enter the Felix API key generated for an API Contact.")
                 connection = {"base_url": normalize_url(payload["base_url"]), "api_key": key}
                 verify(connection)
-                public = connections.save(name, connection["base_url"], key)
-                self.server.result = {"connection": name, "base_url": public["base_url"], "verified": True, "storage": "native"}
+                public = connections.save(selected_name, connection["base_url"], key)
+                self.server.result = {"connection": selected_name, "base_url": public["base_url"], "verified": True, "storage": "native"}
                 self.server.completed = True
                 self.respond(200, {"ok": True, **self.server.result})
             except FelixError as error:
@@ -127,7 +145,7 @@ def setup_server(name, *, connections=None, verify=None, lifetime=900,
     return server
 
 
-def run_setup(name):
+def run_setup(name=None):
     return run_form(setup_server(name), label="Felix connection setup")
 
 

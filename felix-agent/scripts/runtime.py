@@ -167,10 +167,13 @@ class Connections:
         url = normalize_url(url)
         if not isinstance(key, str) or not re.fullmatch(r"[\x21-\x7e]{8,4096}", key):
             raise FelixError("Enter the Felix API key generated for an API Contact.")
+        value = {"base_url": url, "api_key": key, "revision": str(uuid.uuid4())}
+        encoded = json.dumps(value)
+        # WinVault writes the JSON as UTF-16 into a 2,560-byte generic blob.
+        if sys.platform == "win32" and len(encoded.encode("utf-16-le")) > 2560:
+            raise FelixError("This URL and API key exceed Windows Credential Manager's size limit (2,560 bytes). Use a shorter instance URL or an Owner-issued key that fits.")
         with local_lock(self.home, "connections"):
             previous = self.secret("get_password", name)
-            value = {"base_url": url, "api_key": key, "revision": str(uuid.uuid4())}
-            encoded = json.dumps(value)
             try:
                 self.secret("set_password", name, encoded)
                 if self.secret("get_password", name) != encoded:

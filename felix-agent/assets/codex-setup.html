@@ -1,39 +1,45 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Use Felix in Codex</title>
-<style>
-  :root { color-scheme: light dark; font: 100%/1.5 system-ui, sans-serif; }
-  body { max-inline-size: 38rem; margin: 3rem auto; padding-inline: 1.25rem; }
-  h1 { line-height: 1.2; }
-  label { display: block; margin-block: 1.25rem .3rem; font-weight: 600; }
-  select, button { font: inherit; min-block-size: 3rem; padding: .7rem; box-sizing: border-box; }
-  select { inline-size: 100%; border: 1px solid #767676; border-radius: .4rem; }
-  select:user-invalid { border-color: #c84032; }
-  fieldset { margin-block: 1.5rem; border: 1px solid #767676; }
-  fieldset label { font-weight: 400; margin: .5rem 0; padding: .5rem; }
-  :focus-visible { outline: 3px solid #e9780b; outline-offset: 3px; }
-  #status { min-block-size: 3rem; }
-</style>
+<title>Set up Codex</title>
+<style>__SETUP_CSS__</style>
+<script nonce="__NONCE__">__SETUP_THEME__</script>
+</head>
+<body>
+<div class="layout">
+
 <main>
-  <h1>Use Felix in Codex</h1>
-  <p>Choose which saved Felix instance should answer Codex requests.</p>
-  <form id="setup" action="/api/setup" method="post">
-    <label for="connection">Felix connection (required)</label>
-    <select id="connection" name="connection" required aria-describedby="credential-help">__OPTIONS__</select>
-    <p id="credential-help">Uses this connection’s API key from your OS credential store. A copy is saved in Codex’s private configuration file.</p>
-    <fieldset>
-      <legend>Codex sign-in</legend>
-      <label><input type="radio" name="auth_mode" value="chatgpt" __CHATGPT__> Keep ChatGPT sign-in for desktop features</label>
-      <label><input type="radio" name="auth_mode" value="api" __API__> API-only sign-in</label>
-    </fieldset>
-    <p>Felix handles inference using its Owner-configured Harness. Web search and subagent tools are disabled for this connection’s compatible Codex setup.</p>
-    <button id="save" type="submit">Activate connection in Codex</button>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme">
+    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/></svg>
+  </button>
+  <div class="setup-content">
+  <span class="product-mark" aria-hidden="true">🦊</span>
+  <h1 id="heading">Set up Codex</h1>
+  <form id="setup" action="/api/setup" method="post" aria-labelledby="heading">
+    <div class="field select-field">
+      <label for="connection">Felix connection</label>
+      <select id="connection" name="connection" required>__OPTIONS__</select>
+    </div>
+    <div class="field">
+      <label for="model-name">Model name <span class="optional">(optional)</span></label>
+      <input id="model-name" name="model_name" type="text" maxlength="80" placeholder="Felix" value="__MODEL_NAME__" autocomplete="off">
+    </div>
+        <fieldset>
+          <legend>Codex sign-in</legend>
+          <label class="choice"><input type="radio" name="auth_mode" value="chatgpt" __CHATGPT__>Keep ChatGPT sign-in</label>
+          <label class="choice"><input type="radio" name="auth_mode" value="api" __API__>Use API-only sign-in</label>
+        </fieldset>
+        <p>Your key is copied to Codex. Web search and subagents are off.</p>
+    <button class="primary" id="save" type="submit">Continue</button>
   </form>
   <p id="status" role="status" tabindex="-1"></p>
-  <noscript>This local setup form requires JavaScript. Enable it and reopen the setup link.</noscript>
+  <noscript>Enable JavaScript to continue.</noscript>
+  </div>
 </main>
+</div>
 <script nonce="__NONCE__">
   const token = new URLSearchParams(location.hash.slice(1)).get('session');
   history.replaceState(null, '', '/');
@@ -43,25 +49,34 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     save.disabled = true;
-    status.textContent = 'Verifying the saved connection and updating Codex…';
+    save.textContent = 'Setting up…';
+    form.setAttribute('aria-busy', 'true');
+    status.dataset.state = 'loading';
+    status.textContent = '';
     try {
       const fields = new FormData(form);
       const response = await fetch('/api/setup', {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': token || ''},
-        body: JSON.stringify({connection: fields.get('connection'), auth_mode: fields.get('auth_mode')})
+        body: JSON.stringify({connection: fields.get('connection'), model_name: fields.get('model_name') || null, auth_mode: fields.get('auth_mode')})
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Codex setup could not be completed.');
       form.hidden = true;
-      status.textContent = 'Activated ' + result.connection + '. Restart Codex and start a new chat to use this Felix instance.';
+      document.getElementById('heading').textContent = 'You’re all set';
+      status.dataset.state = 'success';
+      status.textContent = 'Restart Codex and start a new chat.';
       if (result.profiles_with_overrides?.length) {
         status.textContent += ' Existing Codex profiles may override this selection: ' + result.profiles_with_overrides.join(', ') + '.';
       }
     } catch (error) {
+      status.dataset.state = 'error';
       status.textContent = error.message;
       save.disabled = false;
+      save.textContent = 'Continue';
     }
+    form.removeAttribute('aria-busy');
     status.focus();
   });
 </script>
+</body>
 </html>
