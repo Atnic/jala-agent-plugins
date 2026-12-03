@@ -56,7 +56,7 @@ class CodexSetupTests(fixtures.StateCase):
         self.assertEqual(catalog["context_window"], 256000)
         self.assertEqual(catalog["effective_context_window_percent"], 90)
         self.assertIsNone(catalog["apply_patch_tool_type"])
-        self.assertEqual(catalog["input_modalities"], ["text"])
+        self.assertEqual(catalog["input_modalities"], ["text", "image"])
         self.assertTrue(catalog["supports_search_tool"])
         self.assertEqual(catalog["tool_mode"], "direct")
         self.assertEqual(doc["web_search"], "disabled")

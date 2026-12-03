@@ -61,7 +61,7 @@ python3 felix-agent/scripts/manage.py --connection jali-production revert-codex
 
 Like 9Router setup, Codex receives a plaintext bearer copy in its private `config.toml`; the browser chooser never receives the key. Setup honors `CODEX_HOME` or defaults to `~/.codex`, preserves other providers/settings, and defaults to ChatGPT sign-in plus Felix inference. Use `--auth-mode api` for intentional API-only setup. Rerun setup after rotating the saved key. Setup enables WebSocket support; add `--transport http` for HTTP-only configuration. Native interruption settings and Responses Lite metadata stay unchanged. Restart Codex and start a new chat after switching instances.
 
-This active selection controls Codex inference; plugin API operations still require `--connection NAME`. Revert removes the selected helper-owned provider and restores matching prior global settings while retaining OS credentials. Felix's supported Codex profile uses text and function tools, with hosted search and multi-agent tools disabled. See [Codex setup](skills/felix-agent-codex-setup/SKILL.md) for limits, profile overrides, and recovery.
+This active selection controls Codex inference; plugin API operations still require `--connection NAME`. Revert removes the selected helper-owned provider and restores matching prior global settings while retaining OS credentials. Felix's Codex profile accepts text and image input plus function tools, with hosted search and multi-agent tools disabled. Felix accepts files of any type, but the configured Harness must be able to read them. See [Codex setup](skills/felix-agent-codex-setup/SKILL.md) for limits, profile overrides, and recovery.
 
 ## Use Felix as OpenCode's provider
 
