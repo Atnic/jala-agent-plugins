@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use Felix in OpenCode</title>
+<style>
+  :root { color-scheme: light dark; font: 100%/1.5 system-ui, sans-serif; }
+  body { max-inline-size: 38rem; margin: 3rem auto; padding-inline: 1.25rem; }
+  h1 { line-height: 1.2; }
+  label { display: block; margin-block: 1.25rem .3rem; font-weight: 600; }
+  select, button { font: inherit; min-block-size: 3rem; padding: .7rem; box-sizing: border-box; }
+  select { inline-size: 100%; border: 1px solid #767676; border-radius: .4rem; }
+  select:user-invalid { border-color: #c84032; }
+  :focus-visible { outline: 3px solid #e9780b; outline-offset: 3px; }
+  #status { min-block-size: 3rem; }
+</style>
+<main>
+  <h1>Use Felix in OpenCode</h1>
+  <p>Choose which saved Felix instance should answer OpenCode requests. Selected transport: __TRANSPORT__.</p>
+  <form id="setup" action="/api/setup" method="post">
+    <label for="connection">Felix connection (required)</label>
+    <select id="connection" name="connection" required aria-describedby="credential-help">__OPTIONS__</select>
+    <p id="credential-help">The API key stays in your OS credential store. Launch through run-opencode to supply it to the child process.</p>
+    <button id="save" type="submit">Activate connection in OpenCode</button>
+  </form>
+  <p id="status" role="status" tabindex="-1"></p>
+  <noscript>This local setup form requires JavaScript. Enable it and reopen the setup link.</noscript>
+</main>
+<script nonce="__NONCE__">
+  const token = new URLSearchParams(location.hash.slice(1)).get('session');
+  history.replaceState(null, '', '/');
+  const form = document.getElementById('setup');
+  const save = document.getElementById('save');
+  const status = document.getElementById('status');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    save.disabled = true;
+    status.textContent = 'Verifying the saved connection and updating OpenCode…';
+    try {
+      const fields = new FormData(form);
+      const response = await fetch('/api/setup', {
+        method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': token || ''},
+        body: JSON.stringify({connection: fields.get('connection')})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'OpenCode setup could not be completed.');
+      form.hidden = true;
+      status.textContent = 'Configured ' + result.connection + '. Launch OpenCode using --connection ' + result.connection + ' run-opencode to load its saved key.';
+    } catch (error) {
+      status.textContent = error.message;
+      save.disabled = false;
+    }
+    status.focus();
+  });
+</script>
+</html>

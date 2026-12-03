@@ -385,7 +385,7 @@ class UpstreamContractTests(StateCase):
         cls.root = Path(os.environ["FELIX_SOURCE_ROOT"]).resolve()
         fixture = Path(__file__).with_name("upstream_fixture.mts")
         cls.process = subprocess.Popen(["node", str(cls.root / "node_modules/tsx/dist/cli.mjs"), str(fixture), str(cls.root),
-                                        "codex" if getattr(cls, "codex_mode", False) else "agents"],
+                                        getattr(cls, "native_mode", "codex" if getattr(cls, "codex_mode", False) else "agents")],
                                        cwd=cls.root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         deadline = time.monotonic() + 30
         selector = selectors.DefaultSelector()

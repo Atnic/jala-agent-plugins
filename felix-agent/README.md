@@ -1,6 +1,6 @@
 # Felix Agent management and Agents API
 
-A skill and Python CLI plugin for Codex and Claude Code to manage [Felix Agent](https://felix-agent.farid-inawan.dev/) and communicate with multiple named local or remote instances. `felix-agent-api` covers the supported Agents API: discovery, sessions, turns, events, files, environment file staging, and published artifacts. `felix-agent-codex-setup` selects a saved Felix connection as Codex's active model provider. `felix-agent-setup` manages local installations with the [official Docker Compose starter](https://github.com/frdteknikelektro/felix-agent-starter), connections, and custom skills.
+A skill and Python CLI plugin for Codex and Claude Code to manage [Felix Agent](https://felix-agent.farid-inawan.dev/) and communicate with multiple named local or remote instances. `felix-agent-api` covers the supported Agents API: discovery, sessions, turns, events, files, environment file staging, and published artifacts. `felix-agent-opencode-setup` configures OpenCode and launches it with a saved credential. `felix-agent-codex-setup` selects a saved Felix connection as Codex's active model provider. `felix-agent-setup` manages local installations with the [official Docker Compose starter](https://github.com/frdteknikelektro/felix-agent-starter), connections, and custom skills.
 
 ## Connect this harness to Felix
 
@@ -39,9 +39,27 @@ python3 felix-agent/scripts/manage.py codex-status
 python3 felix-agent/scripts/manage.py --connection jali-production revert-codex
 ```
 
-Like 9Router setup, Codex receives a plaintext bearer copy in its private `config.toml`; the browser chooser never receives the key. Setup honors `CODEX_HOME` or defaults to `~/.codex`, preserves other providers/settings, and defaults to ChatGPT sign-in plus Felix inference. Use `--auth-mode api` for intentional API-only setup. Rerun setup after rotating the saved key. Restart Codex and start a new chat after switching instances.
+Like 9Router setup, Codex receives a plaintext bearer copy in its private `config.toml`; the browser chooser never receives the key. Setup honors `CODEX_HOME` or defaults to `~/.codex`, preserves other providers/settings, and defaults to ChatGPT sign-in plus Felix inference. Use `--auth-mode api` for intentional API-only setup. Rerun setup after rotating the saved key. Setup enables WebSocket support; add `--transport http` for HTTP-only configuration. Native interruption settings and Responses Lite metadata stay unchanged. Restart Codex and start a new chat after switching instances.
 
 This active selection controls Codex inference; plugin API operations still require `--connection NAME`. Revert removes the selected helper-owned provider and restores matching prior global settings while retaining OS credentials. Felix's supported Codex profile uses text and function tools, with hosted search and multi-agent tools disabled. See [Codex setup](skills/felix-agent-codex-setup/SKILL.md) for limits, profile overrides, and recovery.
+
+## Use Felix as OpenCode's provider
+
+Save a connection first, then open the chooser or select it explicitly:
+
+```sh
+python3 felix-agent/scripts/manage.py setup-opencode
+python3 felix-agent/scripts/manage.py --connection local-felix setup-opencode --reuse-saved-key
+python3 felix-agent/scripts/manage.py opencode-status
+python3 felix-agent/scripts/manage.py --connection local-felix run-opencode -- run "Inspect this repository"
+python3 felix-agent/scripts/manage.py --connection local-felix revert-opencode
+```
+
+Setup uses `@opencode/ai/providers/openai/responses` with WebSocket transport, tested server-side with OpenCode 2.3.2. It preserves unrelated JSON/JSONC configuration and selects a connection-specific provider. Add `--config /absolute/opencode.jsonc` to select a file, or `--transport http` during setup for HTTP. The launcher accepts `--executable /absolute/opencode` before `--` to select a compatible CLI. Check your version; setup does not upgrade the CLI.
+
+The saved key stays in native credential storage and the launched child environment, outside the config and command arguments. Key rotation takes effect on the next launch; endpoint changes require setup again. Project configuration and explicit CLI model choices retain native precedence. See [OpenCode setup](skills/felix-agent-opencode-setup/SKILL.md) for credential handling, overrides, undo and recovery.
+
+Stable client identity or eligible response IDs can retain Felix continuity. `store:false` controls public response retrieval independently of durable continuation and is not Zero Data Retention. Setup needs no compatibility shim or per-request fresh session identity. WebSocket request-size reductions do not imply inference-token savings or guaranteed lower latency. The server's [ADR-0074](https://github.com/frdteknikelektro/felix-agent/blob/main/docs/adr/0074-responses-websocket-transport.md) records version-specific acceptance.
 
 ## Local installation management
 
@@ -64,4 +82,26 @@ python3 -m unittest discover -s felix-agent/tests -v
 FELIX_SOURCE_ROOT=/absolute/felix-source python3 -m unittest discover -s felix-agent/tests -v
 ```
 
-The optional source-backed suite starts a real Felix HTTP server and engine in a temporary workspace with test Contacts and a fake Harness; it does not access a live installation. It requires that checkout's Node dependencies. Real model execution, production connections, native credential stores on every OS, local migrations/upgrades, and Windows/Claude Code flows require separate end-to-end verification.
+The optional source-backed suite starts a real Felix HTTP/WebSocket server and engine in a temporary workspace with test Contacts and a fake Harness; it does not access a live installation. It requires that checkout's Node dependencies. Native transport tests can select client binaries explicitly:
+
+```sh
+FELIX_SOURCE_ROOT=/absolute/felix-source \
+FELIX_CODEX_BIN=/absolute/codex \
+FELIX_OPENCODE_BIN=/absolute/opencode \
+python3 -m unittest discover -s felix-agent/tests -v
+```
+
+Use Codex 0.171.0 and OpenCode 2.3.2 for the recorded matrix; set `FELIX_TEST_TRANSPORT=http` for explicit HTTP coverage. The native tests verify local tools with generated configuration, observed WebSocket upgrades and zero HTTP fallback. Real model execution, production connections, native credential stores on every OS, local migrations/upgrades, and Windows/Claude Code flows require separate end-to-end verification.
+
+### Acceptance recorded 2026-12-03
+
+| Check | Result |
+| --- | --- |
+| Complete Python suite, source-backed contracts enabled | 59 passed, no skips |
+| Generated config with Codex 0.171.0 and OpenCode 2.3.2, controlled local Felix | Native local tool rounds passed over WebSocket; no HTTP fallback |
+| Explicit HTTP config with both native clients | Both passed; no WebSocket upgrades |
+| Saved-connection live discovery | Passed using the native OS credential store |
+| Isolated live OpenCode 2.3.2 | Local tool marker returned; 1 WebSocket upgrade, 2 creates, zero HTTP fallback or protocol errors |
+| Isolated live Codex 0.171.0 | Local tool marker returned; 1 WebSocket upgrade, 3 creates, zero HTTP fallback or protocol errors |
+
+Live checks used temporary client homes and an observing loopback proxy forwarding to the saved Felix endpoint. The saved connection and the running desktop configuration were unchanged. Credentials and request contents were not logged in the evidence. These probes verify generated setup, transport and live client tool use; they do not reverify server restart recovery, native interruption, every platform, or every installed client version. Modern Web Guidance informed the setup form's labels, submission feedback and focus handling.

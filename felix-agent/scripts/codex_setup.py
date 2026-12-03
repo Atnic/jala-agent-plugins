@@ -196,10 +196,12 @@ def profile_overrides(doc):
     return result
 
 
-def configure(connections, name, auth_mode="chatgpt"):
+def configure(connections, name, auth_mode="chatgpt", transport="websocket"):
     name = profile_name(name)
     if auth_mode not in {"chatgpt", "api"}:
         raise FelixError("Choose chatgpt or api authentication mode.")
+    if transport not in {"websocket", "http"}:
+        raise FelixError("Choose websocket or http transport.")
     root = codex_home()
     config_path, state_path = root / "config.toml", root / STATE_FILE
     provider_id = PREFIX + name
@@ -234,7 +236,8 @@ def configure(connections, name, auth_mode="chatgpt"):
             doc["model_providers"] = toml_module().table()
         provider = doc["model_providers"].get(provider_id, toml_module().table())
         for key, value in {"name": "Felix — " + name, "base_url": normalize_url(connection["base_url"]),
-                           "wire_api": "responses", "requires_openai_auth": auth_mode == "chatgpt",
+                           "wire_api": "responses", "supports_websockets": transport == "websocket",
+                           "requires_openai_auth": auth_mode == "chatgpt",
                            "experimental_bearer_token": connection["api_key"], "request_max_retries": 0}.items():
             provider[key] = value
         doc["model_providers"][provider_id] = provider
@@ -249,7 +252,7 @@ def configure(connections, name, auth_mode="chatgpt"):
         replace_files({catalog_path: (json.dumps(catalog(name), indent=2) + "\n").encode(),
                        state_path: (json.dumps(state, indent=2) + "\n").encode(), config_path: merged},
                       {catalog_path: catalog_raw, state_path: state_raw, config_path: original})
-    return {"connection": name, "provider": provider_id, "model": "felix", "auth_mode": auth_mode,
+    return {"connection": name, "provider": provider_id, "model": "felix", "auth_mode": auth_mode, "transport": transport,
             "config_path": str(config_path), "catalog_path": str(catalog_path), "active": True,
             "credential_source": "native", "credential_copied_to_private_config": True,
             "profiles_with_overrides": profile_overrides(doc),
@@ -274,7 +277,7 @@ def status(name=None):
     return {"connection": state["providers"].get(selected), "provider": selected or None,
             "configured": selected in state["providers"] and bool(provider),
             "active": selected in state["providers"] and active == selected,
-            "base_url": base_url,
+            "base_url": base_url, "transport": "websocket" if provider.get("supports_websockets") else "http",
             "credential_in_config": bool(provider.get("experimental_bearer_token")) if selected in state["providers"] else False,
             "config_path": str(root / "config.toml")}
 
@@ -321,7 +324,7 @@ def revert(connections, name):
             "credential_removed": False, "restart_codex": True}
 
 
-def setup_server(connections, selected=None, auth_mode="chatgpt"):
+def setup_server(connections, selected=None, auth_mode="chatgpt", transport="websocket"):
     from local_setup import setup_server as form_server
     choices = [item for item in connections.list() if not item.get("invalid")]
     if not choices:
@@ -335,13 +338,13 @@ def setup_server(connections, selected=None, auth_mode="chatgpt"):
     def process(payload):
         if not isinstance(payload, dict) or set(payload) != {"connection", "auth_mode"}:
             raise FelixError("Choose a saved connection and Codex authentication mode.")
-        return configure(connections, payload["connection"], payload["auth_mode"])
+        return configure(connections, payload["connection"], payload["auth_mode"], transport)
     return form_server("Codex", connections=connections, process=process,
                        form_path=Path(__file__).parents[1] / "assets/codex-setup.html",
                        replacements={"__OPTIONS__": options, "__CHATGPT__": "checked" if auth_mode == "chatgpt" else "",
                                      "__API__": "checked" if auth_mode == "api" else ""})
 
 
-def setup_web(connections, selected=None, auth_mode="chatgpt"):
+def setup_web(connections, selected=None, auth_mode="chatgpt", transport="websocket"):
     from local_setup import run_form
-    return run_form(setup_server(connections, selected, auth_mode), label="Felix Codex setup")
+    return run_form(setup_server(connections, selected, auth_mode, transport), label="Felix Codex setup")
