@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hmac
+import base64
 import html
 import json
 from pathlib import Path
@@ -26,7 +27,9 @@ def setup_server(name, *, connections=None, verify=None, lifetime=900,
     content = path.read_text(encoding="utf-8")
     if "__SETUP_CSS__" in content:
         stylesheet = Path(__file__).parents[1] / "assets/setup.css"
-        content = content.replace("__SETUP_CSS__", stylesheet.read_text(encoding="utf-8"))
+        font = base64.b64encode((stylesheet.parent / "fonts/geist-latin-wght-normal.woff2").read_bytes()).decode("ascii")
+        content = content.replace("__SETUP_CSS__", stylesheet.read_text(encoding="utf-8").replace("__GEIST_FONT__", font))
+        content = content.replace("__SETUP_THEME__", (stylesheet.parent / "setup-theme.js").read_text(encoding="utf-8"))
     content = content.replace("__NONCE__", nonce).replace("__CONNECTION__", html.escape(name))
     for key, value in (replacements or {}).items():
         content = content.replace(key, value)
@@ -54,7 +57,7 @@ def setup_server(name, *, connections=None, verify=None, lifetime=900,
             self.send_header("Cache-Control", "no-store")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy", f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'")
+            self.send_header("Content-Security-Policy", f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; font-src data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'")
             self.end_headers()
             try:
                 self.wfile.write(body)
