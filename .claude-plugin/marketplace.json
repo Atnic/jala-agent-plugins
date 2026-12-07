@@ -41,6 +41,11 @@
       "description": "Manage Google Play Console through typed Android Publisher and Play Developer Reporting API actions."
     },
     {
+      "name": "jala-app",
+      "source": "./jala-app",
+      "description": "Connect to JALA App and manage authorized farm, cultivation, stock, and business data."
+    },
+    {
       "name": "mattermost-jala",
       "source": "./mattermost-jala",
       "description": "Search Mattermost, read channel threads, create channels, and post in JALA."

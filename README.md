@@ -4,6 +4,7 @@ A collection of portable Agent Plugins for JALA workflows.
 
 - [9Router JALA](9router-jala/README.md)
 - [App Store Connect](app-store-connect/README.md)
+- [JALA App](jala-app/README.md)
 - [Crisp JALA](crisp-jala/README.md)
 - [Felix Agent](felix-agent/README.md)
 - [Figma UI](figma-ui/README.md)
@@ -33,6 +34,10 @@ The optional `9router-setup` skill also writes provider settings to Codex
 
 See [`9router-jala/README.md`](9router-jala/README.md) for setup, attribution,
 and installation of the local unpublished package.
+
+### `jala-app`
+
+Work with authorized production JALA farms, cultivation data, stock and finance in Codex or Claude Code. See [setup](jala-app/README.md) for device sign-in and the REST client.
 
 ### `app-store-connect`
 
@@ -174,6 +179,7 @@ This repository also has a Claude Code marketplace at
 claude plugin marketplace add Atnic/jala-agent-plugins
 claude plugin install 9router-jala@jala-agent-plugins
 claude plugin install app-store-connect@jala-agent-plugins
+claude plugin install jala-app@jala-agent-plugins
 claude plugin install crisp-jala@jala-agent-plugins
 claude plugin install felix-agent@jala-agent-plugins
 claude plugin install figma-ui@jala-agent-plugins
@@ -227,6 +233,7 @@ Install the plugins you want; each command below installs one plugin:
 ```bash
 codex plugin add 9router-jala@jala-agent-plugins
 codex plugin add app-store-connect@jala-agent-plugins
+codex plugin add jala-app@jala-agent-plugins
 codex plugin add crisp-jala@jala-agent-plugins
 codex plugin add felix-agent@jala-agent-plugins
 codex plugin add figma-ui@jala-agent-plugins
@@ -282,6 +289,7 @@ Complete the selected plugin's requirements:
 | Plugin | Requirements |
 | --- | --- |
 | `9router-jala` | Python 3.9+, `keyring`, and a per-user API key; native saved-key support on macOS/Windows/Linux; see [setup](9router-jala/README.md). |
+| `jala-app` | Python 3.9+, an OS credential store, and the JALA-hosted sign-in service. See [setup](jala-app/README.md). |
 | `app-store-connect` | Python 3.9+, `pip` and network access for the first runtime install, App Store Connect API access and a team or individual `.p8` key; individual transaction reads additionally require an In-App Purchase key with matching issuer and app identifiers, plus Keychain, Windows Credential Manager, or Linux Secret Service; see [setup](app-store-connect/README.md). |
 | `crisp-jala` | Python 3.9+, native OS secret store, and browser network inspection for login-session capture; see [setup](crisp-jala/README.md). |
 | `felix-agent` | API: Python 3.9+, browser setup, and native OS credential store. Local deployment: also Docker Compose v2 and Git. See [setup](felix-agent/README.md). |
@@ -365,6 +373,7 @@ jala-agent-plugins/
 ├── .claude-plugin/marketplace.json
 ├── 9router-jala/
 ├── app-store-connect/
+├── jala-app/
 ├── crisp-jala/
 ├── felix-agent/
 ├── figma-ui/

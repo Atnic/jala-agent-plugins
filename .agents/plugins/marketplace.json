@@ -89,6 +89,18 @@
       "category": "Productivity"
     },
     {
+      "name": "jala-app",
+      "source": {
+        "source": "local",
+        "path": "./jala-app"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "mattermost-jala",
       "source": {
         "source": "local",

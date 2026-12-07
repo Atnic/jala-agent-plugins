@@ -1,0 +1,9 @@
+{
+  "name": "jala-app",
+  "version": "0.1.0",
+  "description": "Connect to JALA App and manage authorized farm, cultivation, stock, and business data.",
+  "author": {
+    "name": "JALA"
+  },
+  "repository": "https://github.com/Atnic/jala-agent-plugins"
+}

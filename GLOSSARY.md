@@ -1,5 +1,13 @@
 # JALA Agent Plugins
 
+## JALA App
+
+**JALA App plugin**:
+An installable Codex and Claude Code plugin for JALA users to work with their authorized data in production. It includes its own JALA App skill and the complete, unchanged set of audited farm workflow and resource references from the Felix JALA App skill.
+
+**Sensitive JALA action**:
+A delete, JALA credit charge, separate message or publication, destructive rebuild, or other operation explicitly marked for confirmation in a JALA App reference.
+
 ## Odoo JALA Web
 
 **Trainer**:
