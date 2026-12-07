@@ -125,12 +125,10 @@ class GatewayTests(unittest.TestCase):
         self.backend.start()
         self.addCleanup(self.backend.stop)
 
-    def post_setup(self, server, key, token=None, origin=None, auth_mode=None):
+    def post_setup(self, server, key, token=None, origin=None):
         port = server.server_port
         import json
         payload = {"key": key}
-        if auth_mode is not None:
-            payload["auth_mode"] = auth_mode
         request = urllib.request.Request(
             f"http://127.0.0.1:{port}{server.setup_endpoint}",
             data=json.dumps(payload).encode(),
@@ -173,9 +171,9 @@ wire_api = "chat" # retain this note
         self.assertEqual(parsed["approval_policy"], "on-request")
         self.assertEqual(parsed["model"], "9router-jala")
         self.assertEqual(parsed["model_provider"], "9router-jala")
-        self.assertNotIn("preferred_auth_method", parsed)
-        self.assertEqual(parsed["forced_login_method"], "chatgpt")
-        self.assertEqual(parsed["model_reasoning_effort"], "high")
+        self.assertEqual(parsed["preferred_auth_method"], "apikey")
+        self.assertNotIn("forced_login_method", parsed)
+        self.assertNotIn("model_reasoning_effort", parsed)
         self.assertEqual(parsed["model_catalog_json"], "/tmp/codex/models_9router_jala.json")
         self.assertEqual(parsed["model_providers"]["another-provider"]["base_url"], "https://example.test/v1")
         self.assertEqual(parsed["model_providers"]["9router-jala"]["custom_setting"], "preserve")
@@ -184,18 +182,18 @@ wire_api = "chat" # retain this note
         self.assertEqual(parsed["model_providers"]["9router-jala"]["experimental_bearer_token"], 'key"\\value')
         self.assertIn("# retain this note", merged)
 
-    def test_codex_config_merge_establishes_provider_auth_for_existing_chatgpt_sign_in(self):
+    def test_codex_config_merge_preserves_sign_in_without_adding_provider_auth_flag(self):
         merged = gateway.merge_codex_config('forced_login_method = "chatgpt"\n', "/tmp/models.json", "test-auth-secret")
         document = gateway.tomllib.loads(merged)
         self.assertEqual(document["forced_login_method"], "chatgpt")
-        self.assertTrue(document["model_providers"]["9router-jala"]["requires_openai_auth"])
+        self.assertNotIn("requires_openai_auth", document["model_providers"]["9router-jala"])
         self.assertEqual(document["model_providers"]["9router-jala"]["experimental_bearer_token"], "test-auth-secret")
 
     def test_codex_config_merge_keeps_existing_provider_chatgpt_auth_without_login_restriction(self):
         existing = '[model_providers.9router-jala]\nrequires_openai_auth = true\n'
         merged = gateway.merge_codex_config(existing, "/tmp/models.json", "test-auth-secret")
         document = gateway.tomllib.loads(merged)
-        self.assertEqual(document["forced_login_method"], "chatgpt")
+        self.assertNotIn("forced_login_method", document)
         self.assertTrue(document["model_providers"]["9router-jala"]["requires_openai_auth"])
 
     def test_codex_config_merge_uses_toml_structure_not_header_looking_string_content(self):
@@ -249,12 +247,12 @@ model = "keep this table value"
         self.assertEqual(parsed["model"], "9router-jala")
         self.assertEqual(parsed["model_provider"], "9router-jala")
         self.assertNotIn("preferred_auth_method", parsed)
-        self.assertEqual(parsed["forced_login_method"], "chatgpt")
-        self.assertEqual(parsed["model_reasoning_effort"], "high")
+        self.assertNotIn("forced_login_method", parsed)
+        self.assertNotIn("model_reasoning_effort", parsed)
         self.assertEqual(provider["name"], "9Router JALA")
         self.assertEqual(provider["base_url"], "https://9router.jala.tech/v1")
         self.assertEqual(provider["wire_api"], "responses")
-        self.assertTrue(provider["requires_openai_auth"])
+        self.assertNotIn("requires_openai_auth", provider)
         self.assertEqual(provider["experimental_bearer_token"], "test-codex-secret")
         self.assertEqual(parsed["model_catalog_json"], str(root.resolve() / "models_9router_jala.json"))
         catalog = json.loads(Path(parsed["model_catalog_json"]).read_text())
@@ -279,75 +277,17 @@ model = "keep this table value"
                     body = response.read()
                     self.assertEqual(response.status, 200)
                     self.assertNotIn(b"test-codex-web-secret", body)
-                    self.assertIn(b"Unsupported preferred_auth_method was retained", body)
+                    self.assertNotIn(b"Unsupported preferred_auth_method", body)
                 worker.join(timeout=5)
                 self.assertTrue(server.completed)
             config = gateway.tomllib.loads((root / "config.toml").read_text())
             self.assertEqual(config["preferred_auth_method"], "custom-auth")
-            self.assertEqual(config["forced_login_method"], "chatgpt")
-            self.assertTrue(config["model_providers"]["9router-jala"]["requires_openai_auth"])
+            self.assertNotIn("forced_login_method", config)
+            self.assertNotIn("requires_openai_auth", config["model_providers"]["9router-jala"])
             self.assertEqual(config["model_providers"]["9router-jala"]["experimental_bearer_token"], "test-codex-web-secret")
             self.assertEqual(self.values[(gateway.KEYRING_SERVICE, gateway.KEYRING_ACCOUNT)], "test-codex-web-secret")
             send.assert_called_once_with("/v1/models", "test-codex-web-secret")
 
-    def test_codex_web_form_respects_command_auth_mode_without_payload_choice(self):
-        root = Path(self.temporary.name) / "codex-home"
-        with patch.dict(os.environ, {"CODEX_HOME": str(root)}), patch.object(gateway, "send", return_value=(b'{"data":[]}', "application/json")):
-            for mode in ("api", "chatgpt"):
-                with self.subTest(mode=mode), gateway.setup_server(configure=True, auth_mode=mode) as server:
-                    worker = threading.Thread(target=server.handle_request)
-                    worker.start()
-                    try:
-                        with self.post_setup(server, "test-command-mode-secret") as response:
-                            self.assertEqual(response.status, 200)
-                    finally:
-                        worker.join(timeout=5)
-                    config = gateway.tomllib.loads((root / "config.toml").read_text())
-                    self.assertEqual(config["forced_login_method"], mode)
-                    self.assertEqual(config["model_providers"]["9router-jala"]["requires_openai_auth"], mode == "chatgpt")
-
-    def test_codex_web_setup_supports_explicit_auth_mode_choices(self):
-        root = Path(self.temporary.name) / "codex-home"
-        with patch.dict(os.environ, {"CODEX_HOME": str(root)}), patch.object(gateway, "send", return_value=(b'{"data":[]}', "application/json")):
-            for mode in ("chatgpt", "api"):
-                with self.subTest(mode=mode), gateway.setup_server(configure=True) as server:
-                    worker = threading.Thread(target=server.handle_request)
-                    worker.start()
-                    try:
-                        with self.post_setup(server, "test-mode-web-secret", auth_mode=mode) as response:
-                            self.assertEqual(response.status, 200)
-                            self.assertNotIn(b"test-mode-web-secret", response.read())
-                    finally:
-                        worker.join(timeout=5)
-                    config = gateway.tomllib.loads((root / "config.toml").read_text())
-                    self.assertEqual(config["forced_login_method"], mode)
-                    self.assertEqual(config["model_providers"]["9router-jala"]["requires_openai_auth"], mode == "chatgpt")
-                    self.assertEqual(config["model_providers"]["9router-jala"]["experimental_bearer_token"], "test-mode-web-secret")
-
-    def test_codex_web_setup_rejects_unknown_auth_modes_before_verifying_or_saving(self):
-        root = Path(self.temporary.name) / "codex-home"
-        root.mkdir()
-        config = root / "config.toml"
-        original = 'forced_login_method = "chatgpt"\n'
-        config.write_text(original)
-        with patch.dict(os.environ, {"CODEX_HOME": str(root)}), patch.object(gateway, "send") as send:
-            with gateway.setup_server(configure=True) as server:
-                for mode in ("invalid", ["chatgpt"], {"mode": "api"}):
-                    with self.subTest(mode=mode):
-                        worker = threading.Thread(target=server.handle_request)
-                        worker.start()
-                        try:
-                            with self.assertRaises(urllib.error.HTTPError) as caught:
-                                self.post_setup(server, "test-invalid-mode-secret", auth_mode=mode)
-                            self.assertEqual(caught.exception.code, 400)
-                            self.assertNotIn(b"test-invalid-mode-secret", caught.exception.read())
-                        finally:
-                            worker.join(timeout=5)
-                        self.assertFalse(server.completed)
-                        self.assertEqual(config.read_text(), original)
-                        self.assertEqual(self.values, {})
-                        self.assertFalse((root / "models_9router_jala.json").exists())
-                send.assert_not_called()
 
     def test_codex_setup_form_discloses_plaintext_storage_and_restart(self):
         root = Path(self.temporary.name) / "codex-home"

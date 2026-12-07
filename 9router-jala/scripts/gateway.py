@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Local credential setup and authenticated requests to the JALA gateway."""
 import argparse
-from collections.abc import MutableMapping
 import getpass
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -43,11 +42,7 @@ CODEX_PROVIDER = "9router-jala"
 CODEX_SETUP_VALUES = {
     "model": CODEX_PROVIDER,
     "model_provider": CODEX_PROVIDER,
-    "model_reasoning_effort": "high",
 }
-CODEX_LEGACY_SETUP_VALUES = {"preferred_auth_method": "apikey"}
-
-
 class CodexSetupError(ValueError):
     """A sanitized lifecycle failure describing completed persistence stages."""
 
@@ -163,37 +158,19 @@ def parse_codex_config(existing):
     return document
 
 
-def merge_codex_config(existing, catalog_path, key, auth_mode=None):
+def merge_codex_config(existing, catalog_path, key):
     document = parse_codex_config(existing)
     providers = document.get("model_providers")
     provider = providers.get(CODEX_PROVIDER) if providers is not None else None
 
-    if auth_mode is None:
-        auth_mode = "chatgpt"
-    if auth_mode not in ("chatgpt", "api"):
-        raise ValueError("Choose --auth-mode chatgpt or --auth-mode api; config.toml was left unchanged.")
-    top_values = {**CODEX_SETUP_VALUES, "forced_login_method": auth_mode, "model_catalog_json": str(catalog_path)}
+    top_values = {**CODEX_SETUP_VALUES, "model_catalog_json": str(catalog_path)}
     provider_values = {
         "name": "9Router JALA",
         "base_url": GATEWAY + "/v1",
         "wire_api": "responses",
         "experimental_bearer_token": key,
-        "requires_openai_auth": auth_mode == "chatgpt",
     }
     try:
-        # Guardian context is unconditional; remove only its retired toggle.
-        scopes = [document]
-        profiles = document.get("profiles")
-        if isinstance(profiles, MutableMapping):
-            scopes.extend(profile for profile in profiles.values() if isinstance(profile, MutableMapping))
-        for scope in scopes:
-            features = scope.get("features")
-            guardian = features.get("guardianv2") if isinstance(features, MutableMapping) else None
-            if isinstance(guardian, MutableMapping) and "thread_context" in guardian:
-                del guardian["thread_context"]
-        for name, value in CODEX_LEGACY_SETUP_VALUES.items():
-            if document.get(name) == value:
-                del document[name]
         for name, value in top_values.items():
             document[name] = value
         if providers is None:
@@ -211,7 +188,7 @@ def merge_codex_config(existing, catalog_path, key, auth_mode=None):
     return merged
 
 
-def prepare_codex_config(key, auth_mode=None):
+def prepare_codex_config(key):
     root = codex_home()
     catalog_path = root / "models_9router_jala.json"
     asset_path = Path(__file__).parents[1] / "skills" / "9router-setup" / "assets" / "models_9router_jala.json"
@@ -231,17 +208,16 @@ def prepare_codex_config(key, auth_mode=None):
         existing = config_path.read_text(encoding="utf-8") if config_path.exists() else ""
     except (OSError, UnicodeError):
         raise ValueError("Could not read Codex config.toml; no settings were changed.") from None
-    merged = merge_codex_config(existing, catalog_path, key, auth_mode=auth_mode)
+    merged = merge_codex_config(existing, catalog_path, key)
     return config_path, catalog_path, catalog_text, merged
 
 
-def validate_codex_config(auth_mode=None):
-    _, _, _, merged = prepare_codex_config("configuration-preflight-placeholder", auth_mode=auth_mode)
-    return "preferred_auth_method" in tomllib.loads(merged)
+def validate_codex_config():
+    prepare_codex_config("configuration-preflight-placeholder")
 
 
-def configure_codex(key, auth_mode=None):
-    config_path, catalog_path, catalog_text, merged = prepare_codex_config(key, auth_mode=auth_mode)
+def configure_codex(key):
+    config_path, catalog_path, catalog_text, merged = prepare_codex_config(key)
     if catalog_path.parent.is_symlink():
         raise ValueError("The Codex home directory cannot be a symlink for this setup.")
     try:
@@ -295,9 +271,7 @@ def remaining_codex_references(document, catalog_path):
             for name, item in value.items():
                 path = f"{prefix}.{name}" if prefix else name
                 if ((name in ("model", "model_provider") and item == CODEX_PROVIDER)
-                        or (name == "model_catalog_json" and codex_catalog_matches(item, catalog_path))
-                        or (not prefix and name == "preferred_auth_method")
-                        or (not prefix and name == "forced_login_method" and item == "chatgpt")):
+                        or (name == "model_catalog_json" and codex_catalog_matches(item, catalog_path))):
                     references.append(path)
                 walk(item, path)
         elif isinstance(value, list):
@@ -331,8 +305,7 @@ def revert_codex():
         return False, remaining_codex_references(document, catalog_path)
     backup_codex_key()
     if active:
-        # ChatGPT sign-in may predate setup; retain that account preference.
-        for name, value in {**CODEX_SETUP_VALUES, **CODEX_LEGACY_SETUP_VALUES, "forced_login_method": "api"}.items():
+        for name, value in CODEX_SETUP_VALUES.items():
             if document.get(name) == value:
                 del document[name]
     if owned_catalog:
@@ -576,11 +549,10 @@ def setup():
     print("API key verified and saved locally. Ready to use JALA 9Router.")
 
 
-def verify_and_save(key, configure=False, auth_mode=None):
+def verify_and_save(key, configure=False):
     key = validate_key(key)
-    retained_unsupported_auth = False
     if configure:
-        retained_unsupported_auth = validate_codex_config(auth_mode=auth_mode)
+        validate_codex_config()
     data, content_type = send("/v1/models", key)
     result = json.loads(data)
     if content_type != "application/json" or not isinstance(result, dict) or not isinstance(result.get("data"), list):
@@ -593,19 +565,17 @@ def verify_and_save(key, configure=False, auth_mode=None):
         raise
     if configure:
         try:
-            configure_codex(key, auth_mode=auth_mode)
+            configure_codex(key)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             details = str(error) if isinstance(error, CodexSetupError) else "Model catalog unchanged. Codex configuration unchanged."
             retry_command = "setup-codex --reuse-saved-key"
-            if auth_mode in ("chatgpt", "api"):
-                retry_command += " --auth-mode " + auth_mode
             raise CodexSetupError("Credential verified and saved. " + details + " Retry setup with " + retry_command + " after fixing local configuration or permissions.") from None
-    return retained_unsupported_auth
+    return None
 
 
-def setup_server(configure=False, auth_mode=None):
+def setup_server(configure=False):
     if configure:
-        validate_codex_config(auth_mode=auth_mode)
+        validate_codex_config()
     token = secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(24)
     endpoint = "/api/setup-codex" if configure else "/api/setup"
@@ -659,35 +629,27 @@ def setup_server(configure=False, auth_mode=None):
                 payload = json.loads(self.rfile.read(length))
                 if not isinstance(payload, dict) or not isinstance(payload.get("key"), str):
                     raise ValueError("Enter a valid API key.")
-                selected_auth_mode = payload.get("auth_mode", auth_mode)
-                if selected_auth_mode == "":
-                    selected_auth_mode = None
-                retained_unsupported_auth = verify_and_save(payload["key"].strip(), configure=configure, auth_mode=selected_auth_mode)
+                verify_and_save(payload["key"].strip(), configure=configure)
             except CodexSetupError as error:
                 self.reply(400, json.dumps({"error": str(error)}).encode())
                 return
             except (ValueError, OSError, subprocess.CalledProcessError):
                 self.reply(400, b'{"error":"Could not verify and save the key. Check your API key, gateway connection, and local file permissions."}')
                 return
-            self.server.retained_unsupported_auth = retained_unsupported_auth
-            response = {"ok": True}
-            if retained_unsupported_auth:
-                response["warning"] = "Unsupported preferred_auth_method was retained because it has a customized value."
-            self.reply(200, json.dumps(response).encode())
+            self.reply(200, b'{"ok":true}')
             self.server.completed = True
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     server.timeout = 1
     server.completed = False
     server.configure_codex = configure
-    server.retained_unsupported_auth = False
     server.setup_endpoint = endpoint
     server.setup_url = f"http://127.0.0.1:{server.server_port}/#token={token}"
     return server
 
 
-def setup_web(open_browser=True, configure=False, auth_mode=None):
-    with setup_server(configure=configure, auth_mode=auth_mode) as server:
+def setup_web(open_browser=True, configure=False):
+    with setup_server(configure=configure) as server:
         print("Open this local API-key form: " + server.setup_url, flush=True)
         print("Session closes after saving or after 15 minutes. Ctrl+C cancels.", flush=True)
         if open_browser:
@@ -697,8 +659,6 @@ def setup_web(open_browser=True, configure=False, auth_mode=None):
             server.handle_request()
         if server.completed and configure:
             print("API key verified and saved. Codex configuration updated; restart Codex to apply it.")
-            if server.retained_unsupported_auth:
-                print("Unsupported preferred_auth_method was retained because it has a customized value.")
         else:
             print("API key verified and saved." if server.completed else "Setup session expired.")
 
@@ -712,7 +672,6 @@ def main():
     codex = commands.add_parser("setup-codex", help="Configure Codex to use the JALA 9Router provider")
     codex.add_argument("--no-open", action="store_true", help="Print the local URL without opening a browser")
     codex.add_argument("--reuse-saved-key", action="store_true", help="Verify and reuse the locally saved key without opening the form")
-    codex.add_argument("--auth-mode", choices=("chatgpt", "api"), help="chatgpt: desktop Work identity plus gateway inference (default); api: API-only.")
     commands.add_parser("backup-codex-key", help="Save the Codex provider key to the OS credential store before reverting setup")
     commands.add_parser("revert-codex", help="Remove JALA 9Router Codex settings, preserving the saved plugin key")
     commands.add_parser("status", help="Report whether a key is configured without displaying it")
@@ -755,12 +714,10 @@ def main():
             setup_web(not args.no_open)
         elif args.command == "setup-codex":
             if args.reuse_saved_key:
-                retained_unsupported_auth = verify_and_save(load_key(), configure=True, auth_mode=args.auth_mode)
+                verify_and_save(load_key(), configure=True)
                 print("Saved API key verified. Codex configuration updated; restart Codex to apply it.")
-                if retained_unsupported_auth:
-                    print("Unsupported preferred_auth_method was retained because it has a customized value.")
             else:
-                setup_web(not args.no_open, configure=True, auth_mode=args.auth_mode)
+                setup_web(not args.no_open, configure=True)
         elif args.command == "backup-codex-key":
             backup_codex_key()
             print("Codex API key saved in the OS credential store for later setup.")

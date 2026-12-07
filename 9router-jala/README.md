@@ -98,26 +98,17 @@ settings. The key is stored in `config.toml` as `experimental_bearer_token`
 (plaintext), matching the JALA Mattermost instructions. The skill installs its
 bundled model catalog under the active Codex home and points the configuration
 to that file. See the [complete `config.toml` example](skills/9router-setup/SKILL.md#configuration-example).
-Run `gateway.py setup-codex` to use **ChatGPT + gateway** by default. The form
-asks only for the API key. This retains ChatGPT identity
-alongside gateway bearer inference using `forced_login_method = "chatgpt"` and
-provider-scoped `requires_openai_auth = true`. Restart Codex and sign in if needed.
-The combination was verified on desktop app `26.1013.31256`; compatibility with
-other builds and account features must be checked separately. No ChatGPT tokens
-are changed by setup. This is distinct from the official managed
+Run `gateway.py setup-codex` to configure Codex to use the JALA gateway. The form
+asks only for the API key. Setup leaves Codex's sign-in preferences and reasoning
+effort unchanged; desktop Work access follows the account and settings already
+configured in Codex. Restart Codex to apply the provider configuration. No
+ChatGPT tokens are changed by setup. This is distinct from the official managed
 [ChatGPT-through-gateway route](https://learn.chatgpt.com/docs/enterprise/sign-in-with-chatgpt-through-a-gateway).
 
-For explicit API-only use, pass `--auth-mode api`; this sets the login
-restriction to `api` and the provider auth flag to `false`. Omitting the option
-selects ChatGPT + gateway for fresh and existing setups, including older
-API-only configurations.
-
-Setup removes the old setup-owned `preferred_auth_method = "apikey"` setting
-and the ignored `features.guardianv2.thread_context` toggle from `config.toml`,
-including its embedded profile overrides. Other Guardian settings remain intact;
-thread-owned context is always enabled. Customized `preferred_auth_method`
-values are retained and reported as unsupported. Separate profile files are not
-rewritten. See the setup skill for the migration scope.
+Setup changes only the active model, active provider, model catalog path, and
+9Router provider entry. Existing sign-in preferences, reasoning effort, legacy
+settings, Guardian settings, profile settings, and other providers are left as
+they are. Revert removes the complete `[model_providers.9router-jala]` table.
 
 To remove this provider configuration, or configure it again with a saved key:
 
