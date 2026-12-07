@@ -1,0 +1,27 @@
+{
+  "name": "jala-app",
+  "version": "0.1.0",
+  "description": "Connect to JALA App and manage authorized farm, cultivation, stock, and business data.",
+  "author": {
+    "name": "JALA"
+  },
+  "repository": "https://github.com/Atnic/jala-agent-plugins",
+  "skills": "./skills/",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "JALA App",
+        "shortDescription": "Work with your JALA farm data.",
+        "longDescription": "Connect to JALA App and manage authorized farm, cultivation, stock, and business data.",
+        "developerName": "JALA",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "composerIcon": "./assets/jala-app-icon.png",
+        "logo": "./assets/jala-app-icon.png"
+      }
+    }
+  }
+}
