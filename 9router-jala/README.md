@@ -1,6 +1,6 @@
 # 9Router JALA
 
-Version: `0.2.6`. A skills package for Codex and Claude Code that uses a
+Version: `0.3.0`. A skills package for Codex, OpenCode, and Claude Code that uses a
 hosted [JALA 9Router gateway](https://9router.jala.tech) for chat, images, audio, embeddings, and web tools.
 
 ## Requirements and API key setup
@@ -31,11 +31,12 @@ it in **macOS Keychain**, **Windows Credential Manager**, or **Linux Secret Serv
 current user on this machine. The helper selects these native encrypted stores
 explicitly and falls back to a private plaintext file if native storage is unavailable. OS access prompts may
 appear; the user completes them directly. Never paste the key into chat.
-The saved key survives plugin updates and works across Codex and Claude Code.
-This general setup saves the key for 9Router plugin features and does not edit
-Codex's `config.toml`. The agent should ask, “Would you also like to set up
-Codex to use 9Router?” and configure the Codex provider only after an explicit
-yes.
+The saved key survives plugin updates and works across Codex, OpenCode, and
+Claude Code. This general setup saves the key for 9Router plugin features and
+does not edit any harness's provider configuration. The agent should ask,
+“Would you also like to set up this harness to use 9Router?” and configure a
+provider only after an explicit yes — or immediately when the user uses one
+of the setup prompts below.
 
 For a checkout of this repository, the command is:
 
@@ -87,11 +88,25 @@ removes it locally without revoking it in the dashboard. Environment overrides
 remain active after forgetting a saved key. For POSTs, media output, and audio
 uploads, see the [helper guide](skills/9router/references/authentication.md).
 
-## Configure Codex as a 9Router provider
+## Configure a harness as a 9Router provider
 
-The `9router-setup` skill configures Codex itself, independently of the API
-credential used by this plugin's capability skills. Ask “Set up Codex with
-JALA 9Router” or explicitly agree when the agent offers. The local form verifies
+The `9router-setup` skill configures a harness itself, independently of the
+API credential used by this plugin's capability skills. These prompts select
+the host; a bare prompt targets the harness the agent is running in
+(detected from its runtime context, with environment-marker detection as a
+fallback via `setup-detected` / `revert-detected`):
+
+| Prompt | Host configured |
+|---|---|
+| “Setup Codex” / “Revert Setup Codex” | Codex `config.toml` |
+| “Setup OpenCode” / “Revert Setup OpenCode” | OpenCode global config |
+| “Setup Claude” / “Revert Setup Claude” | Claude Code `settings.json` |
+| “Setup” / “Revert Setup” | Detected current harness |
+
+### Codex
+
+Ask “Setup Codex”, say a bare “Setup” inside Codex, or explicitly agree when
+the agent offers. The local form verifies
 the key, saves it for plugin API use, and merges the provider configuration into
 `config.toml` while preserving unrelated
 settings. The key is stored in `config.toml` as `experimental_bearer_token`
@@ -132,6 +147,43 @@ Revert leaves configuration unchanged if credential preservation or writing fail
 It refuses conflicting saved keys instead of overwriting them. See the
 [setup and revert skill](skills/9router-setup/SKILL.md) for failure handling.
 
+### OpenCode
+
+Say “Setup OpenCode” (or bare “Setup” inside OpenCode). Run
+`gateway.py setup-opencode`: the form verifies and saves the key, then merges
+a `9router-jala` provider (`@opencode/ai/providers/openai-compatible`,
+`baseURL` `https://9router.jala.tech/v1`, the key as `settings.apiKey` in
+plaintext) into the global OpenCode config (`OPENCODE_CONFIG_DIR`, else
+`$XDG_CONFIG_HOME/opencode`, else `~/.config/opencode`; an existing
+`opencode.jsonc` wins over `opencode.json`), and sets the top-level `model`
+to `9router-jala/9router-jala`. Unrelated settings, other providers, and
+other models are preserved; the file is rewritten as plain JSON, so JSONC
+comments are not preserved. OpenCode reloads configuration automatically.
+`gateway.py revert-opencode` preserves the provider key first, then removes
+the provider entry and the top-level `model` only while it still equals
+`9router-jala/9router-jala`.
+
+### Claude Code
+
+Say “Setup Claude” (or bare “Setup” inside Claude Code). Run
+`gateway.py setup-claude`: the form verifies and saves the key, then merges
+into `settings.json` (`CLAUDE_CONFIG_DIR`, else `~/.claude`)
+`env.ANTHROPIC_BASE_URL` (the JALA gateway), `env.ANTHROPIC_AUTH_TOKEN` (the
+key, plaintext), `ANTHROPIC_DEFAULT_*_MODEL` pins to `9router-jala` for every
+alias, and the top-level `model`. Unrelated settings and other `env` keys are
+preserved. If Claude previously pointed at another gateway through these
+variables, setup replaces them and revert does not restore the previous
+gateway. Start a new Claude Code session to apply. `gateway.py revert-claude`
+preserves the token first, then removes only the setup-owned values (each
+only while it still holds the setup value).
+
+For a bare “Setup” / “Revert Setup” without a named host, the agent runs the
+detected harness's command above; the helper fallbacks are
+`gateway.py setup-detected [--host codex|opencode|claude]` and
+`gateway.py revert-detected [--host codex|opencode|claude]`, which detect
+the harness from environment markers (`CLAUDECODE`, `OPENCODE_SESSION_ID`,
+`CODEX_THREAD_ID`) and fail with guidance when none is present.
+
 ## Plaintext fallback and migration
 
 Fallback storage is `~/.config/9router-jala/api-key`. On macOS/Linux the file
@@ -164,7 +216,7 @@ checks the live model catalog, and submits to the correct capability endpoint.
 | Skill | Purpose |
 | --- | --- |
 | `9router` | JALA setup, credentials, model defaults, and capability routing |
-| `9router-setup` | Configure Codex itself to use JALA 9Router as its model provider |
+| `9router-setup` | Configure Codex, OpenCode, or Claude Code itself to use JALA 9Router as its model provider (“Setup …” / “Revert Setup …” prompts, bare “Setup” = detected harness) |
 | `9router-chat` | OpenAI and Anthropic chat formats, streaming, and fallback combos |
 | `9router-image` | Image generation and provider options |
 | `9router-tts` | Voice discovery and text-to-speech |
@@ -242,8 +294,12 @@ Package creation passed the repository structural validator, all eight skill
 format checks, Claude's strict manifest validation, and `git diff --check`.
 The installed Codex CLI has no standalone plugin validation command, so its
 manifest was checked for local consistency without installing the package.
-The hosted `/api/health` check returned `200` and `{"ok":true}`. Forty-two
-credential/request tests passed using mocked native stores, temporary legacy files, and mocked HTTP.
+OpenCode and Claude provider setup/revert are covered by mocked lifecycle
+tests (temp config dirs, mocked credential store and gateway); a live
+inference call through a newly configured OpenCode or Claude Code provider
+was not verified by this package.
+The hosted `/api/health` check returned `200` and `{"ok":true}`. Ninety-four
+credential/request/host-setup tests passed using mocked native stores, temporary legacy files, and mocked HTTP.
 A native macOS Keychain save/read/replace/delete test passed with a disposable
 dummy credential. Windows backend selection and local persistence were checked
 in tests; native Windows and Linux Secret Service execution have not been verified on their respective systems. Linux backend selection and unavailable-service fallback are covered with mocks. Authenticated model catalogs were checked using the key submitted in the local

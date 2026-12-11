@@ -44,9 +44,14 @@
     const key = document.getElementById('key');
     const submit = document.getElementById('submit');
     const message = document.getElementById('message');
-    const configureCodex = __CONFIGURE__;
-    const endpoint = configureCodex ? '/api/setup-codex' : '/api/setup';
-    if (configureCodex) intro.textContent = 'The API key will be stored as plaintext in Codex config.toml.';
+    const configureHost = __CONFIGURE__;
+    const endpoint = configureHost ? '/api/setup-' + configureHost : '/api/setup';
+    const plaintextNotes = {
+      codex: 'The API key will be stored as plaintext in Codex config.toml.',
+      opencode: 'The API key will be stored as plaintext in your OpenCode config file.',
+      claude: 'The API key will be stored as plaintext in your Claude Code settings.json.'
+    };
+    if (configureHost) intro.textContent = plaintextNotes[configureHost] || plaintextNotes.codex;
     const token = new URLSearchParams(location.hash.slice(1)).get('token');
     if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname);
     if (!token || location.hostname !== '127.0.0.1') {
@@ -75,8 +80,13 @@
         key.disabled = true;
         submit.textContent = 'Connected';
         message.className = 'success';
-        message.textContent = configureCodex
-          ? 'Codex is configured. Restart Codex to apply the settings.'
+        const successNotes = {
+          codex: 'Codex is configured. Restart Codex to apply the settings.',
+          opencode: 'OpenCode is configured. The 9Router JALA provider was added; configuration reloads automatically.',
+          claude: 'Claude Code is configured. Start a new Claude Code session to apply the settings.'
+        };
+        message.textContent = configureHost
+          ? (successNotes[configureHost] || successNotes.codex)
           : 'Connected. You can close this tab.';
       } catch (error) {
         message.textContent = error instanceof TypeError ? 'The local setup session is unavailable. Run setup-web again and use the new link.' : error.message;

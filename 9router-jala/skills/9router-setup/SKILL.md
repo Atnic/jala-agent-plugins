@@ -1,53 +1,129 @@
 ---
 name: 9router-setup
-description: Configure, update, or revert the JALA 9Router model provider setup in Codex config.toml. For 9Router API requests made by plugin skills, use 9router instead.
+description: Configure, update, or revert the JALA 9Router model provider setup in Codex, OpenCode, or Claude Code. Use for the prompts "Setup", "Setup Codex", "Setup OpenCode", "Setup Claude", "Revert Setup", "Revert Setup Codex", "Revert Setup OpenCode", or "Revert Setup Claude", and whenever the user asks to make the current or a named harness use JALA 9Router (or to undo that). For 9Router API requests made by plugin skills, or saving the plugin API key only, use 9router instead.
 ---
 
-# Set up Codex with JALA 9Router
+# Set up a harness with JALA 9Router
 
-Use this skill only when the user explicitly asks to set up or change Codex itself to send inference requests through JALA 9Router, or agrees when asked, “Would you also like to set up Codex to use 9Router?” A general request to set up 9Router covers the plugin API credential only and does not authorize changes to `config.toml`. This provider configuration is separate from the credential used by plugin capability skills.
+This skill configures a host harness itself (its model provider), separately
+from the credential used by the plugin capability skills. Setup always also
+verifies and saves the plugin API key, so the capability skills work too.
 
-## Setup
+## Choose the host from the prompt
 
-1. Resolve the installed plugin root from this skill's location; it is the directory containing `skills/` and `scripts/`. On a repository checkout, use that checkout's `9router-jala` directory.
-2. If the helper runtime is not installed or needs updated dependencies, run `python3 "<plugin-root>/scripts/gateway.py" install-runtime` (Windows: `py -3`).
-3. Launch `python3 "<plugin-root>/scripts/gateway.py" setup-codex` (Windows: `py -3`). The local browser form asks only for the API key. It verifies the user's key against `/v1/models`, saves it for the other 9Router plugin skills using the established credential form, installs the bundled [Codex model catalog](assets/models_9router_jala.json) under the active Codex home, and merges the provider settings into `config.toml`.
-4. Keep the key in the local form. The Codex provider stores it in `config.toml` as `experimental_bearer_token`, so that file contains a plaintext credential. Keep this token opaque to the agent: never read its existing value into model context, display, log, or report it; let the local helper preserve or replace it. A complete TOML parse is needed to place settings safely; it happens locally, and existing values are never sent. Never ask the user to paste the key into chat.
-5. Confirm the helper reports success, then tell the user to restart Codex. Setup leaves existing Codex sign-in preferences unchanged. Ask the user to verify desktop Work access; successful local configuration alone does not verify account availability.
+| Prompt | Host |
+|---|---|
+| `Setup Codex` / `Revert Setup Codex` | Codex |
+| `Setup OpenCode` / `Revert Setup OpenCode` | OpenCode |
+| `Setup Claude` / `Revert Setup Claude` | Claude Code |
+| `Setup` / `Revert Setup` (no host named) | The harness you are running in — detect it (below) |
 
-The helper honors `CODEX_HOME` when set; otherwise it uses `~/.codex` (or `%USERPROFILE%\.codex` on Windows). It preserves unrelated settings and provider entries, updates the 9Router provider in place, and writes `models_9router_jala.json` directly under the active Codex home. The provider uses the Responses wire API and makes `9router-jala` the active model/provider alias.
+- An explicitly named host wins, even when you are running in a different
+  harness: setup edits that host's own config files on this machine.
+- Bare `Setup` / `Revert Setup`: determine your current harness from your own
+  runtime context first (you know which host launched this session). Run that
+  host's explicit command (`setup-codex`, `setup-opencode`, or `setup-claude`).
+  Only when your harness is genuinely unknown, use `setup-detected` /
+  `revert-detected`, which detects from environment markers the host sets for
+  its subprocesses (`CLAUDECODE`/`CLAUDE_CODE_*` → Claude Code,
+  `OPENCODE_SESSION_ID` → OpenCode, `CODEX_THREAD_ID` → Codex). If detection
+  fails or markers disagree, ask the user which host — never guess silently.
+- A request to set up the 9Router API key only ("set up my API key") remains
+  the credential-only workflow in [9router](../9router/SKILL.md); it does not
+  run this skill unless the user also asks for a harness prompt above or
+  explicitly agrees to a host setup offer.
 
-Both the browser form and saved-key setup validate the configuration before changing credentials. Files are replaced atomically, but credential, catalog, and configuration changes are separate operations. If setup fails, report the helper's sanitized completion status. When it confirms the credential was saved, fix the reported local issue and retry with `setup-codex --reuse-saved-key`; a failed later write retains that credential.
+Common steps for every host: resolve the installed plugin root from this
+skill's location (the directory containing `skills/` and `scripts/`; on a
+repository checkout, that checkout's `9router-jala` directory), and run
+`python3 "<plugin-root>/scripts/gateway.py" install-runtime` first if the
+helper runtime is missing or stale (Windows: `py -3`). The setup form verifies
+the key against `/v1/models` before changing anything; validation of the
+target config also happens first, and each file write is atomic (not
+transactional across files). Keep the key in the local form — never ask the
+user to paste it into chat, and never read an existing provider key from a
+host config into model context; the helper preserves or replaces it locally.
+If setup fails after the credential was saved, fix the reported local issue
+and retry with `setup-<host> --reuse-saved-key`.
 
-Setup only changes the active model, active provider, catalog path, and 9Router provider entry. Other global settings, profile settings, and provider entries are preserved.
+## Codex (`setup-codex` / `revert-codex`)
 
-Setup leaves `forced_login_method`, `requires_openai_auth`, and `model_reasoning_effort` unchanged. It configures the JALA gateway provider and its explicit bearer credential without changing Codex sign-in or reasoning preferences. Setup does not sign in, log out, refresh, or modify ChatGPT credentials. The official [ChatGPT-through-gateway workflow](https://learn.chatgpt.com/docs/enterprise/sign-in-with-chatgpt-through-a-gateway) describes a different managed route that forwards ChatGPT credentials to the Codex backend; this helper retains JALA bearer inference.
+Run `python3 "<plugin-root>/scripts/gateway.py" setup-codex`. The form saves
+the key for the plugin skills, installs the bundled
+[Codex model catalog](assets/models_9router_jala.json) under the active Codex
+home (`CODEX_HOME`, else `~/.codex`), and merges the provider into
+`config.toml`, making `9router-jala` the active model/provider. The key is
+stored there as `experimental_bearer_token` — plaintext. Setup preserves
+unrelated settings and other providers, leaves sign-in preferences
+(`forced_login_method`, `requires_openai_auth`) and reasoning effort
+unchanged, and does not touch ChatGPT credentials; desktop Work access still
+follows the account already configured. Tell the user to restart Codex.
+
+`revert-codex` preserves the provider key into native storage first, then
+removes the active model/provider values, the catalog reference (only when it
+points at the bundled catalog), and the whole `[model_providers.9router-jala]`
+table. It does not restore the previous provider/model. See the configuration
+example below.
+
+## OpenCode (`setup-opencode` / `revert-opencode`)
+
+Run `python3 "<plugin-root>/scripts/gateway.py" setup-opencode`. It merges a
+`9router-jala` entry into the global OpenCode config
+(`OPENCODE_CONFIG_DIR`, else `$XDG_CONFIG_HOME/opencode`, else
+`~/.config/opencode`; an existing `opencode.jsonc` is preferred over
+`opencode.json`), sets the top-level `model` to `9router-jala/9router-jala`,
+and uses the OpenAI-compatible package against `https://9router.jala.tech/v1`
+with the key as `settings.apiKey` — plaintext in that config file, written
+with private permissions. Unrelated settings, other providers, and other
+models under the provider are preserved; the file is rewritten as plain JSON,
+so JSONC comments are not preserved (settings are). OpenCode reloads config
+automatically — no restart; the user may need to select
+`9router-jala/9router-jala` in `/models` if another model is active.
+
+`revert-opencode` preserves the provider key first, then removes the
+`9router-jala` provider entry and the top-level `model` only while it still
+equals `9router-jala/9router-jala`. A model the user changed afterwards is
+kept.
+
+## Claude Code (`setup-claude` / `revert-claude`)
+
+Run `python3 "<plugin-root>/scripts/gateway.py" setup-claude`. It merges into
+the user settings (`CLAUDE_CONFIG_DIR`, else `~/.claude`) `settings.json`:
+`env.ANTHROPIC_BASE_URL` = `https://9router.jala.tech`,
+`env.ANTHROPIC_AUTH_TOKEN` = the key (plaintext in `settings.json`),
+`ANTHROPIC_DEFAULT_OPUS_MODEL` / `_SONNET_` / `_HAIKU_` / `_FABLE_MODEL` =
+`9router-jala` (so every alias routes to the JALA combo), and the top-level
+`model` = `9router-jala`. Unrelated settings and other `env` keys are
+preserved. If Claude was previously pointed at another gateway (e.g.
+OpenRouter) through these variables, setup replaces them and revert does not
+restore the previous gateway — say so when that is detected. Tell the user to
+start a new Claude Code session to apply the settings.
+
+`revert-claude` preserves the token first, then removes only the setup-owned
+values above (each key only while it still holds the setup value) and the
+top-level `model` only while it still equals `9router-jala`.
 
 ## Revert setup
 
-Use this branch when the user asks to undo setup, remove the 9Router Codex provider, or return Codex to its default sign-in. Reverting Codex setup is separate from deleting the API credential used by the other plugin skills.
+Use the named or detected host's revert command above. Reverting removes only
+setup-owned configuration, preserves the saved plugin credential in native
+storage before removal, reports any remaining 9Router references by name,
+and is safe to repeat (already reverted succeeds without changes). It never
+restores the provider, model, or gateway that was active before setup, and
+never deletes the plugin credential — run `gateway.py forget` only when the
+user also asks to delete the saved key. `backup-<host>-key` remains available
+to save a host-configured key into native storage standalone.
 
-1. Resolve the installed plugin root and install the helper runtime if needed, as in Setup. Run `python3 "<plugin-root>/scripts/gateway.py" revert-codex` (Windows: `py -3`). The helper resolves the active Codex home, validates TOML, preserves the provider credential in native storage, and removes setup-owned configuration through a private atomic write.
-2. Report the helper's result and any remaining 9Router references by name. Profiles and unrelated settings remain unchanged; update a profile only when explicitly requested. Missing configuration or an already-completed revert succeeds without changes. Malformed configuration, symlinks, a missing provider credential when removal is needed, inaccessible native storage, or conflicting saved credentials stop removal. Explain sanitized failures and retain the configuration for retry.
-3. After a completed revert, tell the user to restart Codex and sign in if prompted. Setup never recorded the previous provider or model, so revert does not restore them. ChatGPT sign-in preferences remain. For later setup, run `python3 "<plugin-root>/scripts/gateway.py" setup-codex --reuse-saved-key` (Windows: `py -3`). Only when the user also requests deleting the saved plugin credential, run `python3 "<plugin-root>/scripts/gateway.py" forget`; this does not revoke the key or clear an environment override.
+## Configuration examples
 
-Revert removes the active model and provider values written by setup, the catalog reference only when it resolves to the bundled catalog, and the entire `[model_providers.9router-jala]` entry. Other global settings, profiles, provider entries, and the catalog file remain. `backup-codex-key` remains available for standalone credential preservation; revert performs that preservation itself.
-
-Keep this operation local. Do not send configuration contents to an external service or copy an entire old configuration over newer unrelated settings.
-
-## Configuration example
-
-Setup produces the following shape in `config.toml`, preserving other settings and provider entries. It leaves sign-in preferences and reasoning effort unchanged. The catalog path is written as an absolute path for the active Codex home; replace the illustrative path below with that path when configuring manually. The local setup form verifies the key and writes it as `experimental_bearer_token`.
+Codex `config.toml` (other settings preserved; catalog path is absolute for
+the active Codex home):
 
 ```toml
-# Global settings
 model = "9router-jala"
 model_provider = "9router-jala"
 model_catalog_json = "/absolute/path/to/.codex/models_9router_jala.json"
 
-# Other Codex settings remain here.
-
-# Providers
 [model_providers.9router-jala]
 name = "9Router JALA"
 base_url = "https://9router.jala.tech/v1"
@@ -55,4 +131,44 @@ wire_api = "responses"
 experimental_bearer_token = "<NINEROUTER_API_KEY>"
 ```
 
-If `config.toml` is invalid or the helper reports an error, leave it unchanged and explain the sanitized failure. Do not overwrite or repair unrelated TOML settings by guesswork.
+OpenCode global `opencode.json(c)`:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "9router-jala/9router-jala",
+  "providers": {
+    "9router-jala": {
+      "name": "9Router JALA",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://9router.jala.tech/v1",
+        "apiKey": "<NINEROUTER_API_KEY>"
+      },
+      "models": { "9router-jala": { "name": "9Router JALA" } }
+    }
+  }
+}
+```
+
+Claude Code `~/.claude/settings.json` (`env` block merged with any existing
+keys):
+
+```json
+{
+  "model": "9router-jala",
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://9router.jala.tech",
+    "ANTHROPIC_AUTH_TOKEN": "<NINEROUTER_API_KEY>",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "9router-jala",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "9router-jala",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "9router-jala",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL": "9router-jala"
+  }
+}
+```
+
+If a target config is invalid or a helper reports an error, leave it unchanged
+and explain the sanitized failure. Do not overwrite or repair unrelated
+settings by guesswork, and do not send configuration contents to an external
+service.
