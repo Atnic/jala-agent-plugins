@@ -7,8 +7,7 @@
       "endpoint": "/v1/chat/completions",
       "default_model": "9router-jala",
       "models": [
-        "9router-jala",
-        "9router-jala-finance"
+        "9router-jala"
       ]
     },
     "9router-image": {

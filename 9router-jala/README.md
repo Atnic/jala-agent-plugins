@@ -156,7 +156,7 @@ credential; use setup to replace it instead. Plaintext fallback files are usable
 ## Skills
 
 See the [verified model mapping and live catalog](skills/9router/references/models.md)
-for the two JALA chat combos and capability defaults for Codex, OpenAI API, and Exa connections.
+for the JALA chat combo and capability defaults for Codex, OpenAI API, and Exa connections.
 These request models are selected separately from the harness configuration.
 `gateway.py run <skill> --body request.json` selects the configured default,
 checks the live model catalog, and submits to the correct capability endpoint.
@@ -247,7 +247,7 @@ credential/request tests passed using mocked native stores, temporary legacy fil
 A native macOS Keychain save/read/replace/delete test passed with a disposable
 dummy credential. Windows backend selection and local persistence were checked
 in tests; native Windows and Linux Secret Service execution have not been verified on their respective systems. Linux backend selection and unavailable-service fallback are covered with mocks. Authenticated model catalogs were checked using the key submitted in the local
-form. Live smoke tests passed for the default chat and finance combos, Sunburst
+form. Live smoke tests passed for the default chat combo, Sunburst
 image generation, embeddings, spoken-audio transcription, TTS, and Exa search/fetch.
 TTS and Exa require translating catalog IDs to endpoint-specific formats; the
 helper performs that translation after checking the catalog. These smoke tests
