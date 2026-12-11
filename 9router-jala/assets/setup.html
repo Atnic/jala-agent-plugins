@@ -76,7 +76,7 @@
         submit.textContent = 'Connected';
         message.className = 'success';
         message.textContent = configureCodex
-          ? `${result.warning ? `${result.warning} ` : ''}Codex is configured. Restart Codex to apply the settings.`
+          ? 'Codex is configured. Restart Codex to apply the settings.'
           : 'Connected. You can close this tab.';
       } catch (error) {
         message.textContent = error instanceof TypeError ? 'The local setup session is unavailable. Run setup-web again and use the new link.' : error.message;

@@ -56,7 +56,7 @@ class CodexLifecycleTests(unittest.TestCase):
         result, output, error = self.command("revert-codex")
         self.assertEqual((result, error), (0, ""))
         document = gateway.tomllib.loads(self.config.read_text())
-        self.assertEqual(document, {"forced_login_method": "chatgpt", "approval_policy": "on-request", "model_providers": {"other": {"base_url": "https://example.test/v1"}}})
+        self.assertEqual(document, {"approval_policy": "on-request", "model_providers": {"other": {"base_url": "https://example.test/v1"}}})
         self.assertIn("# keep this note", self.config.read_text())
         self.assertEqual(self.values["key"], "test-lifecycle-secret")
         self.assertTrue(self.catalog.exists())
@@ -77,7 +77,7 @@ class CodexLifecycleTests(unittest.TestCase):
         self.assertEqual(self.command("revert-codex")[0], 0)
         self.assertFalse(self.config.exists())
 
-    def test_setup_migrates_legacy_auth_value_and_repeated_setup_stays_clean(self):
+    def test_setup_preserves_existing_auth_values_and_repeated_setup_stays_clean(self):
         self.values["key"] = "test-upgrade-secret"
         self.config.write_text(
             'model = "9router-jala"\n'
@@ -96,15 +96,15 @@ class CodexLifecycleTests(unittest.TestCase):
             result, output, error = self.command("setup-codex", "--reuse-saved-key")
             self.assertEqual((result, error), (0, ""))
             document = gateway.tomllib.loads(self.config.read_text())
-            self.assertNotIn("preferred_auth_method", document)
-            self.assertEqual(document["forced_login_method"], "chatgpt")
+            self.assertEqual(document["preferred_auth_method"], "apikey")
+            self.assertEqual(document["forced_login_method"], "api")
             self.assertEqual(document["approval_policy"], "on-request")
             self.assertEqual(document["model_providers"]["other"]["base_url"], "https://example.test/v1")
             self.assertEqual(document["model_providers"]["9router-jala"]["wire_api"], "responses")
             self.assertNotIn("test-upgrade-secret", output + error)
         self.assertEqual(self.values["key"], "test-upgrade-secret")
 
-    def test_setup_removes_deprecated_guardian_context_only_from_config_scopes(self):
+    def test_setup_preserves_existing_guardian_context(self):
         self.values["key"] = "test-guardian-secret"
         self.config.write_text(
             'forced_login_method = "chatgpt"\n'
@@ -127,16 +127,16 @@ class CodexLifecycleTests(unittest.TestCase):
             self.assertEqual((result, error), (0, ""))
             text = self.config.read_text()
             document = gateway.tomllib.loads(text)
-            self.assertEqual(document["features"]["guardianv2"], {"enabled": True})
+            self.assertEqual(document["features"]["guardianv2"], {"thread_context": True, "enabled": True})
             self.assertEqual(document["profiles"]["research"], {
                 "model_provider": "other",
-                "features": {"guardianv2": {"enabled": False}, "other": True},
+                "features": {"guardianv2": {"thread_context": False, "enabled": False}, "other": True},
             })
-            self.assertEqual(document["profiles"]["work"]["features"]["guardianv2"], {})
+            self.assertEqual(document["profiles"]["work"]["features"]["guardianv2"], {"thread_context": True})
             self.assertTrue(document["other"]["features"]["guardianv2"]["thread_context"])
             self.assertEqual(document["prompt"], "[features.guardianv2] thread_context = true")
             self.assertEqual(document["forced_login_method"], "chatgpt")
-            self.assertTrue(document["model_providers"]["9router-jala"]["requires_openai_auth"])
+            self.assertNotIn("requires_openai_auth", document["model_providers"]["9router-jala"])
             self.assertIn("# keep Guardian enabled", text)
             self.assertIn("# unrelated namespace", text)
             self.assertNotIn("test-guardian-secret", output + error)
@@ -144,19 +144,19 @@ class CodexLifecycleTests(unittest.TestCase):
                 self.assertEqual(text, previous)
             previous = text
 
-    def test_setup_cleans_guardian_in_interleaved_tables(self):
+    def test_setup_preserves_guardian_in_interleaved_tables(self):
         fixtures = (
             (
                 "features proxy",
                 '[features.guardianv2]\nthread_context = false\nenabled = true\n'
                 '[other]\nkeep = true # keep note\n[features]\nother = true\n',
-                {"features": {"guardianv2": {"enabled": True}, "other": True}, "other": {"keep": True}},
+                {"features": {"guardianv2": {"thread_context": False, "enabled": True}, "other": True}, "other": {"keep": True}},
             ),
             (
                 "guardian proxy",
                 '[features.guardianv2.extra]\nkeep = true # keep note\n'
                 '[other]\nkeep = true\n[features.guardianv2]\nthread_context = true\n',
-                {"features": {"guardianv2": {"extra": {"keep": True}}}, "other": {"keep": True}},
+                {"features": {"guardianv2": {"extra": {"keep": True}, "thread_context": True}}, "other": {"keep": True}},
             ),
             (
                 "profile proxy",
@@ -164,7 +164,7 @@ class CodexLifecycleTests(unittest.TestCase):
                 '[profiles.work]\nmodel = "other" # keep note\n'
                 '[profiles.research]\nmodel = "custom"\n',
                 {"profiles": {
-                    "research": {"features": {"guardianv2": {"enabled": False}}, "model": "custom"},
+                    "research": {"features": {"guardianv2": {"thread_context": True, "enabled": False}}, "model": "custom"},
                     "work": {"model": "other"},
                 }},
             ),
@@ -172,7 +172,7 @@ class CodexLifecycleTests(unittest.TestCase):
                 "profiles proxy",
                 '[profiles.research.features.guardianv2]\nthread_context = false\n'
                 '[other]\nkeep = true # keep note\n[profiles]\n',
-                {"profiles": {"research": {"features": {"guardianv2": {}}}}, "other": {"keep": True}},
+                {"profiles": {"research": {"features": {"guardianv2": {"thread_context": False}}}}, "other": {"keep": True}},
             ),
         )
         self.values["key"] = "test-interleaved-secret"
@@ -222,12 +222,12 @@ class CodexLifecycleTests(unittest.TestCase):
             self.assertEqual(document["forced_chatgpt_workspace_id"], "test-workspace")
             self.assertEqual(document["profiles"]["other"]["model_provider"], "other")
             self.assertIn("# keep sign-in choice", self.config.read_text())
-            self.assertNotIn("preferred_auth_method", document)
+            self.assertEqual(document["preferred_auth_method"], "apikey")
             self.assertNotIn("test-desktop-secret", output + error)
             self.assertEqual(auth_file.read_text(), '{"test_identity": "unchanged"}')
         self.assertEqual(self.values["key"], "test-desktop-secret")
 
-    def test_default_setup_selects_chatgpt_for_fresh_and_existing_configurations(self):
+    def test_setup_leaves_auth_preferences_unchanged(self):
         self.values["key"] = "test-default-mode-secret"
         for existing in ("", 'forced_login_method = "api"\n',
                          '[model_providers.9router-jala]\nrequires_openai_auth = false\n',
@@ -238,30 +238,22 @@ class CodexLifecycleTests(unittest.TestCase):
                 self.assertEqual((result, error), (0, ""))
                 document = gateway.tomllib.loads(self.config.read_text())
                 provider = document["model_providers"]["9router-jala"]
-                self.assertEqual(document["forced_login_method"], "chatgpt")
-                self.assertTrue(provider["requires_openai_auth"])
+                if "forced_login_method" in gateway.tomllib.loads(existing):
+                    self.assertEqual(document["forced_login_method"], gateway.tomllib.loads(existing)["forced_login_method"])
+                else:
+                    self.assertNotIn("forced_login_method", document)
+                if "model_providers" in gateway.tomllib.loads(existing):
+                    old_provider = gateway.tomllib.loads(existing)["model_providers"].get("9router-jala", {})
+                    if "requires_openai_auth" in old_provider:
+                        self.assertEqual(provider["requires_openai_auth"], old_provider["requires_openai_auth"])
+                    else:
+                        self.assertNotIn("requires_openai_auth", provider)
+                else:
+                    self.assertNotIn("requires_openai_auth", provider)
                 self.assertEqual(provider["experimental_bearer_token"], "test-default-mode-secret")
                 self.assertNotIn("test-default-mode-secret", output + error)
 
-    def test_explicit_auth_modes_switch_without_changing_gateway_credentials(self):
-        self.values["key"] = "test-auth-choice-secret"
-        self.config.write_text('approval_policy = "on-request"\n')
-        for mode in ("chatgpt", "api", "chatgpt"):
-            with self.subTest(mode=mode):
-                result, output, error = self.command("setup-codex", "--reuse-saved-key", "--auth-mode", mode)
-                self.assertEqual((result, error), (0, ""))
-                document = gateway.tomllib.loads(self.config.read_text())
-                provider = document["model_providers"]["9router-jala"]
-                self.assertEqual(document["forced_login_method"], mode)
-                self.assertEqual(provider["requires_openai_auth"], mode == "chatgpt")
-                self.assertEqual(provider["experimental_bearer_token"], "test-auth-choice-secret")
-                self.assertEqual(provider["base_url"], "https://9router.jala.tech/v1")
-                self.assertEqual(provider["wire_api"], "responses")
-                self.assertEqual(document["approval_policy"], "on-request")
-                self.assertEqual(self.values["key"], "test-auth-choice-secret")
-                self.assertNotIn("test-auth-choice-secret", output + error)
-
-    def test_revert_keeps_chatgpt_sign_in_choice_and_reports_it_on_repeated_runs(self):
+    def test_revert_keeps_chatgpt_sign_in_choice_on_repeated_runs(self):
         self.values["key"] = "test-chatgpt-revert-secret"
         self.config.write_text(
             'forced_login_method = "chatgpt" # account preference\n'
@@ -276,7 +268,6 @@ class CodexLifecycleTests(unittest.TestCase):
             self.assertEqual(document["forced_chatgpt_workspace_id"], "test-workspace")
             self.assertIn("# account preference", self.config.read_text())
             self.assertNotIn("9router-jala", document.get("model_providers", {}))
-            self.assertIn("forced_login_method", output)
             self.assertNotIn("test-chatgpt-revert-secret", output + error)
         self.assertEqual(self.values["key"], "test-chatgpt-revert-secret")
 
@@ -289,12 +280,12 @@ class CodexLifecycleTests(unittest.TestCase):
         self.assertEqual((result, error), (0, ""))
         document = gateway.tomllib.loads(self.config.read_text())
         self.assertEqual(document["preferred_auth_method"], "custom-auth")
-        self.assertEqual(document["forced_login_method"], "chatgpt")
+        self.assertNotIn("forced_login_method", document)
         self.assertEqual(document["approval_policy"], "on-request")
         self.assertNotIn("test-custom-auth-secret", output + error)
-        self.assertIn("Unsupported preferred_auth_method was retained", output)
+        self.assertNotIn("Unsupported preferred_auth_method", output)
 
-    def test_legacy_setup_value_is_removed_on_revert_and_repeated_revert_is_a_noop(self):
+    def test_revert_preserves_existing_global_preferences_and_is_repeatable(self):
         self.config.write_text(
             'model = "9router-jala"\n'
             'model_provider = "9router-jala"\n'
@@ -311,10 +302,11 @@ class CodexLifecycleTests(unittest.TestCase):
 
         self.assertEqual((result, error), (0, ""))
         document = gateway.tomllib.loads(self.config.read_text())
-        self.assertNotIn("preferred_auth_method", document)
+        self.assertEqual(document["preferred_auth_method"], "apikey")
         self.assertNotIn("model", document)
         self.assertNotIn("model_provider", document)
-        self.assertNotIn("forced_login_method", document)
+        self.assertEqual(document["forced_login_method"], "api")
+        self.assertEqual(document["model_reasoning_effort"], "high")
         self.assertNotIn("9router-jala", document.get("model_providers", {}))
         self.assertEqual(self.values["key"], "test-legacy-revert-secret")
         self.assertNotIn("test-legacy-revert-secret", output + error)
@@ -365,7 +357,7 @@ class CodexLifecycleTests(unittest.TestCase):
             self.assertEqual(parsed["profiles"]["research"]["model_provider"], "9router-jala")
             self.assertIn("profiles.research.model_provider", output)
             self.assertIn("profiles.research.model_catalog_json", output)
-            self.assertIn("preferred_auth_method", output)
+            self.assertNotIn("preferred_auth_method", output)
             self.assertNotIn("test-profile-secret", output + error)
 
     def test_revert_rejects_malformed_configuration_without_touching_credentials(self):
@@ -423,38 +415,38 @@ class CodexLifecycleTests(unittest.TestCase):
                 for secret in ("test-private-filesystem-secret", "test-retry-secret", "test-original-secret"):
                     self.assertNotIn(secret, output + error)
 
-    def test_failed_setup_retry_keeps_explicit_auth_mode(self):
+    def test_failed_setup_retry_reuses_saved_key_without_auth_options(self):
         replace = os.replace
-        for mode, previous_mode in (("chatgpt", "api"), ("api", "chatgpt")):
-            for failed_file in (self.catalog, self.config):
-                with self.subTest(mode=mode, failed_file=failed_file.name):
-                    original = f'forced_login_method = "{previous_mode}"\napproval_policy = "on-request"\n'
-                    self.config.write_text(original)
-                    self.catalog.write_text('{"original": true}')
-                    self.values["key"] = "test-mode-retry-secret"
+        for failed_file in (self.catalog, self.config):
+            with self.subTest(failed_file=failed_file.name):
+                original = 'forced_login_method = "api"\napproval_policy = "on-request"\n'
+                self.config.write_text(original)
+                self.catalog.write_text('{"original": true}')
+                self.values["key"] = "test-mode-retry-secret"
 
-                    def fail_replace(source, destination):
-                        if Path(destination).resolve() == failed_file.resolve():
-                            raise OSError("test-private-error")
-                        return replace(source, destination)
+                def fail_replace(source, destination):
+                    if Path(destination).resolve() == failed_file.resolve():
+                        raise OSError("test-private-error")
+                    return replace(source, destination)
 
-                    with patch.object(gateway.os, "replace", side_effect=fail_replace):
-                        result, output, error = self.command("setup-codex", "--reuse-saved-key", "--auth-mode", mode)
-                    self.assertEqual(result, 1)
-                    self.assertEqual(self.config.read_text(), original)
-                    self.assertIn(f"setup-codex --reuse-saved-key --auth-mode {mode}", error)
-                    self.assertNotIn("test-mode-retry-secret", output + error)
-                    self.assertNotIn("test-private-error", output + error)
+                with patch.object(gateway.os, "replace", side_effect=fail_replace):
+                    result, output, error = self.command("setup-codex", "--reuse-saved-key")
+                self.assertEqual(result, 1)
+                self.assertEqual(self.config.read_text(), original)
+                self.assertIn("setup-codex --reuse-saved-key", error)
+                self.assertNotIn("--auth-mode", error)
+                self.assertNotIn("test-mode-retry-secret", output + error)
+                self.assertNotIn("test-private-error", output + error)
 
-                    retry = error.split("Retry setup with ", 1)[1].split(" after fixing", 1)[0]
-                    result, output, error = self.command(*shlex.split(retry))
-                    self.assertEqual((result, error), (0, ""))
-                    document = gateway.tomllib.loads(self.config.read_text())
-                    self.assertEqual(document["forced_login_method"], mode)
-                    self.assertEqual(document["model_providers"]["9router-jala"]["requires_openai_auth"], mode == "chatgpt")
-                    self.assertEqual(document["approval_policy"], "on-request")
-                    self.assertEqual(self.values["key"], "test-mode-retry-secret")
-                    self.assertNotIn("test-mode-retry-secret", output + error)
+                retry = error.split("Retry setup with ", 1)[1].split(" after fixing", 1)[0]
+                result, output, error = self.command(*shlex.split(retry))
+                self.assertEqual((result, error), (0, ""))
+                document = gateway.tomllib.loads(self.config.read_text())
+                self.assertEqual(document["forced_login_method"], "api")
+                self.assertNotIn("requires_openai_auth", document["model_providers"]["9router-jala"])
+                self.assertEqual(document["approval_policy"], "on-request")
+                self.assertEqual(self.values["key"], "test-mode-retry-secret")
+                self.assertNotIn("test-mode-retry-secret", output + error)
 
     def test_browser_setup_reports_saved_credential_when_configuration_write_fails(self):
         replace = os.replace
@@ -469,7 +461,7 @@ class CodexLifecycleTests(unittest.TestCase):
             worker.start()
             request = urllib.request.Request(
                 f"http://127.0.0.1:{server.server_port}{server.setup_endpoint}",
-                data=b'{"key":"test-browser-secret","auth_mode":"chatgpt"}',
+                data=b'{"key":"test-browser-secret"}',
                 headers={"Content-Type": "application/json", "Origin": f"http://127.0.0.1:{server.server_port}", "X-Setup-Token": server.setup_url.split("token=")[1]},
             )
             try:
@@ -486,13 +478,13 @@ class CodexLifecycleTests(unittest.TestCase):
         self.assertFalse(self.config.exists())
         self.assertNotIn(b"test-browser-secret", body)
         self.assertNotIn(b"test-private-filesystem-secret", body)
-        self.assertIn("setup-codex --reuse-saved-key --auth-mode chatgpt", json.loads(body)["error"])
+        self.assertIn("setup-codex --reuse-saved-key", json.loads(body)["error"])
         retry = json.loads(body)["error"].split("Retry setup with ", 1)[1].split(" after fixing", 1)[0]
         result, output, error = self.command(*shlex.split(retry))
         self.assertEqual((result, error), (0, ""))
         document = gateway.tomllib.loads(self.config.read_text())
-        self.assertEqual(document["forced_login_method"], "chatgpt")
-        self.assertTrue(document["model_providers"]["9router-jala"]["requires_openai_auth"])
+        self.assertNotIn("forced_login_method", document)
+        self.assertNotIn("requires_openai_auth", document["model_providers"]["9router-jala"])
         self.assertNotIn("test-browser-secret", output + error)
 
     def test_lifecycle_refuses_symlinked_home_and_configuration(self):
@@ -586,12 +578,11 @@ class CodexLifecycleTests(unittest.TestCase):
         self.assertEqual(document["model_provider"], "other")
         self.assertEqual(document["model"], "9router-jala")
         self.assertEqual(document["preferred_auth_method"], "apikey")
-        self.assertEqual(document["forced_login_method"], "chatgpt")
-        self.assertEqual(document["model_reasoning_effort"], "high")
+        self.assertNotIn("forced_login_method", document)
+        self.assertNotIn("model_reasoning_effort", document)
         self.assertNotIn("model_catalog_json", document)
         self.assertNotIn("9router-jala", document.get("model_providers", {}))
         self.assertIn('"model"', output)
-        self.assertIn("preferred_auth_method", output)
 
     def test_orphaned_owned_settings_require_credential_preservation(self):
         for original in ('model_provider = "9router-jala"\n', f'model_catalog_json = {json.dumps(str(self.catalog.resolve()))}\n'):
