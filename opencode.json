@@ -40,7 +40,7 @@
         "type": "local",
         "command": [
           "python3",
-          "./google-play-console/scripts/entrypoint.py"
+          "./scripts/entrypoint.py"
         ],
         "cwd": "./google-play-console",
         "timeout": {

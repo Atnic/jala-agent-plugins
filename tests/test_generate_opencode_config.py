@@ -270,8 +270,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                     'type': 'remote', 'url': 'https://example.com/metabase/mcp'},
                 'google_play_console': {
                     'type': 'local',
-                    'command': ['python3',
-                                './google-play-console/scripts/entrypoint.py'],
+                    'command': ['python3', './scripts/entrypoint.py'],
                     'cwd': './google-play-console', 'timeout': LOCAL_TIMEOUT},
             }},
             'plugins': ['./scheduler/opencode'],
@@ -282,7 +281,10 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
             self.assertTrue(entry.startswith('./'), entry)
             self.assertTrue((self.repo / entry[2:]).is_dir(), entry)
         server = generated['mcp']['servers']['google_play_console']
-        self.assertTrue((self.repo / server['command'][1][2:]).is_file())
+        # OpenCode resolves the command against the server cwd, so the
+        # joined cwd+command path must be the entrypoint that exists.
+        self.assertTrue(
+            (self.repo / server['cwd'][2:] / server['command'][1][2:]).is_file())
         self.assertTrue((self.repo / server['cwd'][2:]).is_dir())
         self.assertTrue(
             (self.repo / generated['plugins'][0][2:] / 'package.json').is_file())
@@ -368,8 +370,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                     'url': 'https://metabase.jala.tech/api/metabase-mcp'},
                 'google_play_console': {
                     'type': 'local',
-                    'command': ['python3',
-                                './google-play-console/scripts/entrypoint.py'],
+                    'command': ['python3', './scripts/entrypoint.py'],
                     'cwd': './google-play-console', 'timeout': LOCAL_TIMEOUT},
             }},
             'plugins': ['./scheduler/opencode'],
@@ -470,17 +471,22 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         for name, server in generated['mcp']['servers'].items():
             with self.subTest(server=name):
                 if server['type'] == 'local':
-                    for part in server['command']:
-                        if part.startswith('./'):
-                            resolved, target = inside(part)
-                            self.assertTrue(resolved, part)
-                            self.assertTrue(target.is_file(), part)
                     cwd = server.get('cwd')
+                    base = REPO_ROOT
                     if cwd is not None:
                         self.assertTrue(cwd.startswith('./'), cwd)
                         resolved, target = inside(cwd)
                         self.assertTrue(resolved, cwd)
                         self.assertTrue(target.is_dir(), cwd)
+                        base = target
+                    # OpenCode resolves relative command parts against
+                    # the server cwd, so resolve them from there.
+                    for part in server['command']:
+                        if part.startswith('./'):
+                            resolved_target = (base / part[2:]).resolve()
+                            self.assertTrue(
+                                resolved_target.is_relative_to(root), part)
+                            self.assertTrue(resolved_target.is_file(), part)
                 else:
                     self.assertTrue(server['url'].startswith('https://'))
 
