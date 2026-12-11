@@ -11,7 +11,10 @@
           "python3",
           "./scripts/entrypoint.py"
         ],
-        "cwd": "."
+        "cwd": ".",
+        "timeout": {
+          "startup": 300000
+        }
       }
     }
   }

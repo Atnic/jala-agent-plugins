@@ -437,7 +437,8 @@ configuration (`opencode.json` or `opencode.jsonc`, global or per-project).
    "google_play_console": {
      "type": "local",
      "command": ["python3", "/absolute/path/to/jala-agent-plugins/google-play-console/scripts/entrypoint.py"],
-     "cwd": "/absolute/path/to/jala-agent-plugins/google-play-console"
+     "cwd": "/absolute/path/to/jala-agent-plugins/google-play-console",
+     "timeout": { "startup": 300000 }
    }
    ```
 
@@ -472,17 +473,22 @@ and choose `mattermost_jala` or `metabase_jala` (or run
 run under that account's permissions; see each plugin's README for server
 prerequisites.
 
-### Google Play Console: pre-install the runtime on first use
+### Google Play Console: first launch installs the runtime (pre-install optional)
 
 `google_play_console` is a local MCP server launched through
 `google-play-console/scripts/entrypoint.py`. On first launch, if its per-user
 Python runtime (a venv created outside the checkout) is missing dependencies,
 the entrypoint installs them from `scripts/requirements.txt` before starting
 the server; that install has a 240-second budget in
-`google-play-console/scripts/runtime.py`, while OpenCode's default MCP startup
-timeout is 30 seconds, and the generated entry sets no startup timeout. A
-first connection can therefore time out before the runtime exists. Pre-install
-it once from the checkout root, then connect:
+`google-play-console/scripts/runtime.py`.
+
+The generated entry therefore sets `timeout.startup` to 300 seconds — as it
+does for every generated local MCP server, since any of them may pay a
+download or install on first launch — instead of relying on OpenCode's
+30-second default. The server works from the generated config alone: the
+first connection is simply slow while the runtime installs, then normal.
+Pre-installing the runtime once from the checkout root is an optional
+speedup that avoids the slow first connection:
 
 ```bash
 python3 google-play-console/scripts/manage.py install-runtime
@@ -514,12 +520,17 @@ python3 scheduler/scripts/scheduler.py install-runtime
 
 That requires Python 3.11 or newer.
 
-> **Loading caveat (OpenCode v2.0.29).** The generated config loads a
+> **Loading caveat (OpenCode v2.0.29).** The generated config carries a
 > `plugins` entry for this package (`./opencode` per-plugin,
 > `./scheduler/opencode` in the root config), and `opencode debug config`
-> shows that entry — but on OpenCode v2.0.29, probed during development, a
-> config `plugins` entry alone did not execute the package's `setup()`.
-> Do not rely on the entry by itself on that version. The verified path is
+> shows that entry — but on OpenCode v2.0.29, probed during this change,
+> config `plugins` entries did not execute the package's `setup()`: the
+> string package-dir entry, the string entrypoint-file entry, and the
+> `{package}` object form were all tried, and none registered the
+> `scheduler` plugin or ran its prompt hook (a locally `bun install`ed
+> copy could not be confirmed either — the install timed out — while the
+> verified path below works without a local `node_modules`). Do not rely
+> on the entry by itself on that version. The verified path is
 > `.opencode/plugins/` auto-load, exercised by
 > `scheduler/tests/test_opencode_package.py`: copy the package entrypoint
 > into the project's `.opencode/plugins/` and point the shim at the Python

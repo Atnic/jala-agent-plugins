@@ -33,6 +33,7 @@ No separate setup skill is needed. Ask `scheduler list`, `scheduler edit`, or
 | --- | --- | --- |
 | ChatGPT/Codex desktop native | Same-chat automation tool; existing app records | Uses the requested cadence directly. No hook receipt, private runtime, or login helper. Computer/app availability governs execution. Powered-off latest-only catch-up is not certified. |
 | Claude guarded continuation | Native Claude executable, CronCreate, Python 3.11+ private runtime, live plugin hooks | Native clock serializes live turns. Per-user login runner resumes inactive sessions and coalesces missed occurrences into the latest one, without an age cutoff. |
+| OpenCode plugin (opencode) | OpenCode host loading the `opencode/` TypeScript package over the Python core, Python 3.11+ private runtime (`install-runtime`) | The plugin's poll (default every 60s) replaces a native minute clock; prompt admission joins the session and intercepts ticks, and missed occurrences coalesce to the latest one, dispatched in the same session. No CronCreate; hooks fail open without the runtime. Loading on OpenCode v2.0.29 is verified via `.opencode/plugins/` auto-load — see the root README caveat. |
 | Host without either capability | Unsupported | Explains the missing capability before installing anything. |
 
 Native schedules store their IDs and settings in the app's own durable records.
@@ -41,9 +42,10 @@ existing Python 3.9+ and its standard library; it needs no dependency installati
 If Python is unavailable, the skill still uses host tools and persisted native
 records. The app remains authoritative for edits, status, and deletion.
 
-Claude alone needs the private runtime and startup helper; the skill follows
-[Claude setup](skills/scheduler/references/setup.md) for that branch. The desktop
-branch follows [native scheduling](skills/scheduler/references/native.md).
+Claude and OpenCode need the private runtime and startup helper; the skill
+follows [Claude setup](skills/scheduler/references/setup.md) for the Claude
+branch and `opencode/README.md` for the OpenCode branch. The desktop branch
+follows [native scheduling](skills/scheduler/references/native.md).
 Neither path substitutes an unguarded standalone Codex CLI resume.
 
 ## Tracking, migration and cancellation

@@ -55,10 +55,10 @@ _Avoid_: Office plugin, when referring to the service between Office and Codex
 ## Scheduler
 
 **Scheduled continuation**:
-A saved prompt and recurring schedule for continuing an existing agent session.
+A saved prompt and recurring schedule for continuing an existing agent session in Codex, Claude, or OpenCode.
 
 **Target session**:
-The existing Codex or Claude conversation that a scheduled continuation resumes, identified by its agent type and session ID.
+The existing Codex, Claude, or OpenCode conversation that a scheduled continuation resumes, identified by its agent type and session ID.
 
 **Scheduled occurrence**:
 A time at which a scheduled continuation is due.

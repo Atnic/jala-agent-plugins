@@ -42,7 +42,15 @@ class OpenCodePackageTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("opencode"), "OpenCode CLI not available")
     @unittest.skipUnless(importlib.util.find_spec("psutil"), "test interpreter lacks psutil for the hook subprocess")
-    def test_opencode_server_loads_package_and_prompt_hook_joins_session(self):
+    def test_opencode_server_autoloads_package_and_prompt_hook_joins_session(self):
+        # Loadability-via-autoload only: this copies the package
+        # entrypoint into .opencode/plugins/, which OpenCode auto-loads.
+        # It deliberately does NOT exercise the generated config
+        # `plugins` entry: on OpenCode v2.0.29 the probed entries
+        # (absolute package dir, absolute entrypoint file, and the
+        # {package} object form) did not execute setup() -- no
+        # scheduler plugin appeared and no hook receipt was recorded --
+        # while this autoload path did. See README.md.
         with tempfile.TemporaryDirectory() as temporary:
             project = Path(temporary) / "project"
             plugin_dir = project / ".opencode/plugins"

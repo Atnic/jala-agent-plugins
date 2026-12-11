@@ -23,7 +23,10 @@
           "npx",
           "-y",
           "figma-ui-mcp@2.5.26"
-        ]
+        ],
+        "timeout": {
+          "startup": 300000
+        }
       },
       "mattermost_jala": {
         "type": "remote",
@@ -39,7 +42,10 @@
           "python3",
           "./google-play-console/scripts/entrypoint.py"
         ],
-        "cwd": "./google-play-console"
+        "cwd": "./google-play-console",
+        "timeout": {
+          "startup": 300000
+        }
       }
     }
   },

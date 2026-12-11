@@ -1,0 +1,90 @@
+name: OpenCode config checks
+
+on:
+  push:
+    paths:
+      - 'scripts/generate_opencode_config.py'
+      - 'tests/**'
+      - 'opencode.json'
+      - '*/opencode.json'
+      - 'scheduler/opencode/**'
+      - '*/plugin.json'
+      - '*/.codex-plugin/plugin.json'
+      - '*/.claude-plugin/plugin.json'
+      - '*/.mcp.json'
+      - '*/mcp.json'
+      - '.github/workflows/opencode-configs.yml'
+  pull_request:
+    paths:
+      - 'scripts/generate_opencode_config.py'
+      - 'tests/**'
+      - 'opencode.json'
+      - '*/opencode.json'
+      - 'scheduler/opencode/**'
+      - '*/plugin.json'
+      - '*/.codex-plugin/plugin.json'
+      - '*/.claude-plugin/plugin.json'
+      - '*/.mcp.json'
+      - '*/mcp.json'
+      - '.github/workflows/opencode-configs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Root unit tests
+        run: python -m unittest discover -s tests
+      - name: Generated OpenCode configs are in sync
+        run: python scripts/generate_opencode_config.py --check
+      - name: Validate generated configs against the published schema
+        # Full-schema validation runs only here (CI has network); the
+        # offline unit tests stay deterministic and network-free.
+        run: |
+          python -m pip install jsonschema
+          python - <<'PY'
+          import json
+          import sys
+          import urllib.request
+          from pathlib import Path
+
+          from jsonschema import Draft202012Validator
+
+          root = Path(".")
+          request = urllib.request.Request(
+              "https://opencode.ai/config.json",
+              headers={"User-Agent": "jala-agent-plugins-ci"},
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              schema = json.load(response)
+          validator = Draft202012Validator(schema)
+          paths = [root / "opencode.json"] + sorted(root.glob("*/opencode.json"))
+          failures = 0
+          for path in paths:
+              config = json.loads(path.read_text(encoding="utf-8"))
+              errors = sorted(
+                  validator.iter_errors(config), key=lambda error: list(error.path))
+              if errors:
+                  failures += 1
+                  print(f"INVALID {path}")
+                  for error in errors[:10]:
+                      location = "/".join(str(part) for part in error.path)
+                      print(f"  {location}: {error.message[:300]}")
+              else:
+                  print(f"OK {path}")
+          print(f"validated {len(paths)} configs, failures={failures}")
+          sys.exit(1 if failures else 0)
+          PY
+      - uses: oven-sh/setup-bun@v2
+      - name: TypeScript strict check for scheduler/opencode
+        working-directory: scheduler/opencode
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck

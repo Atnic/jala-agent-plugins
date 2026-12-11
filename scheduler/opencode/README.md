@@ -23,7 +23,25 @@ clock, recorded with the synthetic native id `opencode-tick`.
 
 `package.json` `version` mirrors `../plugin.json` (enforced by
 `../tests/test_opencode_package.py`); `id` is `scheduler` via
-`Plugin.define` in `src/index.ts`.
+`Plugin.define` in `src/index.ts`. Dependencies are pinned to exact
+versions (`@opencode/plugin` 2.5.1, `typescript` 5.9.3) for reproducible
+loads and typechecks; `bun.lock` is committed.
+
+## Loading
+
+The verified loading path on OpenCode v2.0.29 is `.opencode/plugins/`
+auto-load: copy `src/index.ts` into the project's `.opencode/plugins/`
+as `scheduler.ts` and point it at the Python core with
+`SESSION_SCHEDULER_HELPER` (see the root README for the exact commands).
+`../tests/test_opencode_package.py` exercises only this auto-load path.
+
+Config `plugins` entries for this package (string package dir, string
+entrypoint file, and `{package}` object form, all probed on v2.0.29) did
+not execute `setup()` — no `scheduler` plugin registered and no hook
+receipt was recorded — so do not rely on the generated entry alone on
+that version. A `bun install`ed copy could not be confirmed locally (the
+install timed out), while auto-load works without a local
+`node_modules`.
 
 ## Options
 

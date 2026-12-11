@@ -1,14 +1,23 @@
+import base64
 import json
+import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+import urllib.parse
+import urllib.request
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPO_ROOT / 'scripts/generate_opencode_config.py'
 OPENCODE_SCHEMA = 'https://opencode.ai/config.json'
+# Every generated local MCP server carries this startup budget (300s,
+# covering a first-launch install such as google-play-console's).
+LOCAL_TIMEOUT = {'startup': 300000}
 
 
 class GenerateOpenCodeConfigTests(unittest.TestCase):
@@ -254,7 +263,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
             'mcp': {'servers': {
                 'figma_ui_mcp': {
                     'type': 'local',
-                    'command': ['npx', '-y', 'figma-ui-mcp@2.5.26']},
+                    'command': ['npx', '-y', 'figma-ui-mcp@2.5.26'], 'timeout': LOCAL_TIMEOUT},
                 'mattermost_jala': {
                     'type': 'remote', 'url': 'https://example.com/mattermost/mcp'},
                 'metabase_jala': {
@@ -263,7 +272,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                     'type': 'local',
                     'command': ['python3',
                                 './google-play-console/scripts/entrypoint.py'],
-                    'cwd': './google-play-console'},
+                    'cwd': './google-play-console', 'timeout': LOCAL_TIMEOUT},
             }},
             'plugins': ['./scheduler/opencode'],
         })
@@ -350,7 +359,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
             'mcp': {'servers': {
                 'figma_ui_mcp': {
                     'type': 'local',
-                    'command': ['npx', '-y', 'figma-ui-mcp@2.5.26']},
+                    'command': ['npx', '-y', 'figma-ui-mcp@2.5.26'], 'timeout': LOCAL_TIMEOUT},
                 'mattermost_jala': {
                     'type': 'remote',
                     'url': 'https://mattermost.jala.tech/plugins/mattermost-ai/mcp-server/mcp'},
@@ -361,7 +370,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                     'type': 'local',
                     'command': ['python3',
                                 './google-play-console/scripts/entrypoint.py'],
-                    'cwd': './google-play-console'},
+                    'cwd': './google-play-console', 'timeout': LOCAL_TIMEOUT},
             }},
             'plugins': ['./scheduler/opencode'],
         })
@@ -389,12 +398,12 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
             'server', 'command', 'reference', 'snapshot', 'plugin',
             'autoshare', 'autoupdate',
         }
+        # Tightened to what the generator emits (see
+        # validate_opencode_config): local carries type/command/cwd/
+        # environment/timeout, remote carries type/url only.
         local_keys = {
-            'type', 'command', 'cwd', 'environment', 'disabled', 'codemode',
-            'timeout', 'protocol', 'pool'}
-        remote_keys = {
-            'type', 'url', 'headers', 'oauth', 'identity', 'disabled',
-            'codemode', 'timeout', 'protocol', 'pool'}
+            'type', 'command', 'cwd', 'environment', 'timeout'}
+        remote_keys = {'type', 'url'}
         generated = json.loads(
             (REPO_ROOT / 'opencode.json').read_text(encoding='utf-8'))
         self.assertLessEqual(set(generated), published_top_level)
@@ -426,13 +435,10 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.assertIsInstance(plugins, list)
         self.assertTrue(plugins)
         for entry in plugins:
-            if isinstance(entry, str):
-                self.assertTrue(entry)
-            else:
-                self.assertIsInstance(entry, dict)
-                self.assertLessEqual(set(entry), {'package', 'options'})
-                self.assertIsInstance(entry.get('package'), str)
-                self.assertTrue(entry['package'])
+            # Generator emits string entries only (never the schema's
+            # {package, options} object form).
+            self.assertIsInstance(entry, str)
+            self.assertTrue(entry)
 
     def test_committed_root_config_paths_resolve_inside_checkout(self):
         generated = json.loads(
@@ -480,10 +486,13 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('opencode'), 'OpenCode CLI not available')
     def test_opencode_cli_loads_committed_root_config(self):
-        # Smoke only: `opencode debug config` at the repo root lists the
-        # merged config documents. Finding our document with the expected
-        # skills/mcp/plugins entries proves the root config is loaded; it
-        # does not prove the scheduler plugin's setup() executed (on
+        # Smoke only (loadability): `opencode debug config` at the repo
+        # root lists the merged config documents. Finding our document
+        # with the expected skills/mcp/plugins entries proves the root
+        # config is loaded; it does not prove skill discovery (see the
+        # gog server discovery test -- a root prompt admission would
+        # also spawn the root config's local MCP servers) and it does
+        # not prove the scheduler plugin's setup() executed (on
         # v2.0.29 a config `plugins` entry may not run setup()).
         result = subprocess.run(['opencode', 'debug', 'config'],
                                 capture_output=True, cwd=REPO_ROOT,
@@ -638,10 +647,14 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('opencode'), 'OpenCode CLI not available')
     def test_opencode_cli_loads_generated_gog_config(self):
-        # Smoke: `opencode debug config` lists merged config documents.
-        # The standalone skill-list API returns no skills for a fresh
-        # instance in v2.0.29 (even for default discovery), so the loaded
-        # document and its skills entries are the observable evidence.
+        # Smoke (loadability only): `opencode debug config` lists merged
+        # config documents, proving the generated gog config is loaded
+        # with its skills entry. Actual skill discovery needs instance
+        # init (session creation + prompt admission) before the skill
+        # list API returns generated skills; that is exercised by
+        # test_opencode_cli_discovers_skills_from_generated_gog_config.
+        # A bare skill-list call on a fresh instance returns no generated
+        # skills on v2.0.29, so it is never asserted as discovery proof.
         result = subprocess.run(['opencode', 'debug', 'config'],
                                 capture_output=True, cwd=REPO_ROOT / 'gog',
                                 timeout=120)
@@ -652,6 +665,61 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                 if str(doc.get('path', '')).replace('\\', '/').endswith('gog/opencode.json')]
         self.assertTrue(ours, result.stdout.decode('utf-8', errors='replace'))
         self.assertEqual(ours[0].get('info', {}).get('skills'), ['./skills'])
+
+    @unittest.skipUnless(shutil.which('opencode'), 'OpenCode CLI not available')
+    def test_opencode_cli_discovers_skills_from_generated_gog_config(self):
+        # Discovery smoke (probed on v2.0.29): a bare GET /api/skill on a
+        # fresh instance returns no generated skills. After proper
+        # instance init -- session creation plus a prompt admission at
+        # the gog location -- GET /api/skill?location[directory]=<gog>
+        # lists the skills from the generated config. The gog config has
+        # no MCP servers, so this never starts a local server process.
+        gog = REPO_ROOT / 'gog'
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0))
+            port = sock.getsockname()[1]
+        password = 'opencode-config-smoke'
+        auth = base64.b64encode(f'opencode:{password}'.encode()).decode()
+        env = {**os.environ, 'OPENCODE_SERVER_PASSWORD': password}
+        server = subprocess.Popen(
+            ['opencode', 'serve', '--port', str(port)],
+            cwd=gog, env=env,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            base = f'http://127.0.0.1:{port}'
+
+            def request(method, path, payload=None):
+                data = json.dumps(payload).encode() if payload is not None else None
+                req = urllib.request.Request(
+                    base + path, data=data, method=method,
+                    headers={'Authorization': f'Basic {auth}',
+                             'Content-Type': 'application/json'})
+                with urllib.request.urlopen(req, timeout=15) as response:
+                    return json.loads(response.read().decode('utf-8'))
+
+            deadline = time.monotonic() + 30
+            while True:
+                try:
+                    request('GET', '/api/plugin')
+                    break
+                except Exception:
+                    if time.monotonic() > deadline or server.poll() is not None:
+                        self.fail('OpenCode server did not become ready')
+                    time.sleep(0.5)
+            session = request('POST', '/api/session', {})['data']['id']
+            request('POST', f'/api/session/{session}/prompt',
+                    {'text': 'skill discovery smoke'})
+            query = urllib.parse.urlencode({'location[directory]': str(gog)})
+            listed = request('GET', f'/api/skill?{query}')
+            ids = {entry.get('id') for entry in listed.get('data', [])}
+            self.assertIn('gog', ids)
+            self.assertIn('gog-gmail', ids)
+        finally:
+            server.terminate()
+            try:
+                server.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                server.kill()
 
     def test_check_fails_when_generated_file_is_missing(self):
         self.make_sample_plugin()
@@ -682,7 +750,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
             '$schema': OPENCODE_SCHEMA,
             'skills': ['./skills'],
             'mcp': {'servers': {'sample_mcp': {
-                'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3']}}},
+                'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3'], 'timeout': LOCAL_TIMEOUT}}},
         })
 
     def make_remote_plugin(self):
@@ -717,7 +785,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
         generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
         self.assertEqual(generated['mcp'], {'servers': {'sample_mcp': {
-            'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3']}}})
+            'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3'], 'timeout': LOCAL_TIMEOUT}}})
 
     def test_translates_plugin_root_placeholder_in_local_mcp_command_and_cwd(self):
         # Mirrors google-play-console: .mcp.json only (no mcp.json), with
@@ -739,7 +807,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
             'mcp': {'servers': {'sample_mcp': {
                 'type': 'local',
                 'command': ['python3', './scripts/entrypoint.py'],
-                'cwd': '.'}}},
+                'cwd': '.', 'timeout': LOCAL_TIMEOUT}}},
         })
         self.assertNotIn('${', json.dumps(generated))
 
@@ -754,7 +822,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
         generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
         self.assertEqual(generated['mcp'], {'servers': {'sample_mcp': {
-            'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3']}}})
+            'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3'], 'timeout': LOCAL_TIMEOUT}}})
 
     def test_reads_mcp_declaration_from_manifest_pointed_file(self):
         # First candidate in the lookup (#18): a host manifest's
@@ -769,7 +837,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
         generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
         self.assertEqual(generated['mcp'], {'servers': {'sample_mcp': {
-            'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3']}}})
+            'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3'], 'timeout': LOCAL_TIMEOUT}}})
 
     def test_check_fails_when_placeholder_mcp_declaration_changes(self):
         # Drift detection for the #19 output shape: editing the
@@ -834,7 +902,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                 'skills': ['./skills'],
                 'mcp': {'servers': {'figma_ui_mcp': {
                     'type': 'local',
-                    'command': ['npx', '-y', 'figma-ui-mcp@2.5.26']}}},
+                    'command': ['npx', '-y', 'figma-ui-mcp@2.5.26'], 'timeout': LOCAL_TIMEOUT}}},
             },
             'mattermost-jala': {
                 '$schema': OPENCODE_SCHEMA,
@@ -877,7 +945,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
             'mcp': {'servers': {'google_play_console': {
                 'type': 'local',
                 'command': ['python3', './scripts/entrypoint.py'],
-                'cwd': '.'}}},
+                'cwd': '.', 'timeout': LOCAL_TIMEOUT}}},
         })
         self.assertNotIn('${', json.dumps(generated))
         plugin = REPO_ROOT / 'google-play-console'

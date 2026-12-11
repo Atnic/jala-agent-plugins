@@ -38,6 +38,10 @@ import sys
 
 OPENCODE_SCHEMA = 'https://opencode.ai/config.json'
 OUTPUT_FILENAME = 'opencode.json'
+# Startup budget emitted for every local MCP server (see
+# _translate_mcp_server): 300s covers a first-launch download/install
+# (google-play-console's own runtime install allows 240s).
+LOCAL_STARTUP_TIMEOUT_MS = 300_000
 # Default set: #17 pilot (gog), the #20 skills-glue batch, the #18 MCP
 # batch, #19's own-MCP plugin, and #21's scheduler (skills plus the
 # TypeScript plugin entry). Fifteen plugins: every plugin except the
@@ -196,6 +200,11 @@ def _translate_mcp_server(name, declaration, prefix='./'):
             if not isinstance(cwd, str) or not cwd:
                 raise ValueError(f'mcp.servers.{name}.cwd must be a nonempty string')
             entry['cwd'] = _translate_plugin_root(cwd, prefix)
+        # Every local server gets the same generous startup budget: a
+        # first launch may have to download/install the server (npx) or
+        # bootstrap a private runtime (google-play-console allows 240s
+        # for its pip install), far beyond OpenCode's 30s default.
+        entry['timeout'] = {'startup': LOCAL_STARTUP_TIMEOUT_MS}
         if any('${' in part for part in entry['command']) or \
                 '${' in entry.get('cwd', ''):
             raise ValueError(
@@ -233,21 +242,26 @@ def _plugin_entries(plugin_dir, manifests, prefix='./'):
 
 
 _GENERATED_KEYS = frozenset({'$schema', 'skills', 'mcp', 'plugins'})
+# Permitted keys are exactly what _translate_mcp_server emits: local
+# entries carry type/command, an optional cwd, an optional environment
+# (validated when present; no included plugin emits one today), and the
+# timeout _translate_mcp_server always sets; remote entries carry only
+# type/url. Anything else is a generator bug, not a config feature.
 _LOCAL_MCP_KEYS = frozenset({
-    'type', 'command', 'cwd', 'environment', 'disabled', 'codemode',
-    'timeout', 'protocol', 'pool'})
-_REMOTE_MCP_KEYS = frozenset({
-    'type', 'url', 'headers', 'oauth', 'identity', 'disabled', 'codemode',
-    'timeout', 'protocol', 'pool'})
+    'type', 'command', 'cwd', 'environment', 'timeout'})
+_REMOTE_MCP_KEYS = frozenset({'type', 'url'})
+_LOCAL_TIMEOUT_KEYS = frozenset({'startup'})
 
 
 def validate_opencode_config(config, plugin_dir=None, path_prefix='./'):
     """Check a derived config against the published schema's emitted subset.
 
     Mirrors https://opencode.ai/config.json for the keys this generator may
-    emit: ``skills`` in array form only, V2 ``mcp.servers`` Encoded entries,
-    and ``plugins`` string/``{package, options}`` entries. Returns errors
-    (empty when valid); skills paths must also resolve inside the plugin.
+    emit: ``skills`` in array form only, V2 ``mcp.servers`` Encoded entries
+    (local: type/command/cwd/environment/timeout; remote: type/url), and
+    ``plugins`` string entries only (the object form is never emitted).
+    Returns errors (empty when valid); skills paths must also resolve
+    inside the plugin.
     """
     errors = []
     if not isinstance(config, dict):
@@ -279,8 +293,8 @@ def validate_opencode_config(config, plugin_dir=None, path_prefix='./'):
                     errors.append(f'skills entry has no skills: {entry}')
     servers = config.get('mcp', {}).get('servers') if isinstance(config.get('mcp'), dict) else None
     if 'mcp' in config:
-        if not isinstance(config['mcp'], dict) or set(config['mcp']) - {'servers', 'timeout'}:
-            errors.append('mcp may only carry servers/timeout')
+        if not isinstance(config['mcp'], dict) or set(config['mcp']) - {'servers'}:
+            errors.append('mcp may only carry servers')
         if not isinstance(servers, dict) or not servers:
             errors.append('mcp.servers must be a nonempty object')
         else:
@@ -294,6 +308,27 @@ def validate_opencode_config(config, plugin_dir=None, path_prefix='./'):
                     if not isinstance(command, list) or not command or \
                             any(not isinstance(part, str) or not part for part in command):
                         errors.append(f'mcp.servers.{name}.command must be a nonempty string array')
+                    if 'cwd' in server and \
+                            (not isinstance(server['cwd'], str) or not server['cwd']):
+                        errors.append(f'mcp.servers.{name}.cwd must be a nonempty string')
+                    if 'environment' in server:
+                        environment = server['environment']
+                        if not isinstance(environment, dict) or \
+                                any(not isinstance(key, str) or not key or
+                                    not isinstance(value, str)
+                                    for key, value in environment.items()):
+                            errors.append(
+                                f'mcp.servers.{name}.environment must be a '
+                                'string-to-string object')
+                    timeout = server.get('timeout')
+                    if not isinstance(timeout, dict) or \
+                            set(timeout) - _LOCAL_TIMEOUT_KEYS or \
+                            not isinstance(timeout.get('startup'), int) or \
+                            isinstance(timeout.get('startup'), bool) or \
+                            timeout.get('startup', 0) <= 0:
+                        errors.append(
+                            f'mcp.servers.{name}.timeout must carry only a '
+                            'positive-int startup')
                 elif server.get('type') == 'remote':
                     if set(server) - _REMOTE_MCP_KEYS:
                         errors.append(f'mcp.servers.{name} has unknown keys')
@@ -307,17 +342,10 @@ def validate_opencode_config(config, plugin_dir=None, path_prefix='./'):
             errors.append('plugins must be a nonempty array')
         else:
             for entry in plugins:
-                if isinstance(entry, str):
-                    if not entry:
-                        errors.append('plugins entries must be nonempty')
-                elif isinstance(entry, dict):
-                    if set(entry) - {'package', 'options'} or \
-                            not isinstance(entry.get('package'), str) or not entry.get('package'):
-                        errors.append('plugins object entries need a package and may carry options')
-                    elif 'options' in entry and not isinstance(entry['options'], dict):
-                        errors.append('plugins options must be an object')
-                else:
-                    errors.append('plugins entries must be strings or package objects')
+                # The generator emits string entries only; the schema's
+                # {package, options} object form is never generated.
+                if not isinstance(entry, str) or not entry:
+                    errors.append('plugins entries must be nonempty strings')
     if not skills and not servers and not plugins:
         errors.append('config exposes no skills, MCP servers, or plugins')
     return errors
@@ -433,23 +461,13 @@ def generate(repo_root, plugin_names, include_root=None):
 def find_drift(repo_root, plugin_names, include_root=None):
     """Committed-vs-regenerated differences; empty when in sync."""
     repo_root = Path(repo_root)
+    try:
+        rendered = _rendered_configs(repo_root, plugin_names, include_root)
+    except (OSError, ValueError) as exc:
+        # A generation failure is drift: the committed artifacts cannot
+        # be regenerated from the current manifests.
+        return [str(exc)]
     drift = []
-    rendered = {}
-    for name in plugin_names:
-        _check_plugin_name(name)
-        plugin_dir = repo_root / name
-        path = plugin_dir / OUTPUT_FILENAME
-        try:
-            rendered[path] = render_config(build_plugin_config(plugin_dir))
-        except (OSError, ValueError) as exc:
-            drift.append(f'{path}: {exc}')
-    if _includes_root(plugin_names, include_root):
-        path = repo_root / OUTPUT_FILENAME
-        try:
-            rendered[path] = render_config(
-                build_root_config(repo_root, plugin_names))
-        except (OSError, ValueError) as exc:
-            drift.append(f'{path}: {exc}')
     for path, text in rendered.items():
         if not path.is_file():
             drift.append(f'{path}: missing generated config')
