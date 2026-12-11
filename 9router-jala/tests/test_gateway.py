@@ -293,7 +293,7 @@ model = "keep this table value"
                 with urllib.request.urlopen(server.setup_url.split("#")[0], timeout=5) as response:
                     page = response.read()
                 worker.join(timeout=5)
-        self.assertIn(b"const configureCodex = true", page)
+        self.assertIn(b'const configureHost = "codex"', page)
         self.assertIn(b"stored as plaintext in Codex config.toml", page)
         self.assertIn(b"Restart Codex to apply the settings", page)
         self.assertNotIn(b"Codex sign-in", page)

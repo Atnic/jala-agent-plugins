@@ -61,6 +61,25 @@ def profile_name(value):
     return value
 
 
+def detect_host(environ=None):
+    """Detect the harness this helper was launched from, by environment.
+
+    Claude Code sets ``CLAUDECODE=1`` (and ``CLAUDE_CODE_*``) for its
+    subprocesses, OpenCode sets ``OPENCODE_SESSION_ID``, and Codex sets
+    ``CODEX_THREAD_ID``. Returns ``None`` when no marker is present; the
+    calling agent's own known harness takes precedence over this
+    fallback (see the ``setup-detected`` command in manage.py).
+    """
+    env = os.environ if environ is None else environ
+    if env.get("CLAUDECODE") or env.get("CLAUDE_CODE_ENTRYPOINT") or env.get("CLAUDE_CODE_SESSION_ID"):
+        return "claude"
+    if env.get("OPENCODE_SESSION_ID") or env.get("OPENCODE"):
+        return "opencode"
+    if env.get("CODEX_THREAD_ID") or env.get("CODEX_SESSION_ID") or env.get("CODEX_CI"):
+        return "codex"
+    return None
+
+
 def normalize_url(value):
     try:
         if not isinstance(value, str) or re.search(r"[\s\\\x00-\x1f\x7f]", value):

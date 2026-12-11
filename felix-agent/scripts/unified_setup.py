@@ -59,9 +59,9 @@ def setup_server(connections, name, *, client=None, model_name=None, auth_mode='
     label = model_label(model_name)
     choices = [item for item in connections.list() if not item.get('invalid')]
     if not choices:
-        raise FelixError('No saved Felix connections. Run connections add first.')
+        raise FelixError('No saved Felix connections. Run connections add first, then retry setup.')
     if name and name not in {item['name'] for item in choices}:
-        raise FelixError('The selected Felix connection is not configured. Add it first.')
+        raise FelixError('The selected Felix connection is not configured. Add it with connections add first, then retry setup.')
     connection_options = '<option value="" disabled' + ('' if name else ' selected') + '>Choose a connection</option>'
     for item in choices:
         connection_options += '<option value="' + html.escape(item['name'], quote=True) + '"' + (' selected' if item['name'] == name else '') + '>' + html.escape(item['name'] + ' - ' + item['base_url']) + '</option>'

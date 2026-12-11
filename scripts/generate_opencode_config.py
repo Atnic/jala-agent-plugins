@@ -200,6 +200,29 @@ def _translate_mcp_server(name, declaration, prefix='./'):
             if not isinstance(cwd, str) or not cwd:
                 raise ValueError(f'mcp.servers.{name}.cwd must be a nonempty string')
             entry['cwd'] = _translate_plugin_root(cwd, prefix)
+            # OpenCode resolves a relative command path against the
+            # server's cwd, not against the directory holding the
+            # config. A translated root-aggregation entry such as
+            # command ./google-play-console/scripts/entrypoint.py
+            # with cwd ./google-play-console would double the plugin
+            # segment and not exist. Rebase any command part that
+            # lives under cwd onto cwd-relative form
+            # (./scripts/entrypoint.py); per-plugin entries carry
+            # cwd '.' and need no rebasing.
+            cwd_relative = entry['cwd']
+            if cwd_relative.startswith('./'):
+                cwd_relative = cwd_relative[2:]
+            if cwd_relative and cwd_relative != '.':
+                rebased = []
+                for part in entry['command']:
+                    relative = part[2:] if part.startswith('./') else None
+                    if relative is not None and \
+                            (relative == cwd_relative or
+                             relative.startswith(cwd_relative + '/')):
+                        remainder = relative[len(cwd_relative):].lstrip('/')
+                        part = f'./{remainder}' if remainder else '.'
+                    rebased.append(part)
+                entry['command'] = rebased
         # Every local server gets the same generous startup budget: a
         # first launch may have to download/install the server (npx) or
         # bootstrap a private runtime (google-play-console allows 240s

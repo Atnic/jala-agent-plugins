@@ -1,11 +1,15 @@
 ---
 name: felix-agent-codex-setup
-description: Configure, switch, inspect, or revert Codex's active Felix provider using a saved local or remote connection and its API key from the OS credential store.
+description: Configure, switch, inspect, or revert Codex's active Felix provider using a saved local or remote connection and its API key from the OS credential store. Use for the prompts "Setup Felix Codex", bare "Setup Felix" while running in Codex, "Revert Setup Felix Codex", or bare "Revert Setup Felix" in Codex.
 ---
 
 # Set up Codex with a Felix connection
 
 Use this skill when the user asks to make Codex itself use Felix, switch the Felix instance answering Codex, or undo that provider setup. A request to connect the Felix API skill alone uses `felix-agent-api`. This workflow changes Codex's model provider; ordinary API commands still require an explicit connection.
+
+Prompt mapping: “Setup Felix Codex” always means this skill. A bare “Setup Felix” while you are running in Codex also means this skill (Codex is the detected client; `manage.py setup-detected` is the helper fallback, and `setup-detected --reuse-saved-key` needs an explicit `--connection NAME`). “Revert Setup Felix Codex”, or bare “Revert Setup Felix” in Codex, means the revert below. Installing or managing a local Felix deployment itself is `felix-agent-setup`, not this skill.
+
+Connection prerequisite — read this before any setup/detected/revert step: provider setup configures Codex to use an already-saved connection; it never creates one, and the client form never collects credentials. So first run `connections list`. If there is no saved connection, or the connection the user named is not listed, stop and add it: launch `python3 <plugin-root>/scripts/manage.py connections add` and let the user enter the connection name, instance URL, and API Contact key in that local form (never ask for the key in chat). Then re-run `connections list` to confirm it saved, and only then open the client setup form (or `setup-detected`). If a setup attempt fails with “No saved Felix connections” or “The selected Felix connection is not configured”, treat that as this prerequisite — run `connections add`, confirm with `connections list`, and retry setup; do not report provider setup itself as failed. With several saved connections, the form lets the user choose; direct `--reuse-saved-key` activation needs the named `--connection`.
 
 Use the unified client setup form for interactive Codex setup. It preselects Codex and can also preselect a saved connection; it never collects or replaces connection credentials.
 
