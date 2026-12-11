@@ -154,3 +154,13 @@ An OAuth-authenticated client connection to the instance’s built-in MCP endpoi
 
 **Metabase content**:
 Saved questions, dashboards, and collections in Metabase.
+
+## OpenCode
+
+**OpenCode plugin**:
+An installable package for OpenCode hosts, defined by a TypeScript entry point loaded by OpenCode. It is distinct from an Agent Plugin, which is defined by a declarative manifest.
+_Avoid_: Agent Plugin, when referring to the TypeScript package
+
+**OpenCode-compatible plugin**:
+An Agent Plugin usable from OpenCode through its skills and MCP servers, without an OpenCode plugin package.
+_Avoid_: OpenCode plugin, when referring to skills-and-MCP exposure
