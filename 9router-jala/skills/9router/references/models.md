@@ -1,7 +1,7 @@
 # Verified JALA skill model mapping
 
 Authenticated catalogs checked on 2026-10-03 at `https://9router.jala.tech`.
-OpenAI API (`openai/`), Codex (`cx/`), Exa (`exa/`), and the two declared JALA combos
+OpenAI API (`openai/`), Codex (`cx/`), Exa (`exa/`), and the declared JALA combo
 are included. Other providers are visible in the gateway, but are outside the
 requested plugin scope. This is catalog verification, not an inference test.
 Availability and quota may change. The helper checks the selected model against
@@ -11,8 +11,7 @@ The harness `config.toml` model does not set the model used by these skills.
 [models.json](../../../models.json) defines skill defaults and allowed models.
 Use `gateway.py run <skill> --body request.json` to insert the default model and
 execute against the correct endpoint. The body does not need a `model` field.
-Use `--model <listed-id>` to choose an alternative. `--finance` selects the
-finance combo for chat only, when explicitly requested by the user.
+Use `--model <listed-id>` to choose an alternative.
 
 | Skill | Default | Catalog |
 | --- | --- | --- |
@@ -25,7 +24,7 @@ finance combo for chat only, when explicitly requested by the user.
 | `9router-web-search` | `exa/search` | `/v1/models/web` |
 | `9router-web-fetch` | `exa/fetch` | `/v1/models/web` |
 
-`9router-jala-finance` is an allowed chat alternative. Neither chat combo is a
+The `9router-jala` chat combo is not a
 media, transcription, embedding, or dedicated web model. The catalog reports
 search capability for several chat models; this does not prove that a plain
 chat request performs web search. The web catalog currently returns
@@ -69,7 +68,6 @@ Create a JSON request file with the task input only. The helper inserts the mode
 
 ```bash
 python3 "<plugin-root>/scripts/gateway.py" run 9router-chat --body chat.json
-python3 "<plugin-root>/scripts/gateway.py" run 9router-chat --finance --body chat.json
 python3 "<plugin-root>/scripts/gateway.py" run 9router-image --body image.json --output image-response.json
 python3 "<plugin-root>/scripts/gateway.py" run 9router-image --model openai/gpt-image-2.5-flare --body image.json --output flare-response.json
 python3 "<plugin-root>/scripts/gateway.py" run 9router-tts --body speech.json --output speech.mp3

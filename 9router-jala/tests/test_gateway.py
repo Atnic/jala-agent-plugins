@@ -20,12 +20,11 @@ native_store_factory = gateway.credential_store
 
 
 class GatewayTests(unittest.TestCase):
-    def test_skill_defaults_and_finance_selection(self):
+    def test_skill_defaults(self):
         catalog, endpoint, body = gateway.prepare_skill_request("9router-chat", {"messages": []})
         self.assertEqual((catalog, endpoint), ("/v1/models", "/v1/chat/completions"))
         self.assertEqual(body["model"], "9router-jala")
         self.assertFalse(body["stream"])
-        self.assertEqual(gateway.prepare_skill_request("9router-chat", {}, finance=True)[2]["model"], "9router-jala-finance")
 
     def test_image_defaults_match_verified_minimal_request(self):
         body = {"prompt": "an orange car"}
@@ -45,13 +44,9 @@ class GatewayTests(unittest.TestCase):
         prepared = gateway.prepare_skill_request("9router-image", body)[2]
         self.assertEqual(prepared, {**body, "model": "openai/gpt-image-2.5-sunburst"})
 
-    def test_skill_rejects_wrong_provider_or_finance_for_media(self):
+    def test_skill_rejects_wrong_provider_for_media(self):
         with self.assertRaises(ValueError):
             gateway.prepare_skill_request("9router-image", {}, model="xai/grok-2-image-1212")
-        with self.assertRaises(ValueError):
-            gateway.prepare_skill_request("9router-image", {}, finance=True)
-        with self.assertRaises(ValueError):
-            gateway.prepare_skill_request("9router-chat", {}, finance=True, model="9router-jala")
 
     def test_web_skills_select_exa_models_and_correct_endpoints(self):
         for skill, model, endpoint in [("9router-web-search", "exa/search", "/v1/search"), ("9router-web-fetch", "exa/fetch", "/v1/web/fetch")]:

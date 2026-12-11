@@ -494,20 +494,16 @@ def send(path, key, body=None, audio=None):
         raise ValueError("Gateway connection failed or timed out; request was not retried.") from None
 
 
-def prepare_skill_request(skill, body, model=None, finance=False):
+def prepare_skill_request(skill, body, model=None):
     config = json.loads((Path(__file__).parents[1] / "models.json").read_text())
     item = config["skills"].get(skill)
     if not item or not item["default_model"]:
         raise ValueError("This skill has no configured model for the configured JALA connections.")
     if not isinstance(body, dict):
         raise ValueError("Request body must be a JSON object.")
-    if finance and skill != "9router-chat":
-        raise ValueError("The finance combo is available for chat only.")
-    if finance and (model or body.get("model")):
-        raise ValueError("Choose --finance or an explicit model, not both.")
     if model and body.get("model") and model != body["model"]:
         raise ValueError("The --model option conflicts with the request body model.")
-    selected = "9router-jala-finance" if finance else (model or body.get("model") or item["default_model"])
+    selected = model or body.get("model") or item["default_model"]
     if selected not in item["models"]:
         raise ValueError("Model is not in the configured allowed list for this skill.")
     prepared = {**body, "model": selected}
@@ -520,8 +516,8 @@ def prepare_skill_request(skill, body, model=None, finance=False):
     return item["catalog"], item["endpoint"], prepared
 
 
-def run_skill(skill, body, key, model=None, finance=False, audio=None):
-    catalog, endpoint, prepared = prepare_skill_request(skill, body, model, finance)
+def run_skill(skill, body, key, model=None, audio=None):
+    catalog, endpoint, prepared = prepare_skill_request(skill, body, model)
     data, content_type = send(catalog, key)
     result = json.loads(data)
     if content_type != "application/json" or not isinstance(result, dict) or not isinstance(result.get("data"), list):
@@ -687,7 +683,6 @@ def main():
     run.add_argument("skill", choices=["9router-chat", "9router-image", "9router-tts", "9router-stt", "9router-embeddings", "9router-web-search", "9router-web-fetch"])
     run.add_argument("--body", type=Path, required=True, help="Task input as JSON; model is optional")
     run.add_argument("--model", help="Override the default with an allowed model")
-    run.add_argument("--finance", action="store_true", help="Use 9router-jala-finance for chat")
     run.add_argument("--output", type=Path, help="Save the response to a new file")
     run.add_argument("--audio-file", type=Path, help="Audio input for transcription")
     args = parser.parse_args()
@@ -752,7 +747,7 @@ def main():
             output = args.output.open("xb") if args.output else None
             try:
                 if args.command == "run":
-                    data, content_type = run_skill(args.skill, body, load_key(), args.model, args.finance, args.audio_file)
+                    data, content_type = run_skill(args.skill, body, load_key(), args.model, args.audio_file)
                 else:
                     data, content_type = send(args.path, load_key(), body, args.audio_file)
                 if output:
