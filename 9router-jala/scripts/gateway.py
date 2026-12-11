@@ -491,7 +491,56 @@ def opencode_config_path():
     return directory / "opencode.jsonc"
 
 
-def merge_opencode_config(existing, key):
+def _opencode_model_entry(entry):
+    """Map one live-catalog entry to an OpenCode provider model entry.
+
+    Only documented V2 fields are emitted, and only from catalog values
+    the gateway actually reported: ``modelID``, ``name``,
+    ``capabilities`` (tools/input/output/reasoning.supported), and
+    ``limit`` (context/output). Anything unknown is omitted so
+    OpenCode's documented fallbacks apply instead of invented values.
+    """
+    model_id = entry.get("id")
+    mapped = {"name": "9Router JALA" if model_id == OPENCODE_PROVIDER else model_id,
+              "modelID": model_id}
+    capabilities = entry.get("capabilities") if isinstance(entry.get("capabilities"), dict) else {}
+    oc_capabilities = {}
+    if isinstance(capabilities.get("tools"), bool):
+        oc_capabilities["tools"] = capabilities["tools"]
+    inputs = ["text"]
+    if capabilities.get("vision") is True:
+        inputs.append("image")
+    oc_capabilities["input"] = inputs
+    oc_capabilities["output"] = ["text"]
+    if capabilities.get("reasoning") is True:
+        oc_capabilities["reasoning"] = {"supported": True}
+    mapped["capabilities"] = oc_capabilities
+    context = entry.get("context_length") or capabilities.get("contextWindow")
+    output = entry.get("max_completion_tokens") or capabilities.get("maxOutput")
+    limit = {}
+    if isinstance(context, int) and not isinstance(context, bool) and context > 0:
+        limit["context"] = context
+    if isinstance(output, int) and not isinstance(output, bool) and output > 0:
+        limit["output"] = output
+    if limit:
+        mapped["limit"] = limit
+    return model_id, mapped
+
+
+def fetch_opencode_models(key):
+    """Fetch the live chat catalog for the OpenCode provider model map."""
+    try:
+        data, content_type = send("/v1/models", key)
+        result = json.loads(data)
+    except (ValueError, OSError) as error:
+        raise ProviderSetupError("Could not fetch the JALA model catalog. OpenCode configuration unchanged.") from None
+    if content_type != "application/json" or not isinstance(result, dict) or not isinstance(result.get("data"), list):
+        raise ProviderSetupError("Gateway did not return a model list. OpenCode configuration unchanged.")
+    return [entry for entry in result["data"]
+            if isinstance(entry, dict) and isinstance(entry.get("id"), str) and entry["id"]]
+
+
+def merge_opencode_config(existing, key, catalog_entries=None):
     document = parse_json_config(existing, "OpenCode config")
     providers = document.get("providers")
     if providers is not None and not isinstance(providers, dict):
@@ -523,13 +572,16 @@ def merge_opencode_config(existing, key):
         if models is None:
             models = {}
             provider["models"] = models
-        model = models.get(OPENCODE_PROVIDER)
-        if model is None:
-            model = {}
-            models[OPENCODE_PROVIDER] = model
-        elif not isinstance(model, dict):
-            raise ValueError("incompatible model entry")
-        model["name"] = "9Router JALA"
+        catalog = {}
+        for entry in catalog_entries or []:
+            model_id, mapped = _opencode_model_entry(entry)
+            catalog[model_id] = mapped
+        catalog.setdefault(OPENCODE_PROVIDER, {"name": "9Router JALA", "modelID": OPENCODE_PROVIDER})
+        for model_id, mapped in catalog.items():
+            existing_entry = models.get(model_id)
+            if existing_entry is not None and not isinstance(existing_entry, dict):
+                raise ValueError("incompatible model entry")
+            models[model_id] = {**(existing_entry or {}), **mapped}
         merged = json.dumps(document, ensure_ascii=False, indent=2) + "\n"
         json.loads(merged)
     except ValueError:
@@ -537,10 +589,10 @@ def merge_opencode_config(existing, key):
     return merged
 
 
-def prepare_opencode_config(key):
+def prepare_opencode_config(key, catalog_entries=None):
     path = opencode_config_path()
     existing = _read_host_config(path, "OpenCode config")
-    return path, merge_opencode_config(existing, key)
+    return path, merge_opencode_config(existing, key, catalog_entries)
 
 
 def validate_opencode_config():
@@ -548,7 +600,11 @@ def validate_opencode_config():
 
 
 def configure_opencode(key):
-    path, merged = prepare_opencode_config(key)
+    # Fetch before writing anything: a catalog failure leaves the
+    # existing config untouched and verify_and_save offers the
+    # --reuse-saved-key retry (the credential is already saved by then).
+    catalog_entries = fetch_opencode_models(key)
+    path, merged = prepare_opencode_config(key, catalog_entries)
     _write_host_config(path, merged, "OpenCode configuration")
     return path
 

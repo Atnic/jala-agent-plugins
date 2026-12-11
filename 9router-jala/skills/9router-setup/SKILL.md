@@ -83,7 +83,13 @@ automatically — no restart; the user may need to select
 `revert-opencode` preserves the provider key first, then removes the
 `9router-jala` provider entry and the top-level `model` only while it still
 equals `9router-jala/9router-jala`. A model the user changed afterwards is
-kept.
+kept. Setup also fetches the live chat catalog (`/v1/models`) and adds every
+model to the provider's model map (tools/input/reasoning/limits from the
+catalog report; the `9router-jala` combo remains the default model), so all
+gateway chat models are selectable in `/models`; models the user added by
+hand under the provider are preserved. If the catalog fetch fails, setup
+fails before writing, keeps the verified saved key, and reports the
+`setup-opencode --reuse-saved-key` retry.
 
 ## Claude Code (`setup-claude` / `revert-claude`)
 

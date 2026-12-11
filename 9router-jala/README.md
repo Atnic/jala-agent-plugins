@@ -1,6 +1,6 @@
 # 9Router JALA
 
-Version: `0.3.0`. A skills package for Codex, OpenCode, and Claude Code that uses a
+Version: `0.3.1`. A skills package for Codex, OpenCode, and Claude Code that uses a
 hosted [JALA 9Router gateway](https://9router.jala.tech) for chat, images, audio, embeddings, and web tools.
 
 ## Requirements and API key setup
@@ -155,8 +155,11 @@ a `9router-jala` provider (`@opencode/ai/providers/openai-compatible`,
 `baseURL` `https://9router.jala.tech/v1`, the key as `settings.apiKey` in
 plaintext) into the global OpenCode config (`OPENCODE_CONFIG_DIR`, else
 `$XDG_CONFIG_HOME/opencode`, else `~/.config/opencode`; an existing
-`opencode.jsonc` wins over `opencode.json`), and sets the top-level `model`
-to `9router-jala/9router-jala`. Unrelated settings, other providers, and
+`opencode.jsonc` wins over `opencode.json`), sets the top-level `model`
+to `9router-jala/9router-jala`, and adds every model from the live chat
+catalog (`/v1/models`) to the provider's model map with its reported tools,
+input types, reasoning support, and context/output limits (the JALA combo
+stays the default; models you added by hand under the provider are preserved). Unrelated settings, other providers, and
 other models are preserved; the file is rewritten as plain JSON, so JSONC
 comments are not preserved. OpenCode reloads configuration automatically.
 `gateway.py revert-opencode` preserves the provider key first, then removes

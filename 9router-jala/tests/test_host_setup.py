@@ -244,6 +244,54 @@ class HostSetupTests(unittest.TestCase):
             document["providers"]["9router-jala"]["settings"]["apiKey"],
             "test-browser-opencode")
 
+    def test_setup_opencode_adds_live_catalog_models(self):
+        catalog = {"data": [
+            {"id": "9router-jala", "capabilities": {"tools": True, "vision": True, "reasoning": True},
+             "context_length": 1000000, "max_completion_tokens": 128000},
+            {"id": "xai/grok-test", "capabilities": {"tools": True, "vision": False, "reasoning": True},
+             "context_length": 500000, "max_completion_tokens": 500000},
+            {"id": "plain/model-no-caps"},
+        ]}
+        payload = json.dumps(catalog).encode()
+        self.opencode_config.parent.mkdir(parents=True, exist_ok=True)
+        self.opencode_config.write_text(json.dumps({"providers": {"9router-jala": {
+            "models": {"my-alias": {"modelID": "custom-1", "name": "Mine"}}}}}))
+        self.values["key"] = "test-opencode-secret"
+        with patch.object(gateway, "send", return_value=(payload, "application/json")):
+            result, output, error = self.command("setup-opencode", "--reuse-saved-key")
+        self.assertEqual((result, error), (0, ""), output)
+        document = json.loads(self.opencode_config.read_text())
+        models = document["providers"]["9router-jala"]["models"]
+        self.assertEqual(set(models), {"9router-jala", "xai/grok-test", "plain/model-no-caps", "my-alias"})
+        combo = models["9router-jala"]
+        self.assertEqual(combo["modelID"], "9router-jala")
+        self.assertEqual(combo["name"], "9Router JALA")
+        self.assertEqual(combo["capabilities"]["input"], ["text", "image"])
+        self.assertEqual(combo["limit"], {"context": 1000000, "output": 128000})
+        grok = models["xai/grok-test"]
+        self.assertEqual(grok["modelID"], "xai/grok-test")
+        self.assertEqual(grok["capabilities"]["tools"], True)
+        self.assertEqual(grok["capabilities"]["input"], ["text"])
+        self.assertEqual(grok["capabilities"]["reasoning"], {"supported": True})
+        self.assertEqual(grok["limit"], {"context": 500000, "output": 500000})
+        plain = models["plain/model-no-caps"]
+        self.assertEqual(plain["modelID"], "plain/model-no-caps")
+        self.assertNotIn("limit", plain)
+        self.assertEqual(models["my-alias"], {"modelID": "custom-1", "name": "Mine"})
+
+    def test_setup_opencode_catalog_failure_leaves_config_unchanged(self):
+        self.opencode_config.parent.mkdir(parents=True, exist_ok=True)
+        original = '{"theme": "keep"}\n'
+        self.opencode_config.write_text(original)
+        self.values["key"] = "test-opencode-secret"
+        ok = (b'{"data":[]}', "application/json")
+        with patch.object(gateway, "send", side_effect=[ok, ValueError("boom")]):
+            result, output, error = self.command("setup-opencode", "--reuse-saved-key")
+        self.assertEqual(result, 1)
+        self.assertIn("setup-opencode --reuse-saved-key", error)
+        self.assertEqual(self.opencode_config.read_text(), original)
+        self.assertEqual(self.values["key"], "test-opencode-secret")
+
     def test_jsonc_strip_preserves_string_contents(self):
         stripped = gateway._strip_jsonc('{"a": "https://x.example//y", /* note */ "b": 1,}')
         self.assertEqual(json.loads(stripped), {"a": "https://x.example//y", "b": 1})
