@@ -11,4 +11,6 @@ Find the existing installation before creating another. The standard location is
 
 For first-time setup, follow [setup](references/setup.md). For status, troubleshooting, upgrades, backups and migration, follow [lifecycle](references/lifecycle.md). For connections, the API channel and Felix skills, follow [capabilities](references/capabilities.md). Read the official starter README and relevant upstream documentation for the installed release before applying a procedure; do not assume the latest source matches the installed image.
 
+Making a harness itself use Felix is provider setup, not local installation: “Setup Felix Codex” / bare “Setup Felix” in Codex uses `felix-agent-codex-setup`, and “Setup Felix OpenCode” / bare “Setup Felix” in OpenCode uses `felix-agent-opencode-setup` (each with its “Revert Setup Felix …” counterpart). Claude Code cannot use Felix yet (Felix serves the Responses API, Claude Code needs Anthropic Messages): see `felix-agent-claude-setup`.
+
 Keep `.env`, workspace contents, authentication tokens and raw logs out of chat and tool output. Have the user enter secrets directly into Felix's own local interface. Do not weaken Felix authorization, silently change its network exposure, or claim an action succeeded without checking its result.

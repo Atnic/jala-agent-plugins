@@ -1,11 +1,15 @@
 ---
 name: felix-agent-opencode-setup
-description: Configure, switch, inspect, launch, or revert OpenCode's Felix Responses provider using a saved connection and its native OS credential.
+description: Configure, switch, inspect, launch, or revert OpenCode's Felix Responses provider using a saved connection and its native OS credential. Use for the prompts "Setup Felix OpenCode", bare "Setup Felix" while running in OpenCode, "Revert Setup Felix OpenCode", or bare "Revert Setup Felix" in OpenCode.
 ---
 
 # Use Felix in OpenCode
 
 Locate `<plugin-root>/scripts/manage.py` two levels above this skill. Add missing connections with `connections add`. Ordinary API operations still require an explicit connection.
+
+Prompt mapping: “Setup Felix OpenCode” always means this skill. A bare “Setup Felix” while you are running in OpenCode also means this skill (OpenCode is the detected client; `manage.py setup-detected` is the helper fallback, and `setup-detected --reuse-saved-key` needs an explicit `--connection NAME`). “Revert Setup Felix OpenCode”, or bare “Revert Setup Felix” in OpenCode, means the undo below. Installing or managing a local Felix deployment itself is `felix-agent-setup`, not this skill.
+
+Connection prerequisite — read this before any setup/detected/revert step: provider setup configures OpenCode to use an already-saved connection; it never creates one, and the client form never collects credentials. So first run `connections list`. If there is no saved connection, or the connection the user named is not listed, stop and add it: launch `python3 <plugin-root>/scripts/manage.py connections add` and let the user enter the connection name, instance URL, and API Contact key in that local form (never ask for the key in chat). Then re-run `connections list` to confirm it saved, and only then open the client setup form (or `setup-detected`). If a setup attempt fails with “No saved Felix connections” or “The selected Felix connection is not configured”, treat that as this prerequisite — run `connections add`, confirm with `connections list`, and retry setup; do not report provider setup itself as failed. With several saved connections, the form lets the user choose; direct `--reuse-saved-key` activation and the launcher need the named `--connection`.
 
 Use the unified client setup form for interactive OpenCode setup. It preselects OpenCode and can also preselect a saved connection; it never collects or replaces connection credentials.
 

@@ -11,7 +11,7 @@ from pathlib import Path
 import sys
 
 from client import Client, OPERATIONS
-from runtime import Connections, FelixError, credential_runtime, profile_name, state_dir
+from runtime import Connections, FelixError, credential_runtime, detect_host, profile_name, state_dir
 from sessions import Sessions
 
 
@@ -45,6 +45,21 @@ def parser():
     launcher.add_argument("--config", help="Explicit OpenCode JSON/JSONC config path")
     launcher.add_argument("--executable", default="opencode", help="Compatible OpenCode CLI executable")
     launcher.add_argument("arguments", nargs=argparse.REMAINDER, help="OpenCode arguments after --")
+    commands.add_parser("setup-claude", help="Explain why Claude Code cannot use Felix yet (no Anthropic Messages API)")
+    commands.add_parser("revert-claude", help="Explain that no Felix Claude Code setup exists to revert")
+    detected = commands.add_parser("setup-detected", help="Configure the detected harness (Codex or OpenCode) to use Felix; Claude Code is unsupported")
+    detected.add_argument("--client", choices=["auto", "codex", "opencode", "claude"], default="auto",
+                          help="Client to configure (default: detect from the environment)")
+    detected.add_argument("--reuse-saved-key", action="store_true", help="Apply --connection directly without opening the chooser")
+    detected.add_argument("--auth-mode", choices=["chatgpt", "api"], default="chatgpt",
+                          help="Codex only: ChatGPT identity plus Felix inference (default), or explicit API-only mode")
+    detected.add_argument("--transport", choices=["websocket", "http"], default="websocket")
+    detected.add_argument("--model-name", help="Model display name; API model ID stays felix")
+    detected.add_argument("--config", help="OpenCode JSON/JSONC config path")
+    detected_revert = commands.add_parser("revert-detected", help="Remove Felix provider setup from the detected harness (Codex or OpenCode)")
+    detected_revert.add_argument("--client", choices=["auto", "codex", "opencode", "claude"], default="auto",
+                                 help="Client to revert (default: detect from the environment)")
+    detected_revert.add_argument("--config", help="OpenCode JSON/JSONC config path")
     connections = commands.add_parser("connections", help="Set up/list/check/remove local connection profiles")
     connections.add_argument("action", choices=["add", "setup", "list", "status", "forget"])
     connections.add_argument("--check", action="store_true", help="Verify current access with agent discovery")
@@ -88,6 +103,23 @@ def read_file(path, *, as_json=False):
     return json.loads(text) if as_json else text
 
 
+CLAUDE_UNSUPPORTED = (
+    "Claude Code cannot use a Felix connection yet: Felix inference serves the OpenAI Responses API, "
+    "and Claude Code requires the Anthropic Messages API, which Felix does not expose. "
+    "Configure Codex or OpenCode instead with setup-codex or setup-opencode "
+    "(which also work from this Claude Code session), or use setup-detected in a Codex/OpenCode shell.")
+
+
+def _detected_client(requested="auto"):
+    if requested and requested != "auto":
+        return requested
+    client = detect_host()
+    if not client:
+        raise FelixError("Could not detect the current harness from the environment. "
+                         "Specify --client codex, --client opencode, or --client claude.")
+    return client
+
+
 def run(args, connections, saved_connection=None):
     if args.command == "operations":
         return {name: {"method": op.method, "path": "/v1" + op.path, "kind": op.kind} for name, op in OPERATIONS.items()}
@@ -97,6 +129,38 @@ def run(args, connections, saved_connection=None):
         from unified_setup import setup_web
         return setup_web(connections, args.client_connection or args.connection, client=args.client, model_name=args.model_name,
                          auth_mode=args.auth_mode, transport=args.transport, config=args.config)
+    if args.command in {"setup-claude", "revert-claude"}:
+        raise FelixError(CLAUDE_UNSUPPORTED)
+    if args.command == "setup-detected":
+        client = _detected_client(args.client)
+        if client == "claude":
+            raise FelixError(CLAUDE_UNSUPPORTED)
+        if args.reuse_saved_key and not args.connection:
+            raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
+        if client == "codex":
+            if args.reuse_saved_key:
+                from codex_setup import configure
+                return configure(connections, args.connection, args.auth_mode, args.transport, args.model_name)
+            from unified_setup import setup_web
+            return setup_web(connections, args.connection, client="codex", auth_mode=args.auth_mode,
+                             transport=args.transport, model_name=args.model_name)
+        if args.reuse_saved_key:
+            from opencode_setup import configure
+            return configure(connections, args.connection, args.config, args.transport, args.model_name)
+        from unified_setup import setup_web
+        return setup_web(connections, args.connection, client="opencode", config=args.config,
+                         transport=args.transport, model_name=args.model_name)
+    if args.command == "revert-detected":
+        client = _detected_client(args.client)
+        if client == "claude":
+            raise FelixError(CLAUDE_UNSUPPORTED + " No Felix setup was ever written for Claude Code, so there is nothing to revert here; use revert-codex or revert-opencode for those hosts.")
+        if not args.connection:
+            raise FelixError("Choose an explicit --connection NAME.")
+        if client == "codex":
+            from codex_setup import revert
+            return revert(connections, args.connection)
+        from opencode_setup import revert
+        return revert(connections, args.connection, args.config)
     if args.command == "opencode-status":
         from opencode_setup import status
         return status(args.connection, args.config)
@@ -215,8 +279,14 @@ def main(argv=None):
     key = None
     saved_connection = None
     try:
-        codex_command = args.command in {"setup-client", "setup-codex", "codex-status", "revert-codex"}
-        local_command = args.command in {"operations", "setup-client", "codex-status", "setup-codex", "opencode-status", "setup-opencode", "run-opencode", "revert-opencode"} or (args.command == "connections" and args.action in {"add", "list"})
+        detected_client = None
+        if args.command in {"setup-detected", "revert-detected"}:
+            try:
+                detected_client = _detected_client(args.client)
+            except FelixError:
+                detected_client = None
+        codex_command = args.command in {"setup-client", "setup-codex", "codex-status", "revert-codex"} or detected_client == "codex"
+        local_command = args.command in {"operations", "setup-client", "codex-status", "setup-codex", "opencode-status", "setup-opencode", "run-opencode", "revert-opencode", "setup-claude", "revert-claude", "setup-detected", "revert-detected"} or (args.command == "connections" and args.action in {"add", "list"})
         if not local_command and not args.connection:
             raise FelixError("Every connection operation requires an explicit --connection NAME before the command.")
         if args.connection and args.command != "setup-client":
@@ -226,7 +296,7 @@ def main(argv=None):
         # Reuse this plugin's isolated dependency runtime without changing host Python.
         python = state_dir() / "runtime" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         if importlib.util.find_spec("keyring") is None or (codex_command and importlib.util.find_spec("tomlkit") is None):
-            if args.command in {"setup-client", "setup-codex", "setup-opencode"} or (args.command == "connections" and args.action in {"add", "setup"}):
+            if args.command in {"setup-client", "setup-codex", "setup-opencode", "setup-detected"} or (args.command == "connections" and args.action in {"add", "setup"}):
                 python = credential_runtime()
             if python.exists() and Path(sys.prefix).resolve() != python.parent.parent.resolve():
                 os.execv(str(python), [str(python), str(Path(__file__).resolve()), *(argv if argv is not None else sys.argv[1:])])

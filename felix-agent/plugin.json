@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "felix-agent",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "Manage Felix deployments and API connections, or configure Codex or OpenCode to use a saved Felix instance.",
   "author": {
     "name": "JALA"
@@ -34,6 +34,8 @@
           "Set up Felix Agent locally or add a connection to an existing Felix instance.",
           "Set up Codex to use a saved Felix connection.",
           "Set up OpenCode to use a saved Felix connection.",
+          "Setup Felix in this harness.",
+          "Revert Setup Felix in this harness.",
           "Connect to Felix and have it investigate an issue, implement a fix, and report the verification results."
         ]
       }
