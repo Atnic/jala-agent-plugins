@@ -41,6 +41,7 @@ def parser():
     opencode.add_argument("--model-name", help="Model display name; API model ID stays felix")
     for command in [opencode, commands.add_parser("opencode-status"), commands.add_parser("revert-opencode")]:
         command.add_argument("--config", help="Explicit OpenCode JSON/JSONC config path")
+    commands.add_parser("install-env", help="Install the saved connection key into the user session environment (launchd/systemd/setx) for direct OpenCode sessions")
     launcher = commands.add_parser("run-opencode", help="Start OpenCode with selected saved key in its child environment")
     launcher.add_argument("--config", help="Explicit OpenCode JSON/JSONC config path")
     launcher.add_argument("--executable", default="opencode", help="Compatible OpenCode CLI executable")
@@ -173,6 +174,11 @@ def run(args, connections, saved_connection=None):
         from unified_setup import setup_web
         return setup_web(connections, args.connection, client="opencode", config=args.config,
                          transport=args.transport, model_name=args.model_name)
+    if args.command == "install-env":
+        if not args.connection:
+            raise FelixError("Choose an explicit --connection NAME.")
+        from opencode_setup import install_environment
+        return install_environment(connections, args.connection)
     if args.command in {"revert-opencode", "run-opencode"}:
         if not args.connection:
             raise FelixError("Choose an explicit --connection NAME.")
@@ -286,7 +292,7 @@ def main(argv=None):
             except FelixError:
                 detected_client = None
         codex_command = args.command in {"setup-client", "setup-codex", "codex-status", "revert-codex"} or detected_client == "codex"
-        local_command = args.command in {"operations", "setup-client", "codex-status", "setup-codex", "opencode-status", "setup-opencode", "run-opencode", "revert-opencode", "setup-claude", "revert-claude", "setup-detected", "revert-detected"} or (args.command == "connections" and args.action in {"add", "list"})
+        local_command = args.command in {"operations", "setup-client", "codex-status", "setup-codex", "opencode-status", "setup-opencode", "install-env", "run-opencode", "revert-opencode", "setup-claude", "revert-claude", "setup-detected", "revert-detected"} or (args.command == "connections" and args.action in {"add", "list"})
         if not local_command and not args.connection:
             raise FelixError("Every connection operation requires an explicit --connection NAME before the command.")
         if args.connection and args.command != "setup-client":

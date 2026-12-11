@@ -174,5 +174,43 @@ class ConnectionPrerequisiteTests(unittest.TestCase):
         self.assertIn("connections add", str(caught.exception))
 
 
+class InstallEnvTests(unittest.TestCase):
+    KEY = "test-env-key-1234567890"
+
+    def fake_connections(self):
+        connections = Mock()
+        connections.load.return_value = {"api_key": self.KEY, "base_url": "https://x.example/v1"}
+        return connections
+
+    def test_install_env_macos_sets_and_verifies_without_printing_key(self):
+        done = Mock(returncode=0, stdout="")
+        shown = Mock(returncode=0, stdout=self.KEY + "\n")
+        with patch.object(opencode_setup.sys, "platform", "darwin"), \
+                patch.object(opencode_setup.shutil, "which", return_value="/usr/bin/launchctl"), \
+                patch.object(opencode_setup.subprocess, "run", side_effect=[done, shown]) as run:
+            result = opencode_setup.install_environment(self.fake_connections(), "one")
+        self.assertTrue(result["installed"])
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["environment_key"], opencode_setup.environment_key("one"))
+        self.assertNotIn(self.KEY, json.dumps(result))
+        self.assertEqual(run.call_args_list[0].args[0][:2], ["launchctl", "setenv"])
+
+    def test_install_env_failure_is_sanitized(self):
+        with patch.object(opencode_setup.sys, "platform", "darwin"), \
+                patch.object(opencode_setup.shutil, "which", return_value="/usr/bin/launchctl"), \
+                patch.object(opencode_setup.subprocess, "run",
+                             side_effect=opencode_setup.subprocess.CalledProcessError(1, "launchctl")):
+            with self.assertRaises(FelixError) as caught:
+                opencode_setup.install_environment(self.fake_connections(), "one")
+        self.assertNotIn(self.KEY, str(caught.exception))
+
+    def test_manage_install_env_delegates_with_connection(self):
+        args = manage.parser().parse_args(["--connection", "one", "install-env"])
+        with patch.object(opencode_setup, "install_environment", return_value={"installed": True}) as install:
+            result = manage.run(args, Mock())
+        self.assertEqual(result, {"installed": True})
+        self.assertEqual(install.call_args.args[1], "one")
+
+
 if __name__ == "__main__":
     unittest.main()

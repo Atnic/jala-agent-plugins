@@ -85,9 +85,12 @@ Save a connection first, then open the chooser or select it explicitly:
 python3 felix-agent/scripts/manage.py setup-client --client opencode
 python3 felix-agent/scripts/manage.py --connection local-felix setup-opencode --reuse-saved-key
 python3 felix-agent/scripts/manage.py opencode-status
+python3 felix-agent/scripts/manage.py --connection local-felix install-env
 python3 felix-agent/scripts/manage.py --connection local-felix run-opencode -- run "Inspect this repository"
 python3 felix-agent/scripts/manage.py --connection local-felix revert-opencode
 ```
+
+`install-env` installs the saved key into the user session environment (`launchctl` on macOS, `systemctl --user` on Linux, `setx` on Windows) under the provider's stable env var, without printing it or writing it to config. Run it once per connection after setup, then restart OpenCode and shells: provider setup alone only makes the launcher path work, and a directly started OpenCode session fails with `401 Invalid Felix API key` until the variable is present in its process environment (already-running processes never inherit it).
 
 Setup uses `@opencode/ai/providers/openai/responses` with WebSocket transport, tested server-side with OpenCode 2.3.2. It preserves unrelated JSON/JSONC configuration and selects a connection-specific provider. Add `--config /absolute/opencode.jsonc` to select a file, or `--transport http` during setup for HTTP. The launcher accepts `--executable /absolute/opencode` before `--` to select a compatible CLI. Check your version; setup does not upgrade the CLI.
 

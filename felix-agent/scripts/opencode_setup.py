@@ -287,6 +287,49 @@ def launch(connections, name, selected=None, arguments=(), executable='opencode'
     return {'connection': name, 'exit_code': child.returncode}
 
 
+def install_environment(connections, name):
+    """Install the saved key into the user session environment.
+
+    Provider setup alone is not enough for sessions started directly
+    (desktop app, plain `opencode`): the provider resolves its credential
+    from ``environment_key(name)``, which only the launcher injects (under
+    a fresh per-launch name). This sets that stable variable in the
+    GUI/user session — macOS launchd, Linux systemd user environment, or
+    Windows user variables — reading the key from the OS store without
+    printing it or writing it to config. Already-running processes do not
+    inherit it; restart OpenCode (and shells) afterwards.
+    """
+    name = profile_name(name)
+    key = connections.load(name)["api_key"]
+    env_name = environment_key(name)
+    verified = False
+    try:
+        if sys.platform == "darwin":
+            if not shutil.which("launchctl"):
+                raise FelixError("launchctl not found; set " + env_name + " in your environment from the saved connection key yourself.")
+            subprocess.run(["launchctl", "setenv", env_name, key], check=True, capture_output=True)
+            shown = subprocess.run(["launchctl", "getenv", env_name], check=True, capture_output=True, text=True).stdout.strip()
+            verified = secrets.compare_digest(shown, key)
+        elif sys.platform.startswith("linux"):
+            if not shutil.which("systemctl"):
+                raise FelixError("systemctl not found; set " + env_name + " in your environment from the saved connection key yourself.")
+            subprocess.run(["systemctl", "--user", "set-environment", f"{env_name}={key}"], check=True, capture_output=True)
+            shown = subprocess.run(["systemctl", "--user", "show-environment"], check=True, capture_output=True, text=True).stdout
+            verified = any(line == f"{env_name}={key}" for line in shown.splitlines())
+        elif sys.platform == "win32":
+            if not shutil.which("setx"):
+                raise FelixError("setx not found; set " + env_name + " in your environment from the saved connection key yourself.")
+            subprocess.run(["setx", env_name, key], check=True, capture_output=True)
+        else:
+            raise FelixError("Installing the session environment is supported on macOS, Linux, and Windows; set " + env_name + " from the saved connection key yourself.")
+    except subprocess.CalledProcessError:
+        raise FelixError("Could not install the session environment variable; no key was printed. Check local permissions and retry.") from None
+    if sys.platform != "win32" and not verified:
+        raise FelixError("Installed the session environment variable but could not verify it; restart OpenCode and check before relying on direct sessions.")
+    return {"connection": name, "environment_key": env_name, "installed": True, "verified": verified,
+            "note": "Restart OpenCode (and terminal shells) so new processes inherit the variable; already-running processes do not. The background service resolves provider credentials from its own process environment, so restart it from a shell that has the variable (opencode service restart) or launch the desktop app anew; a CLI started against the old service still gets 401. Use run-opencode or --standalone to select a connection per session without relying on this installed environment."}
+
+
 def setup_server(connections, selected=None, path=None, transport='websocket', model_name=None):
     from local_setup import setup_server as form_server
     choices = [item for item in connections.list() if not item.get('invalid')]
