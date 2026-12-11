@@ -195,6 +195,333 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         manifest = json.loads(
             (REPO_ROOT / 'scheduler/plugin.json').read_text(encoding='utf-8'))
         self.assertEqual(package['version'], manifest['version'])
+
+    def make_full_default_repo(self):
+        # Fake repo mirroring the real exposure classes of the 15 included
+        # plugins: skills-only batch, figma-ui (skills + stdio MCP),
+        # mattermost/metabase (remote MCP only, no skills dir),
+        # google-play-console (skills + own MCP via ${PLUGIN_ROOT}), and
+        # scheduler (skills + TypeScript package).
+        for name in ('gog', '9router-jala', 'app-store-connect', 'crisp-jala',
+                     'felix-agent', 'jala-app', 'odoo-jala-xmlrpc',
+                     'mattpocock-skills-engineering',
+                     'mattpocock-skills-productivity', 'odoo-jala-web'):
+            self.make_named_plugin(name)
+        self.make_named_plugin('figma-ui')
+        self.put('figma-ui/.mcp.json', {'mcpServers': {'figma_ui_mcp': {
+            'command': 'npx', 'args': ['-y', 'figma-ui-mcp@2.5.26']}}})
+        for name, server, url in (
+                ('mattermost-jala', 'mattermost_jala',
+                 'https://example.com/mattermost/mcp'),
+                ('metabase-jala', 'metabase_jala',
+                 'https://example.com/metabase/mcp')):
+            self.put(f'{name}/plugin.json', {'name': name, 'version': '0.1.0'})
+            self.put(f'{name}/.mcp.json', {'mcpServers': {server: {
+                'type': 'http', 'url': url}}})
+        self.make_named_plugin('google-play-console')
+        self.put('google-play-console/.mcp.json', {'mcpServers': {
+            'google_play_console': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py'],
+                'cwd': '${PLUGIN_ROOT}'}}})
+        self.write('google-play-console/scripts/entrypoint.py', '# fake\n')
+        self.make_scheduler_plugin()
+
+    def test_root_config_aggregates_full_default_set_with_repo_root_paths(self):
+        self.make_full_default_repo()
+        result = self.run_generator()
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads(
+            (self.repo / 'opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated, {
+            '$schema': OPENCODE_SCHEMA,
+            'skills': [
+                './gog/skills',
+                './9router-jala/skills',
+                './app-store-connect/skills',
+                './crisp-jala/skills',
+                './felix-agent/skills',
+                './jala-app/skills',
+                './odoo-jala-xmlrpc/skills',
+                './mattpocock-skills-engineering/skills',
+                './mattpocock-skills-productivity/skills',
+                './odoo-jala-web/skills',
+                './figma-ui/skills',
+                './google-play-console/skills',
+                './scheduler/skills',
+            ],
+            'mcp': {'servers': {
+                'figma_ui_mcp': {
+                    'type': 'local',
+                    'command': ['npx', '-y', 'figma-ui-mcp@2.5.26']},
+                'mattermost_jala': {
+                    'type': 'remote', 'url': 'https://example.com/mattermost/mcp'},
+                'metabase_jala': {
+                    'type': 'remote', 'url': 'https://example.com/metabase/mcp'},
+                'google_play_console': {
+                    'type': 'local',
+                    'command': ['python3',
+                                './google-play-console/scripts/entrypoint.py'],
+                    'cwd': './google-play-console'},
+            }},
+            'plugins': ['./scheduler/opencode'],
+        })
+        self.assertNotIn('microsoft-office-addin', json.dumps(generated))
+        self.assertNotIn('${', json.dumps(generated))
+        for entry in generated['skills']:
+            self.assertTrue(entry.startswith('./'), entry)
+            self.assertTrue((self.repo / entry[2:]).is_dir(), entry)
+        server = generated['mcp']['servers']['google_play_console']
+        self.assertTrue((self.repo / server['command'][1][2:]).is_file())
+        self.assertTrue((self.repo / server['cwd'][2:]).is_dir())
+        self.assertTrue(
+            (self.repo / generated['plugins'][0][2:] / 'package.json').is_file())
+
+    def test_check_covers_root_config_drift(self):
+        self.make_full_default_repo()
+        generated = self.run_generator()
+        self.assertEqual(generated.returncode, 0,
+                         generated.stderr.decode('utf-8', errors='replace'))
+        clean = self.run_generator('--check')
+        self.assertEqual(clean.returncode, 0,
+                         clean.stderr.decode('utf-8', errors='replace'))
+        root = self.repo / 'opencode.json'
+        tampered = root.read_text(encoding='utf-8').replace(
+            './gog/skills', './missing/skills')
+        root.write_text(tampered, encoding='utf-8')
+        drifted = self.run_generator('--check')
+        self.assertNotEqual(drifted.returncode, 0)
+        self.assertIn(str(root),
+                      drifted.stderr.decode('utf-8', errors='replace')
+                      + drifted.stdout.decode('utf-8', errors='replace'))
+        self.assertEqual(root.read_text(encoding='utf-8'), tampered)
+
+        root.unlink()
+        missing = self.run_generator('--check')
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn(str(root),
+                      missing.stderr.decode('utf-8', errors='replace')
+                      + missing.stdout.decode('utf-8', errors='replace'))
+        self.assertFalse(root.exists())
+
+    def test_root_aggregation_refuses_duplicate_mcp_server_names(self):
+        self.make_full_default_repo()
+        self.put('google-play-console/.mcp.json', {'mcpServers': {
+            'figma_ui_mcp': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py'],
+                'cwd': '${PLUGIN_ROOT}'}}})
+        result = self.run_generator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('duplicate mcp server',
+                      result.stderr.decode('utf-8', errors='replace'))
+        self.assertFalse((self.repo / 'opencode.json').exists())
+
+    def test_committed_root_config_covers_exactly_the_15_included_plugins(self):
+        included = {
+            'gog', '9router-jala', 'app-store-connect', 'crisp-jala',
+            'felix-agent', 'jala-app', 'odoo-jala-xmlrpc',
+            'mattpocock-skills-engineering',
+            'mattpocock-skills-productivity', 'odoo-jala-web',
+            'figma-ui', 'mattermost-jala', 'metabase-jala',
+            'google-play-console', 'scheduler',
+        }
+        self.assertEqual(len(included), 15)
+        generated = json.loads(
+            (REPO_ROOT / 'opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated, {
+            '$schema': OPENCODE_SCHEMA,
+            'skills': [
+                './gog/skills',
+                './9router-jala/skills',
+                './app-store-connect/skills',
+                './crisp-jala/skills',
+                './felix-agent/skills',
+                './jala-app/skills',
+                './odoo-jala-xmlrpc/skills',
+                './mattpocock-skills-engineering/skills',
+                './mattpocock-skills-productivity/skills',
+                './odoo-jala-web/skills',
+                './figma-ui/skills',
+                './google-play-console/skills',
+                './scheduler/skills',
+            ],
+            'mcp': {'servers': {
+                'figma_ui_mcp': {
+                    'type': 'local',
+                    'command': ['npx', '-y', 'figma-ui-mcp@2.5.26']},
+                'mattermost_jala': {
+                    'type': 'remote',
+                    'url': 'https://mattermost.jala.tech/plugins/mattermost-ai/mcp-server/mcp'},
+                'metabase_jala': {
+                    'type': 'remote',
+                    'url': 'https://metabase.jala.tech/api/metabase-mcp'},
+                'google_play_console': {
+                    'type': 'local',
+                    'command': ['python3',
+                                './google-play-console/scripts/entrypoint.py'],
+                    'cwd': './google-play-console'},
+            }},
+            'plugins': ['./scheduler/opencode'],
+        })
+        # The skills plugin segments are exactly the included set minus
+        # the two MCP-only plugins; office is nowhere in the root config.
+        skills_plugins = {entry.split('/')[1] for entry in generated['skills']}
+        self.assertEqual(
+            skills_plugins, included - {'mattermost-jala', 'metabase-jala'})
+        self.assertEqual(len(generated['skills']), 13)
+        self.assertNotIn('microsoft-office-addin', json.dumps(generated))
+        self.assertFalse(
+            (REPO_ROOT / 'microsoft-office-addin/opencode.json').exists())
+
+    def test_committed_root_config_matches_published_schema_shape(self):
+        # Pinned fragments of https://opencode.ai/config.json: top-level
+        # keys, `skills` array-of-strings form, V2 mcp.servers Encoded
+        # entries, and plugins string/{package, options} entries.
+        published_top_level = {
+            '$schema', 'shell', 'model', 'default_agent', 'update', 'share',
+            'enterprise', 'username', 'timezone', 'automations', 'permissions',
+            'policies', 'agents', 'snapshots', 'watcher', 'formatter', 'lsp',
+            'media', 'tool_output', 'mcp', 'compaction', 'skills', 'commands',
+            'instructions', 'references', 'websearch', 'plugins', 'worktree',
+            'warming', 'providers', 'identities', 'experimental', 'logLevel',
+            'server', 'command', 'reference', 'snapshot', 'plugin',
+            'autoshare', 'autoupdate',
+        }
+        local_keys = {
+            'type', 'command', 'cwd', 'environment', 'disabled', 'codemode',
+            'timeout', 'protocol', 'pool'}
+        remote_keys = {
+            'type', 'url', 'headers', 'oauth', 'identity', 'disabled',
+            'codemode', 'timeout', 'protocol', 'pool'}
+        generated = json.loads(
+            (REPO_ROOT / 'opencode.json').read_text(encoding='utf-8'))
+        self.assertLessEqual(set(generated), published_top_level)
+        self.assertEqual(generated['$schema'], OPENCODE_SCHEMA)
+        self.assertIsInstance(generated['skills'], list)
+        self.assertTrue(generated['skills'])
+        self.assertTrue(all(isinstance(entry, str) and entry
+                            for entry in generated['skills']))
+        self.assertLessEqual(set(generated['mcp']), {'servers', 'timeout'})
+        servers = generated['mcp']['servers']
+        self.assertIsInstance(servers, dict)
+        self.assertTrue(servers)
+        for name, server in servers.items():
+            with self.subTest(server=name):
+                self.assertIsInstance(server, dict)
+                if server.get('type') == 'local':
+                    self.assertLessEqual(set(server), local_keys)
+                    self.assertIsInstance(server.get('command'), list)
+                    self.assertTrue(server['command'])
+                    self.assertTrue(all(isinstance(part, str) and part
+                                        for part in server['command']))
+                elif server.get('type') == 'remote':
+                    self.assertLessEqual(set(server), remote_keys)
+                    self.assertIsInstance(server.get('url'), str)
+                    self.assertTrue(server['url'])
+                else:
+                    self.fail(f'unexpected mcp server type: {server.get("type")!r}')
+        plugins = generated['plugins']
+        self.assertIsInstance(plugins, list)
+        self.assertTrue(plugins)
+        for entry in plugins:
+            if isinstance(entry, str):
+                self.assertTrue(entry)
+            else:
+                self.assertIsInstance(entry, dict)
+                self.assertLessEqual(set(entry), {'package', 'options'})
+                self.assertIsInstance(entry.get('package'), str)
+                self.assertTrue(entry['package'])
+
+    def test_committed_root_config_paths_resolve_inside_checkout(self):
+        generated = json.loads(
+            (REPO_ROOT / 'opencode.json').read_text(encoding='utf-8'))
+        root = REPO_ROOT.resolve()
+
+        def inside(entry):
+            target = (REPO_ROOT / entry[2:]).resolve()
+            return target.is_relative_to(root), target
+
+        self.assertNotIn('${', json.dumps(generated))
+        for entry in generated['skills']:
+            self.assertTrue(entry.startswith('./'), entry)
+            self.assertFalse(entry.startswith('/'), entry)
+            resolved, target = inside(entry)
+            self.assertTrue(resolved, entry)
+            self.assertTrue(target.is_dir(), entry)
+            contains_skill = any(target.glob('*.md')) or any(
+                (child / 'SKILL.md').is_file()
+                for child in target.iterdir() if child.is_dir())
+            self.assertTrue(contains_skill, entry)
+        for entry in generated['plugins']:
+            self.assertIsInstance(entry, str)
+            self.assertTrue(entry.startswith('./'), entry)
+            resolved, target = inside(entry)
+            self.assertTrue(resolved, entry)
+            self.assertTrue(target.is_dir(), entry)
+            self.assertTrue((target / 'package.json').is_file(), entry)
+        for name, server in generated['mcp']['servers'].items():
+            with self.subTest(server=name):
+                if server['type'] == 'local':
+                    for part in server['command']:
+                        if part.startswith('./'):
+                            resolved, target = inside(part)
+                            self.assertTrue(resolved, part)
+                            self.assertTrue(target.is_file(), part)
+                    cwd = server.get('cwd')
+                    if cwd is not None:
+                        self.assertTrue(cwd.startswith('./'), cwd)
+                        resolved, target = inside(cwd)
+                        self.assertTrue(resolved, cwd)
+                        self.assertTrue(target.is_dir(), cwd)
+                else:
+                    self.assertTrue(server['url'].startswith('https://'))
+
+    @unittest.skipUnless(shutil.which('opencode'), 'OpenCode CLI not available')
+    def test_opencode_cli_loads_committed_root_config(self):
+        # Smoke only: `opencode debug config` at the repo root lists the
+        # merged config documents. Finding our document with the expected
+        # skills/mcp/plugins entries proves the root config is loaded; it
+        # does not prove the scheduler plugin's setup() executed (on
+        # v2.0.29 a config `plugins` entry may not run setup()).
+        result = subprocess.run(['opencode', 'debug', 'config'],
+                                capture_output=True, cwd=REPO_ROOT,
+                                timeout=120)
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+        documents = json.loads(result.stdout.decode('utf-8'))
+        ours = []
+        for doc in documents:
+            path = str(doc.get('path', '')).replace('\\', '/')
+            if path.endswith('/opencode.json'):
+                try:
+                    if Path(path).resolve() == (REPO_ROOT / 'opencode.json').resolve():
+                        ours.append(doc)
+                except OSError:
+                    continue
+        self.assertTrue(ours, result.stdout.decode('utf-8', errors='replace'))
+        info = ours[0].get('info', {})
+        self.assertEqual(info.get('skills'), [
+            './gog/skills',
+            './9router-jala/skills',
+            './app-store-connect/skills',
+            './crisp-jala/skills',
+            './felix-agent/skills',
+            './jala-app/skills',
+            './odoo-jala-xmlrpc/skills',
+            './mattpocock-skills-engineering/skills',
+            './mattpocock-skills-productivity/skills',
+            './odoo-jala-web/skills',
+            './figma-ui/skills',
+            './google-play-console/skills',
+            './scheduler/skills',
+        ])
+        self.assertEqual(set(info.get('mcp', {}).get('servers', {})),
+                         {'figma_ui_mcp', 'mattermost_jala', 'metabase_jala',
+                          'google_play_console'})
+        self.assertEqual(info.get('plugins'), ['./scheduler/opencode'])
+
     def test_skills_glue_batch_configs_are_committed_and_in_sync(self):
         # Ticket #20 batch plus the #17 pilot reached via the default set.
         batch = (
@@ -241,11 +568,15 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                      'google-play-console')
         for name in mcp_batch:
             self.make_named_plugin(name)
+        # Ticket #22 widened the default set with scheduler (15 total),
+        # which also triggers the root convenience configuration.
+        self.make_scheduler_plugin()
         result = self.run_generator()
         self.assertEqual(result.returncode, 0,
                          result.stderr.decode('utf-8', errors='replace'))
-        for name in (*batch, *mcp_batch):
+        for name in (*batch, *mcp_batch, 'scheduler'):
             self.assertTrue((self.repo / name / 'opencode.json').is_file(), name)
+        self.assertTrue((self.repo / 'opencode.json').is_file())
 
     def test_check_covers_skills_glue_batch_outputs(self):
         batch = (

@@ -12,18 +12,23 @@ MCP-bearing batch (``figma-ui``, ``mattermost-jala``, ``metabase-jala``);
 ticket #19 adds the own-MCP-server plugin (``google-play-console``), whose
 ``${PLUGIN_ROOT}`` placeholders translate to plugin-relative paths; ticket
 #21 emits the scheduler TypeScript plugin entry via ``_plugin_entries``
-for the ``scheduler`` plugin only. The build is assembled from per-exposure
-helpers (skills, MCP servers, OpenCode plugin packages) so later tickets
-can add root aggregation additively.
+for the ``scheduler`` plugin only. Ticket #22 adds scheduler to the
+default set (15 included plugins, office excluded) and emits a root
+convenience ``opencode.json`` aggregating that full set with
+repo-root-relative paths, built by merging per-plugin configs derived
+with a ``./<plugin>/`` path prefix.
 
 Usage:
     python3 scripts/generate_opencode_config.py [--check] [PLUGIN ...]
     python3 scripts/generate_opencode_config.py --repo-root DIR --check sample
 
-With no plugin names, the default set (``gog`` plus the #20 skills-glue
-batch plus the #18 MCP batch plus #19's ``google-play-console``) is
-generated. ``--check`` regenerates in memory and exits 1 if a committed
-config is missing or stale.
+With no plugin names, the default set (all 15 included plugins) is
+generated, together with the root convenience configuration. The root
+file is a full-set artifact: it is emitted and checked only when the
+full default set is being generated, so a partial run such as
+``--check scheduler`` verifies just that plugin's config. ``--check``
+regenerates in memory and exits 1 if a committed config is missing or
+stale.
 """
 import argparse
 import json
@@ -34,8 +39,9 @@ import sys
 OPENCODE_SCHEMA = 'https://opencode.ai/config.json'
 OUTPUT_FILENAME = 'opencode.json'
 # Default set: #17 pilot (gog), the #20 skills-glue batch, the #18 MCP
-# batch, and #19's own-MCP plugin. Scheduler (#21) is generated explicitly
-# by name; root aggregation is added by a later ticket.
+# batch, #19's own-MCP plugin, and #21's scheduler (skills plus the
+# TypeScript plugin entry). Fifteen plugins: every plugin except the
+# excluded ``microsoft-office-addin`` (spec #16).
 DEFAULT_PLUGINS = (
     'gog',
     '9router-jala',
@@ -51,6 +57,7 @@ DEFAULT_PLUGINS = (
     'mattermost-jala',
     'metabase-jala',
     'google-play-console',
+    'scheduler',
 )
 # Spec #16 excludes this plugin from OpenCode support entirely.
 EXCLUDED_PLUGINS = frozenset({'microsoft-office-addin'})
@@ -342,11 +349,62 @@ def build_plugin_config(plugin_dir, path_prefix='./'):
     return config
 
 
+def build_root_config(repo_root, plugin_names):
+    """Root convenience configuration aggregating the given plugins.
+
+    Each plugin's config is derived with a ``./<plugin>/`` path prefix
+    (the extension point stubbed in #17), so skills sources, local MCP
+    commands/cwd (including google-play-console's translated
+    ``${PLUGIN_ROOT}`` entrypoint), and the scheduler plugin entry are
+    all repo-root-relative. Duplicate MCP server names across plugins
+    are refused rather than silently overwritten.
+    """
+    repo_root = Path(repo_root)
+    skills = []
+    servers = {}
+    plugins = []
+    seen = set()
+    for name in plugin_names:
+        if name in seen:
+            continue
+        seen.add(name)
+        _check_plugin_name(name)
+        per_plugin = build_plugin_config(
+            repo_root / name, path_prefix=f'./{name}/')
+        skills.extend(per_plugin.get('skills', []))
+        for server_name, server in \
+                per_plugin.get('mcp', {}).get('servers', {}).items():
+            if server_name in servers:
+                raise ValueError(
+                    f'{repo_root}: duplicate mcp server name '
+                    f'{server_name!r} in root aggregation')
+            servers[server_name] = server
+        plugins.extend(per_plugin.get('plugins', []))
+    config = {'$schema': OPENCODE_SCHEMA}
+    if skills:
+        config['skills'] = skills
+    if servers:
+        config['mcp'] = {'servers': servers}
+    if plugins:
+        config['plugins'] = plugins
+    errors = validate_opencode_config(config, repo_root, './')
+    if errors:
+        raise ValueError(f'{repo_root}: ' + '; '.join(errors))
+    return config
+
+
+def _includes_root(plugin_names, include_root):
+    """Root aggregation covers the full default set (see module docstring)."""
+    if include_root is not None:
+        return include_root
+    return set(plugin_names) == set(DEFAULT_PLUGINS)
+
+
 def render_config(config):
     return json.dumps(config, indent=2, ensure_ascii=False) + '\n'
 
 
-def _rendered_configs(repo_root, plugin_names):
+def _rendered_configs(repo_root, plugin_names, include_root=None):
     repo_root = Path(repo_root)
     rendered = {}
     for name in plugin_names:
@@ -354,18 +412,25 @@ def _rendered_configs(repo_root, plugin_names):
         plugin_dir = repo_root / name
         rendered[plugin_dir / OUTPUT_FILENAME] = render_config(
             build_plugin_config(plugin_dir))
+    if _includes_root(plugin_names, include_root):
+        rendered[repo_root / OUTPUT_FILENAME] = render_config(
+            build_root_config(repo_root, plugin_names))
     return rendered
 
 
-def generate(repo_root, plugin_names):
-    """Write generated configs; returns the paths written."""
-    rendered = _rendered_configs(repo_root, plugin_names)
+def generate(repo_root, plugin_names, include_root=None):
+    """Write generated configs; returns the paths written.
+
+    ``include_root=None`` emits the root convenience configuration only
+    when ``plugin_names`` is the full default set.
+    """
+    rendered = _rendered_configs(repo_root, plugin_names, include_root)
     for path, text in rendered.items():
         path.write_text(text, encoding='utf-8')
     return list(rendered)
 
 
-def find_drift(repo_root, plugin_names):
+def find_drift(repo_root, plugin_names, include_root=None):
     """Committed-vs-regenerated differences; empty when in sync."""
     repo_root = Path(repo_root)
     drift = []
@@ -376,6 +441,13 @@ def find_drift(repo_root, plugin_names):
         path = plugin_dir / OUTPUT_FILENAME
         try:
             rendered[path] = render_config(build_plugin_config(plugin_dir))
+        except (OSError, ValueError) as exc:
+            drift.append(f'{path}: {exc}')
+    if _includes_root(plugin_names, include_root):
+        path = repo_root / OUTPUT_FILENAME
+        try:
+            rendered[path] = render_config(
+                build_root_config(repo_root, plugin_names))
         except (OSError, ValueError) as exc:
             drift.append(f'{path}: {exc}')
     for path, text in rendered.items():
@@ -395,7 +467,8 @@ def find_drift(repo_root, plugin_names):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('plugins', nargs='*', default=list(DEFAULT_PLUGINS),
-                        help='plugin directory names (default: default set)')
+                        help='plugin directory names (default: the 15-plugin '
+                             'default set, plus the root convenience config)')
     parser.add_argument('--repo-root', type=Path,
                         default=Path(__file__).resolve().parents[1])
     parser.add_argument('--check', action='store_true',

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "skills": [
+    "./gog/skills",
+    "./9router-jala/skills",
+    "./app-store-connect/skills",
+    "./crisp-jala/skills",
+    "./felix-agent/skills",
+    "./jala-app/skills",
+    "./odoo-jala-xmlrpc/skills",
+    "./mattpocock-skills-engineering/skills",
+    "./mattpocock-skills-productivity/skills",
+    "./odoo-jala-web/skills",
+    "./figma-ui/skills",
+    "./google-play-console/skills",
+    "./scheduler/skills"
+  ],
+  "mcp": {
+    "servers": {
+      "figma_ui_mcp": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "figma-ui-mcp@2.5.26"
+        ]
+      },
+      "mattermost_jala": {
+        "type": "remote",
+        "url": "https://mattermost.jala.tech/plugins/mattermost-ai/mcp-server/mcp"
+      },
+      "metabase_jala": {
+        "type": "remote",
+        "url": "https://metabase.jala.tech/api/metabase-mcp"
+      },
+      "google_play_console": {
+        "type": "local",
+        "command": [
+          "python3",
+          "./google-play-console/scripts/entrypoint.py"
+        ],
+        "cwd": "./google-play-console"
+      }
+    }
+  },
+  "plugins": [
+    "./scheduler/opencode"
+  ]
+}
