@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "metabase_jala": {
+        "type": "remote",
+        "url": "https://metabase.jala.tech/api/metabase-mcp"
+      }
+    }
+  }
+}

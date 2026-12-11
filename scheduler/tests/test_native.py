@@ -51,6 +51,16 @@ class NativeTests(unittest.TestCase):
         self.assertIn('private-runtime', claude['requirements'])
         self.assertFalse((self.home / 'runtime').exists())
 
+    def test_opencode_preflight_reports_hook_runtime_before_installing(self):
+        result = self.cli('preflight', '--engine', 'opencode', '--session-id', 'current')
+        self.assertEqual(result['backend'], 'opencode-hooks')
+        self.assertEqual(result['session_id'], 'current')
+        self.assertFalse(result['ready'])
+        self.assertIn('private-runtime', result['requirements'])
+        self.assertIn('live-opencode-hook-receipt', result['requirements'])
+        self.assertNotIn('Claude CronCreate tool', result['requirements'])
+        self.assertFalse((self.home / 'runtime').exists())
+
     def test_failed_or_stale_native_updates_keep_the_existing_schedule_recoverable(self):
         prompt = Path(self.directory.name) / 'prompt.txt'
         prompt.write_text('Say hello', encoding='utf-8')

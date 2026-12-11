@@ -1,6 +1,6 @@
 ---
 name: scheduler
-description: Schedule, list, edit, or stop prompts in the current ChatGPT/Codex desktop or Claude session. Detect native scheduling before installing anything; Claude uses guarded continuation hooks and latest-only catch-up.
+description: Schedule, list, edit, or stop prompts in the current ChatGPT/Codex desktop, Claude, or OpenCode session. Detect native scheduling before installing anything; Claude uses guarded continuation hooks and latest-only catch-up, and OpenCode uses its scheduler plugin over the same Python core.
 ---
 
 # Session Scheduler
@@ -16,6 +16,13 @@ by the app's name.
   hook receipt, private runtime, or login helper installation.
 - **Claude CronCreate available:** read [Claude setup](references/setup.md).
   Its guarded runner needs a working runtime and live hook receipt.
+- **OpenCode scheduler plugin loaded:** the TypeScript package in the
+  plugin's `opencode/` directory forwards lifecycle signals to the Python
+  core with the `opencode` engine, and its poll is the clock (missed
+  occurrences coalesce to the latest one). It needs the Python 3.11+
+  private runtime (`install-runtime`); without it the hooks fail open and
+  no schedule fires. Loading on OpenCode v2.0.29 was verified via
+  `.opencode/plugins/` auto-load, not the generated config entry.
 - **Neither available:** explain which capability is missing before installing
   anything. An unguarded CLI resume is not a scheduling backend.
 
@@ -27,7 +34,8 @@ runtime. Native app records remain authoritative when the helper is unavailable.
 ## Confirm and operate
 
 Use the current session ID (`CODEX_THREAD_ID` for local Codex, the host-substituted
-`${CLAUDE_SESSION_ID}` for Claude); never guess from recency. Resolve missing IDs
+`${CLAUDE_SESSION_ID}` for Claude, the OpenCode session ID from trusted host
+context for OpenCode); never guess from recency. Resolve missing IDs
 from trusted host context or ask the user. Agree the prompt, cadence and client
 IANA timezone. A direct, unambiguous scheduling request is confirmation; ask only
 for missing choices or a material change to an existing schedule.

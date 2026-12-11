@@ -103,7 +103,7 @@ class Scheduler:
     def save(self, engine: str, session: str, cwd: str, cron: str, zone: str, prompt: str,
              cli_path: str | None = None, owner: tuple[int, float] | None = None) -> Document:
         from croniter import croniter
-        if engine not in ("codex", "claude") or not session.strip() or not prompt.strip():
+        if engine not in ("codex", "claude", "opencode") or not session.strip() or not prompt.strip():
             raise ValueError("Agent type, exact session ID, and a nonempty prompt are required")
         if len(cron.split()) != 5 or not croniter.is_valid(cron, strict=True):
             raise ValueError("Use a valid five-field cron schedule")
