@@ -32,6 +32,14 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.write('sample/skills/sample-task/SKILL.md',
                    '---\nname: sample-task\ndescription: Sample task\n---\n')
 
+    def make_named_plugin(self, name):
+        manifest = {'name': name, 'version': '0.1.0'}
+        self.put(f'{name}/plugin.json', manifest)
+        self.put(f'{name}/.codex-plugin/plugin.json',
+                 {**manifest, 'skills': './skills/'})
+        self.write(f'{name}/skills/{name}-task/SKILL.md',
+                   f'---\nname: {name}-task\ndescription: Task\n---\n')
+
     def run_generator(self, *args, cwd=None):
         return subprocess.run(
             [sys.executable, str(SCRIPT), '--repo-root', str(self.repo), *args],
@@ -187,6 +195,91 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         manifest = json.loads(
             (REPO_ROOT / 'scheduler/plugin.json').read_text(encoding='utf-8'))
         self.assertEqual(package['version'], manifest['version'])
+    def test_skills_glue_batch_configs_are_committed_and_in_sync(self):
+        # Ticket #20 batch plus the #17 pilot reached via the default set.
+        batch = (
+            'gog', '9router-jala', 'app-store-connect', 'crisp-jala',
+            'felix-agent', 'jala-app', 'odoo-jala-xmlrpc',
+            'mattpocock-skills-engineering',
+            'mattpocock-skills-productivity', 'odoo-jala-web',
+        )
+        for name in batch:
+            generated = json.loads(
+                (REPO_ROOT / name / 'opencode.json').read_text(encoding='utf-8'))
+            self.assertEqual(generated, {
+                '$schema': OPENCODE_SCHEMA,
+                'skills': ['./skills'],
+            }, name)
+            skills_dir = REPO_ROOT / name / 'skills'
+            self.assertTrue(
+                any((child / 'SKILL.md').is_file()
+                    for child in skills_dir.iterdir() if child.is_dir()),
+                name)
+        # felix-agent's pre-existing provider-setup skill ships unchanged
+        # under the same skills exposure.
+        self.assertTrue(
+            (REPO_ROOT / 'felix-agent/skills/felix-agent-opencode-setup/SKILL.md').is_file())
+        self.assertFalse(
+            (REPO_ROOT / 'microsoft-office-addin/opencode.json').exists())
+        result = subprocess.run([sys.executable, str(SCRIPT), '--check'],
+                                capture_output=True, cwd=REPO_ROOT)
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+
+    def test_default_generation_covers_full_skills_glue_set(self):
+        batch = (
+            'gog', '9router-jala', 'app-store-connect', 'crisp-jala',
+            'felix-agent', 'jala-app', 'odoo-jala-xmlrpc',
+            'mattpocock-skills-engineering',
+            'mattpocock-skills-productivity', 'odoo-jala-web',
+        )
+        for name in batch:
+            self.make_named_plugin(name)
+        # Ticket #18 widened the default set with the MCP batch; ticket
+        # #19 added google-play-console (own MCP server).
+        mcp_batch = ('figma-ui', 'mattermost-jala', 'metabase-jala',
+                     'google-play-console')
+        for name in mcp_batch:
+            self.make_named_plugin(name)
+        result = self.run_generator()
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+        for name in (*batch, *mcp_batch):
+            self.assertTrue((self.repo / name / 'opencode.json').is_file(), name)
+
+    def test_check_covers_skills_glue_batch_outputs(self):
+        batch = (
+            '9router-jala', 'app-store-connect', 'crisp-jala', 'felix-agent',
+            'jala-app', 'odoo-jala-xmlrpc', 'mattpocock-skills-engineering',
+            'mattpocock-skills-productivity', 'odoo-jala-web',
+        )
+        for name in batch:
+            self.make_named_plugin(name)
+        generated = self.run_generator(*batch)
+        self.assertEqual(generated.returncode, 0,
+                         generated.stderr.decode('utf-8', errors='replace'))
+        for name in batch:
+            config = json.loads((self.repo / name / 'opencode.json')
+                                .read_text(encoding='utf-8'))
+            self.assertEqual(config, {
+                '$schema': OPENCODE_SCHEMA,
+                'skills': ['./skills'],
+            }, name)
+        clean = self.run_generator('--check', *batch)
+        self.assertEqual(clean.returncode, 0,
+                         clean.stderr.decode('utf-8', errors='replace'))
+
+        tampered = self.repo / 'felix-agent/opencode.json'
+        committed = tampered.read_bytes()
+        tampered.write_text(committed.decode('utf-8').replace('./skills', './missing'),
+                            encoding='utf-8')
+        names = tampered.read_bytes()
+        drifted = self.run_generator('--check', *batch)
+        self.assertNotEqual(drifted.returncode, 0)
+        self.assertIn('felix-agent/opencode.json',
+                      drifted.stderr.decode('utf-8', errors='replace')
+                      + drifted.stdout.decode('utf-8', errors='replace'))
+        self.assertEqual(tampered.read_bytes(), names)
 
     def test_excluded_plugin_is_refused(self):
         manifest = {'name': 'microsoft-office-addin', 'version': '0.1.0'}
@@ -237,6 +330,236 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                       result.stderr.decode('utf-8', errors='replace')
                       + result.stdout.decode('utf-8', errors='replace'))
         self.assertFalse((self.repo / 'sample/opencode.json').exists())
+
+    def make_stdio_plugin(self):
+        manifest = {'name': 'sample', 'version': '0.1.0'}
+        self.put('sample/plugin.json', manifest)
+        self.write('sample/skills/sample-task/SKILL.md',
+                   '---\nname: sample-task\ndescription: Sample task\n---\n')
+        # Mirrors figma-ui: .mcp.json omits `type`, mcp.json spells `stdio`.
+        self.put('sample/.mcp.json', {'mcpServers': {'sample_mcp': {
+            'command': 'npx', 'args': ['-y', 'sample-mcp@1.2.3']}}})
+        self.put('sample/mcp.json', {'mcpServers': {'sample_mcp': {
+            'type': 'stdio', 'command': 'npx', 'args': ['-y', 'sample-mcp@1.2.3']}}})
+
+    def test_generates_stdio_mcp_server_from_source_declaration(self):
+        self.make_stdio_plugin()
+        result = self.run_generator('sample')
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated, {
+            '$schema': OPENCODE_SCHEMA,
+            'skills': ['./skills'],
+            'mcp': {'servers': {'sample_mcp': {
+                'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3']}}},
+        })
+
+    def make_remote_plugin(self):
+        manifest = {'name': 'sample', 'version': '0.1.0'}
+        self.put('sample/plugin.json', manifest)
+        # Mirrors mattermost-jala/metabase-jala: .mcp.json spells `http`,
+        # mcp.json spells `streamable-http`; both carry the same URL.
+        self.put('sample/.mcp.json', {'mcpServers': {'sample_remote': {
+            'type': 'http', 'url': 'https://example.com/mcp'}}})
+        self.put('sample/mcp.json', {'mcpServers': {'sample_remote': {
+            'type': 'streamable-http', 'url': 'https://example.com/mcp'}}})
+
+    def test_generates_remote_mcp_server_without_credentials(self):
+        self.make_remote_plugin()
+        result = self.run_generator('sample')
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
+        # Exact entry: no oauth/headers/credentials keys. OpenCode enables
+        # OAuth by default for remote servers; sign-in happens via /mcps.
+        self.assertEqual(generated, {
+            '$schema': OPENCODE_SCHEMA,
+            'mcp': {'servers': {'sample_remote': {
+                'type': 'remote', 'url': 'https://example.com/mcp'}}},
+        })
+
+    def test_reads_mcp_declaration_from_mcp_json_when_dotfile_absent(self):
+        manifest = {'name': 'sample', 'version': '0.1.0'}
+        self.put('sample/plugin.json', manifest)
+        self.put('sample/mcp.json', {'mcpServers': {'sample_mcp': {
+            'type': 'stdio', 'command': 'npx', 'args': ['-y', 'sample-mcp@1.2.3']}}})
+        result = self.run_generator('sample')
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated['mcp'], {'servers': {'sample_mcp': {
+            'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3']}}})
+
+    def test_translates_plugin_root_placeholder_in_local_mcp_command_and_cwd(self):
+        # Mirrors google-play-console: .mcp.json only (no mcp.json), with
+        # ${PLUGIN_ROOT} in the entrypoint arg and in cwd.
+        manifest = {'name': 'sample', 'version': '0.1.0'}
+        self.put('sample/plugin.json', manifest)
+        self.write('sample/skills/sample-task/SKILL.md',
+                   '---\nname: sample-task\ndescription: Sample task\n---\n')
+        self.put('sample/.mcp.json', {'mcpServers': {'sample_mcp': {
+            'type': 'stdio', 'command': 'python3',
+            'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py'],
+            'cwd': '${PLUGIN_ROOT}'}}})
+        result = self.run_generator('sample')
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated, {
+            '$schema': OPENCODE_SCHEMA,
+            'skills': ['./skills'],
+            'mcp': {'servers': {'sample_mcp': {
+                'type': 'local',
+                'command': ['python3', './scripts/entrypoint.py'],
+                'cwd': '.'}}},
+        })
+        self.assertNotIn('${', json.dumps(generated))
+
+    def test_reads_mcp_declaration_from_dot_mcp_json_when_mcp_json_absent(self):
+        # Mirror of the mcp.json-only test above: google-play-console
+        # ships .mcp.json only, and that location must be honored too.
+        manifest = {'name': 'sample', 'version': '0.1.0'}
+        self.put('sample/plugin.json', manifest)
+        self.put('sample/.mcp.json', {'mcpServers': {'sample_mcp': {
+            'type': 'stdio', 'command': 'npx', 'args': ['-y', 'sample-mcp@1.2.3']}}})
+        result = self.run_generator('sample')
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated['mcp'], {'servers': {'sample_mcp': {
+            'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3']}}})
+
+    def test_reads_mcp_declaration_from_manifest_pointed_file(self):
+        # First candidate in the lookup (#18): a host manifest's
+        # `mcpServers` pointer wins over the conventional filenames.
+        manifest = {'name': 'sample', 'version': '0.1.0'}
+        self.put('sample/plugin.json', manifest)
+        self.put('sample/.codex-plugin/plugin.json',
+                 {**manifest, 'mcpServers': './custom-mcp.json'})
+        self.put('sample/custom-mcp.json', {'mcpServers': {'sample_mcp': {
+            'type': 'stdio', 'command': 'npx', 'args': ['-y', 'sample-mcp@1.2.3']}}})
+        result = self.run_generator('sample')
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated['mcp'], {'servers': {'sample_mcp': {
+            'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3']}}})
+
+    def test_check_fails_when_placeholder_mcp_declaration_changes(self):
+        # Drift detection for the #19 output shape: editing the
+        # ${PLUGIN_ROOT} declaration after generation must fail --check.
+        manifest = {'name': 'sample', 'version': '0.1.0'}
+        self.put('sample/plugin.json', manifest)
+        self.write('sample/skills/sample-task/SKILL.md',
+                   '---\nname: sample-task\ndescription: Sample task\n---\n')
+        self.put('sample/.mcp.json', {'mcpServers': {'sample_mcp': {
+            'type': 'stdio', 'command': 'python3',
+            'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py'],
+            'cwd': '${PLUGIN_ROOT}'}}})
+        generated = self.run_generator('sample')
+        self.assertEqual(generated.returncode, 0,
+                         generated.stderr.decode('utf-8', errors='replace'))
+        committed = (self.repo / 'sample/opencode.json').read_bytes()
+        self.put('sample/.mcp.json', {'mcpServers': {'sample_mcp': {
+            'type': 'stdio', 'command': 'python3',
+            'args': ['${PLUGIN_ROOT}/scripts/other.py'],
+            'cwd': '${PLUGIN_ROOT}'}}})
+        drifted = self.run_generator('--check', 'sample')
+        self.assertNotEqual(drifted.returncode, 0)
+        self.assertIn('opencode.json',
+                      drifted.stderr.decode('utf-8', errors='replace')
+                      + drifted.stdout.decode('utf-8', errors='replace'))
+        self.assertEqual((self.repo / 'sample/opencode.json').read_bytes(), committed)
+
+    def test_untranslatable_host_placeholder_in_mcp_command_is_refused(self):
+        # OpenCode does not expand shell-style $VAR placeholders, so a
+        # declaration carrying a placeholder other than ${PLUGIN_ROOT}
+        # must fail generation instead of emitting it verbatim.
+        manifest = {'name': 'sample', 'version': '0.1.0'}
+        self.put('sample/plugin.json', manifest)
+        self.write('sample/skills/sample-task/SKILL.md',
+                   '---\nname: sample-task\ndescription: Sample task\n---\n')
+        self.put('sample/.mcp.json', {'mcpServers': {'sample_mcp': {
+            'type': 'stdio', 'command': 'python3',
+            'args': ['${SOMEWHERE_ELSE}/scripts/entrypoint.py']}}})
+        result = self.run_generator('sample')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.repo / 'sample/opencode.json').exists())
+
+    def test_check_fails_when_mcp_declaration_changes(self):
+        self.make_stdio_plugin()
+        generated = self.run_generator('sample')
+        self.assertEqual(generated.returncode, 0,
+                         generated.stderr.decode('utf-8', errors='replace'))
+        committed = (self.repo / 'sample/opencode.json').read_bytes()
+        self.put('sample/.mcp.json', {'mcpServers': {'sample_mcp': {
+            'command': 'npx', 'args': ['-y', 'sample-mcp@9.9.9']}}})
+        drifted = self.run_generator('--check', 'sample')
+        self.assertNotEqual(drifted.returncode, 0)
+        self.assertIn('opencode.json',
+                      drifted.stderr.decode('utf-8', errors='replace')
+                      + drifted.stdout.decode('utf-8', errors='replace'))
+        self.assertEqual((self.repo / 'sample/opencode.json').read_bytes(), committed)
+
+    def test_committed_mcp_plugin_configs_match_source_declarations(self):
+        expected = {
+            'figma-ui': {
+                '$schema': OPENCODE_SCHEMA,
+                'skills': ['./skills'],
+                'mcp': {'servers': {'figma_ui_mcp': {
+                    'type': 'local',
+                    'command': ['npx', '-y', 'figma-ui-mcp@2.5.26']}}},
+            },
+            'mattermost-jala': {
+                '$schema': OPENCODE_SCHEMA,
+                'mcp': {'servers': {'mattermost_jala': {
+                    'type': 'remote',
+                    'url': 'https://mattermost.jala.tech/plugins/mattermost-ai/mcp-server/mcp'}}},
+            },
+            'metabase-jala': {
+                '$schema': OPENCODE_SCHEMA,
+                'mcp': {'servers': {'metabase_jala': {
+                    'type': 'remote',
+                    'url': 'https://metabase.jala.tech/api/metabase-mcp'}}},
+            },
+        }
+        for name, config in expected.items():
+            with self.subTest(plugin=name):
+                generated = json.loads(
+                    (REPO_ROOT / name / 'opencode.json').read_text(encoding='utf-8'))
+                self.assertEqual(generated, config)
+        skills_dir = REPO_ROOT / 'figma-ui/skills'
+        self.assertTrue(any((child / 'SKILL.md').is_file()
+                            for child in skills_dir.iterdir() if child.is_dir()))
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), '--check',
+             'figma-ui', 'mattermost-jala', 'metabase-jala'],
+            capture_output=True, cwd=REPO_ROOT)
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+
+    def test_committed_google_play_console_config(self):
+        # Ticket #19: google-play-console ships its own MCP server process
+        # declared only in .mcp.json, with ${PLUGIN_ROOT} placeholders in
+        # the entrypoint arg and cwd. The committed config carries them
+        # translated to plugin-relative paths, with no placeholder left.
+        generated = json.loads(
+            (REPO_ROOT / 'google-play-console/opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated, {
+            '$schema': OPENCODE_SCHEMA,
+            'skills': ['./skills'],
+            'mcp': {'servers': {'google_play_console': {
+                'type': 'local',
+                'command': ['python3', './scripts/entrypoint.py'],
+                'cwd': '.'}}},
+        })
+        self.assertNotIn('${', json.dumps(generated))
+        plugin = REPO_ROOT / 'google-play-console'
+        server = generated['mcp']['servers']['google_play_console']
+        self.assertTrue((plugin / server['command'][1][2:]).is_file())
+        self.assertTrue(any((child / 'SKILL.md').is_file()
+                            for child in (plugin / 'skills').iterdir()
+                            if child.is_dir()))
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), '--check', 'google-play-console'],
+            capture_output=True, cwd=REPO_ROOT)
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
 
 
 if __name__ == '__main__':

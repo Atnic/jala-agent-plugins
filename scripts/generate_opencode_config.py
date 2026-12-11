@@ -6,18 +6,24 @@ manifests) remain the single source of truth. This generator derives one
 committed ``opencode.json`` per selected plugin, with plugin-relative paths,
 so OpenCode support cannot silently drift from the manifests.
 
-Ticket #17 scope: the ``gog`` pilot, skills entries only. The build is
-assembled from per-exposure helpers (skills, MCP servers, OpenCode plugin
-packages) so later tickets can add MCP translation and root aggregation
-additively. The scheduler TypeScript plugin entry (#21) is emitted by
-``_plugin_entries`` for the ``scheduler`` plugin only.
+Ticket #17 scope: the ``gog`` pilot, skills entries only. Ticket #20 widens
+the default set to the remaining skills-glue plugins; ticket #18 adds the
+MCP-bearing batch (``figma-ui``, ``mattermost-jala``, ``metabase-jala``);
+ticket #19 adds the own-MCP-server plugin (``google-play-console``), whose
+``${PLUGIN_ROOT}`` placeholders translate to plugin-relative paths; ticket
+#21 emits the scheduler TypeScript plugin entry via ``_plugin_entries``
+for the ``scheduler`` plugin only. The build is assembled from per-exposure
+helpers (skills, MCP servers, OpenCode plugin packages) so later tickets
+can add root aggregation additively.
 
 Usage:
     python3 scripts/generate_opencode_config.py [--check] [PLUGIN ...]
     python3 scripts/generate_opencode_config.py --repo-root DIR --check sample
 
-With no plugin names, the pilot set (``gog``) is generated. ``--check``
-regenerates in memory and exits 1 if a committed config is missing or stale.
+With no plugin names, the default set (``gog`` plus the #20 skills-glue
+batch plus the #18 MCP batch plus #19's ``google-play-console``) is
+generated. ``--check`` regenerates in memory and exits 1 if a committed
+config is missing or stale.
 """
 import argparse
 import json
@@ -27,8 +33,25 @@ import sys
 
 OPENCODE_SCHEMA = 'https://opencode.ai/config.json'
 OUTPUT_FILENAME = 'opencode.json'
-# Pilot plugin for #17; later tickets widen the generated set.
-DEFAULT_PLUGINS = ('gog',)
+# Default set: #17 pilot (gog), the #20 skills-glue batch, the #18 MCP
+# batch, and #19's own-MCP plugin. Scheduler (#21) is generated explicitly
+# by name; root aggregation is added by a later ticket.
+DEFAULT_PLUGINS = (
+    'gog',
+    '9router-jala',
+    'app-store-connect',
+    'crisp-jala',
+    'felix-agent',
+    'jala-app',
+    'odoo-jala-xmlrpc',
+    'mattpocock-skills-engineering',
+    'mattpocock-skills-productivity',
+    'odoo-jala-web',
+    'figma-ui',
+    'mattermost-jala',
+    'metabase-jala',
+    'google-play-console',
+)
 # Spec #16 excludes this plugin from OpenCode support entirely.
 EXCLUDED_PLUGINS = frozenset({'microsoft-office-addin'})
 PLUGIN_NAME = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*\Z')
@@ -110,12 +133,81 @@ def _skills_entries(plugin_dir, manifests, prefix='./'):
     return entries
 
 
-def _mcp_servers(plugin_dir, manifests, prefix='./'):
-    """Extension point (#18/#19): translate .mcp.json/mcp.json declarations.
-
-    Not implemented in #17: the pilot plugin declares no MCP servers.
-    """
+def _mcp_declaration(plugin_dir, manifests):
+    """First MCP declaration: manifest-pointed file, else .mcp.json, else mcp.json."""
+    candidates = []
+    for manifest in manifests:
+        declared = manifest.get('mcpServers')
+        if isinstance(declared, str) and declared.strip():
+            candidates.append(declared.strip())
+    candidates.extend(('.mcp.json', 'mcp.json'))
+    seen = set()
+    for candidate in candidates:
+        if candidate in seen or candidate.startswith(('http://', 'https://', '~/', '/')):
+            continue
+        seen.add(candidate)
+        path = (plugin_dir / candidate).resolve()
+        if path.is_relative_to(plugin_dir.resolve()) and path.is_file():
+            return _read_object(path)
     return {}
+
+
+def _translate_plugin_root(value, prefix):
+    """Substitute the host ``${PLUGIN_ROOT}`` placeholder with ``prefix``.
+
+    ``prefix`` is the path anchoring for the artifact being built: ``./``
+    for a per-plugin config (so the placeholder becomes ``.`` and
+    ``${PLUGIN_ROOT}/scripts/entrypoint.py`` becomes
+    ``./scripts/entrypoint.py``), or a longer plugin-relative prefix for
+    an aggregating config. OpenCode does not expand shell-style ``$VAR``
+    placeholders, so any placeholder left over is untranslatable.
+    """
+    root = prefix.rstrip('/') or '/'
+    return value.replace('${PLUGIN_ROOT}', root)
+
+
+def _translate_mcp_server(name, declaration, prefix='./'):
+    if not isinstance(declaration, dict):
+        raise ValueError(f'mcp.servers.{name}: expected a JSON object')
+    url = declaration.get('url')
+    if isinstance(url, str) and url:
+        # `http`/`streamable-http` both map to V2 remote. Emit no oauth or
+        # headers: OAuth is OpenCode's default (sign in via /mcps) and no
+        # source declaration in scope carries credentials.
+        return {'type': 'remote', 'url': url}
+    command = declaration.get('command')
+    if isinstance(command, str) and command:
+        args = declaration.get('args') or []
+        if not isinstance(args, list) or \
+                any(not isinstance(arg, str) for arg in args):
+            raise ValueError(f'mcp.servers.{name}.args must be an array of strings')
+        translated = [_translate_plugin_root(part, prefix)
+                      for part in (command, *args)]
+        entry = {'type': 'local', 'command': translated}
+        cwd = declaration.get('cwd')
+        if cwd is not None:
+            if not isinstance(cwd, str) or not cwd:
+                raise ValueError(f'mcp.servers.{name}.cwd must be a nonempty string')
+            entry['cwd'] = _translate_plugin_root(cwd, prefix)
+        if any('${' in part for part in entry['command']) or \
+                '${' in entry.get('cwd', ''):
+            raise ValueError(
+                f'mcp.servers.{name}: untranslatable host placeholder '
+                'in command or cwd')
+        return entry
+    raise ValueError(f'mcp.servers.{name}: expected a command or url')
+
+
+def _mcp_servers(plugin_dir, manifests, prefix='./'):
+    """Translate .mcp.json/mcp.json declarations to V2 mcp.servers entries."""
+    declaration = _mcp_declaration(plugin_dir, manifests)
+    servers = declaration.get('mcpServers')
+    if servers is None:
+        return {}
+    if not isinstance(servers, dict):
+        raise ValueError(f'{plugin_dir}: mcpServers must be an object')
+    return {name: _translate_mcp_server(name, server, prefix)
+            for name, server in servers.items()}
 
 
 def _plugin_entries(plugin_dir, manifests, prefix='./'):
@@ -303,7 +395,7 @@ def find_drift(repo_root, plugin_names):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('plugins', nargs='*', default=list(DEFAULT_PLUGINS),
-                        help='plugin directory names (default: gog pilot)')
+                        help='plugin directory names (default: default set)')
     parser.add_argument('--repo-root', type=Path,
                         default=Path(__file__).resolve().parents[1])
     parser.add_argument('--check', action='store_true',
