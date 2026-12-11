@@ -285,13 +285,13 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("tick")
     commands.add_parser("doctor")
     preflight = commands.add_parser("preflight")
-    preflight.add_argument("--engine", choices=("codex", "claude"), required=True)
+    preflight.add_argument("--engine", choices=("codex", "claude", "opencode"), required=True)
     preflight.add_argument("--session-id", required=True)
     preflight.add_argument("--native-automation", action="store_true")
     preflight.add_argument("--native-clock", action="store_true")
     for name in ("context", "set", "bind", "cancel", "hook", "nudge", "native-record", "native-forget"):
         command = commands.add_parser(name)
-        command.add_argument("--engine", choices=("codex",) if name.startswith("native-") else ("codex", "claude"), required=True)
+        command.add_argument("--engine", choices=("codex",) if name.startswith("native-") else ("codex", "claude", "opencode"), required=True)
         command.add_argument("--session-id", required=name not in ("context", "hook", "nudge"))
         if name in ("native-record", "native-forget"):
             command.add_argument("--native-id", required=True)
@@ -323,6 +323,17 @@ def main() -> None:
                               "session_id": args.session_id, "requirements": [] if available else ["same-chat automation tool"],
                               "catch_up_verified": False,
                               "catch_up": "Host-managed; powered-off latest-only catch-up is not certified"}))
+        elif args.engine == "opencode":
+            requirements = []
+            if not all(importlib.util.find_spec(name) for name in ("croniter", "psutil")):
+                requirements.extend(["private-runtime", "live-opencode-hook-receipt"])
+            else:
+                from scheduler_core import Scheduler, alive
+                receipt = Scheduler(home_path()).receipt("opencode", args.session_id)
+                if not receipt or not alive(receipt["pid"], receipt["born"]):
+                    requirements.append("live-opencode-hook-receipt")
+            print(json.dumps({"backend": "opencode-hooks", "ready": not requirements,
+                              "session_id": args.session_id, "requirements": requirements}))
         else:
             requirements = []
             if not args.native_clock:
@@ -376,7 +387,8 @@ def main() -> None:
         print(json.dumps(result))
     else:
         engine = args.engine
-        session_value = args.session_id or os.environ.get("CODEX_THREAD_ID" if engine == "codex" else "CLAUDE_SESSION_ID")
+        session_env = {"codex": "CODEX_THREAD_ID", "opencode": "OPENCODE_SESSION_ID"}.get(engine, "CLAUDE_SESSION_ID")
+        session_value = args.session_id or os.environ.get(session_env)
         if not session_value:
             raise ValueError("Pass the exact current session ID")
         session = str(session_value)
@@ -402,7 +414,7 @@ def main() -> None:
             if engine == "codex" and not receipt.get("app_launcher"):
                 raise ValueError("A supported Codex/ChatGPT desktop launcher is required for startup catch-up")
             old = next((j for j in store.list(engine) if j["session_id"] == session), None)
-            binary = shutil.which("claude") if engine == "claude" else None
+            binary = shutil.which(engine) if engine in ("claude", "opencode") else None
             if engine == "claude" and (not binary or Path(binary).suffix.lower() in (".cmd", ".bat")):
                 raise ValueError("Install the native Claude executable before scheduling")
             current_owner = host_identity(engine)

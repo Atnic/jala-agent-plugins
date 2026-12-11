@@ -8,8 +8,9 @@ so OpenCode support cannot silently drift from the manifests.
 
 Ticket #17 scope: the ``gog`` pilot, skills entries only. The build is
 assembled from per-exposure helpers (skills, MCP servers, OpenCode plugin
-packages) so later tickets can add MCP translation, the scheduler
-TypeScript plugin entry, and root aggregation additively.
+packages) so later tickets can add MCP translation and root aggregation
+additively. The scheduler TypeScript plugin entry (#21) is emitted by
+``_plugin_entries`` for the ``scheduler`` plugin only.
 
 Usage:
     python3 scripts/generate_opencode_config.py [--check] [PLUGIN ...]
@@ -118,8 +119,18 @@ def _mcp_servers(plugin_dir, manifests, prefix='./'):
 
 
 def _plugin_entries(plugin_dir, manifests, prefix='./'):
-    """Extension point (#21): entry for the scheduler TypeScript package."""
-    return []
+    """Entry for the scheduler TypeScript package (#21), when present.
+
+    Scheduler is the one plugin with a genuine OpenCode plugin package
+    (``opencode/``); every other plugin is exposed by configuration alone.
+    """
+    if manifests[0].get('name') != 'scheduler':
+        return []
+    package_dir = plugin_dir / 'opencode'
+    if not (package_dir / 'package.json').is_file():
+        return []
+    entry = _entry_for(plugin_dir, package_dir, prefix)
+    return [entry] if entry else []
 
 
 _GENERATED_KEYS = frozenset({'$schema', 'skills', 'mcp', 'plugins'})

@@ -130,6 +130,64 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.assertTrue(any((child / 'SKILL.md').is_file()
                             for child in skills_dir.iterdir() if child.is_dir()))
 
+    def make_scheduler_plugin(self):
+        manifest = {'name': 'scheduler', 'version': '0.1.4'}
+        self.put('scheduler/plugin.json', manifest)
+        self.put('scheduler/.codex-plugin/plugin.json', {**manifest, 'skills': './skills/'})
+        self.write('scheduler/skills/scheduler-task/SKILL.md',
+                   '---\nname: scheduler-task\ndescription: Scheduler task\n---\n')
+        self.put('scheduler/opencode/package.json',
+                 {'name': 'scheduler-opencode', 'version': '0.1.4', 'type': 'module'})
+
+    def test_scheduler_config_includes_skills_and_plugin_entry(self):
+        self.make_scheduler_plugin()
+        result = self.run_generator('scheduler')
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads((self.repo / 'scheduler/opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated, {
+            '$schema': OPENCODE_SCHEMA,
+            'skills': ['./skills'],
+            'plugins': ['./opencode'],
+        })
+        self.assertTrue((self.repo / 'scheduler/opencode/package.json').is_file())
+
+    def test_non_scheduler_plugin_gets_no_plugin_entry(self):
+        self.make_sample_plugin()
+        self.put('sample/opencode/package.json', {'name': 'sample-opencode', 'version': '0.1.0'})
+        result = self.run_generator('sample')
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
+        self.assertNotIn('plugins', generated)
+
+    def test_scheduler_plugin_entry_requires_the_typescript_package(self):
+        manifest = {'name': 'scheduler', 'version': '0.1.4'}
+        self.put('scheduler/plugin.json', manifest)
+        self.write('scheduler/skills/scheduler-task/SKILL.md',
+                   '---\nname: scheduler-task\ndescription: Scheduler task\n---\n')
+        result = self.run_generator('scheduler')
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads((self.repo / 'scheduler/opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated['skills'], ['./skills'])
+        self.assertNotIn('plugins', generated)
+
+    def test_committed_scheduler_config_is_in_sync(self):
+        result = subprocess.run([sys.executable, str(SCRIPT), '--check', 'scheduler'],
+                                capture_output=True, cwd=REPO_ROOT)
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads(
+            (REPO_ROOT / 'scheduler/opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated, {
+            '$schema': OPENCODE_SCHEMA,
+            'skills': ['./skills'],
+            'plugins': ['./opencode'],
+        })
+        package = json.loads(
+            (REPO_ROOT / 'scheduler/opencode/package.json').read_text(encoding='utf-8'))
+        manifest = json.loads(
+            (REPO_ROOT / 'scheduler/plugin.json').read_text(encoding='utf-8'))
+        self.assertEqual(package['version'], manifest['version'])
+
     def test_excluded_plugin_is_refused(self):
         manifest = {'name': 'microsoft-office-addin', 'version': '0.1.0'}
         self.put('microsoft-office-addin/plugin.json', manifest)

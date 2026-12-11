@@ -86,6 +86,35 @@ class HookTests(unittest.TestCase):
         self.store.finish("claude", "target", dispatch["token"], "failed", "Permission denied in CLI result")
         self.assertEqual(self.store.list()[0]["status"], "failed")
 
+    def test_opencode_idle_tick_is_suppressed_and_due_tick_supplies_saved_prompt(self):
+        job = self.prepare("opencode")
+        self.assertFalse(self.event("opencode", "UserPromptSubmit", controller(job))["continue"])
+        self.now += 3601
+        result = self.event("opencode", "UserPromptSubmit", controller(job))
+        context = json.loads(result["hookSpecificOutput"]["additionalContext"])
+        self.assertEqual(context["saved_prompt"], "Reply exactly FOUR")
+        self.assertEqual(context["engine"], "opencode")
+        self.assertEqual(context["session_id"], "target")
+        self.event("opencode", "Stop")
+        self.assertEqual(self.store.list()[0]["status"], "completed")
+        self.assertFalse(self.event("opencode", "UserPromptSubmit", controller(job))["continue"])
+
+    def test_opencode_catchup_after_downtime_runs_latest_occurrence_once(self):
+        job = self.prepare("opencode")
+        self.now += 3601 * 7
+        result = self.event("opencode", "UserPromptSubmit", controller(job))
+        context = json.loads(result["hookSpecificOutput"]["additionalContext"])
+        self.assertEqual(context["occurrence"], 1767225600.0 + 7 * 3600)
+        self.event("opencode", "Stop")
+        self.assertFalse(self.event("opencode", "UserPromptSubmit", controller(job))["continue"])
+        self.assertEqual(self.store.list()[0]["status"], "completed")
+
+    def test_opencode_manual_prompt_is_unchanged(self):
+        self.prepare("opencode")
+        self.now += 3601
+        self.assertEqual(self.event("opencode", "UserPromptSubmit", "Help with my code"), {})
+        self.assertIsNone(self.store.list()[0]["running"])
+
     def test_clock_repair_is_maintenance_only_and_has_a_stopping_condition(self):
         self.prepare("claude")
         self.now += 9 * 86400
