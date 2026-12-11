@@ -361,6 +361,209 @@ Workspace administrators can import the same marketplace from
 The importing GitHub account must be able to read the repository. Workspace
 marketplaces sync daily, and administrators can also trigger a manual sync.
 
+## Install in OpenCode
+
+Fifteen of the sixteen plugins in this repository are supported in OpenCode.
+Fourteen are **OpenCode-compatible plugins** (see `GLOSSARY.md`): Agent Plugins
+usable from OpenCode through their skills and MCP servers, with no TypeScript
+package. `scheduler` is exposed the same way for its skill and additionally
+ships the repository's one genuine **OpenCode plugin**, a TypeScript package
+described below. "OpenCode-compatible" certifies the exposure mechanism —
+skills discoverable, MCP servers connectable, CLIs invocable — not that every
+skill body is free of Codex- or Claude-specific guidance.
+
+There is no OpenCode marketplace or npm install command for these plugins.
+Distribution is a git checkout plus generated configuration: clone the
+repository somewhere stable, then merge a generated snippet into your OpenCode
+configuration (`opencode.json` or `opencode.jsonc`, global or per-project).
+
+| Plugin | OpenCode exposure | Generated config |
+| --- | --- | --- |
+| `9router-jala` | Skills only | `9router-jala/opencode.json` |
+| `app-store-connect` | Skills only | `app-store-connect/opencode.json` |
+| `crisp-jala` | Skills only | `crisp-jala/opencode.json` |
+| `felix-agent` | Skills only | `felix-agent/opencode.json` |
+| `figma-ui` | Skills + local MCP (`figma_ui_mcp`, via `npx`) | `figma-ui/opencode.json` |
+| `gog` | Skills only | `gog/opencode.json` |
+| `google-play-console` | Skills + local MCP (`google_play_console`, its own Python server) | `google-play-console/opencode.json` |
+| `jala-app` | Skills only | `jala-app/opencode.json` |
+| `mattermost-jala` | Remote MCP only (`mattermost_jala`) | `mattermost-jala/opencode.json` |
+| `mattpocock-skills-engineering` | Skills only | `mattpocock-skills-engineering/opencode.json` |
+| `mattpocock-skills-productivity` | Skills only | `mattpocock-skills-productivity/opencode.json` |
+| `metabase-jala` | Remote MCP only (`metabase_jala`) | `metabase-jala/opencode.json` |
+| `odoo-jala-web` | Skills only | `odoo-jala-web/opencode.json` |
+| `odoo-jala-xmlrpc` | Skills only | `odoo-jala-xmlrpc/opencode.json` |
+| `scheduler` | Skills + OpenCode plugin (TypeScript package over the Python core) | `scheduler/opencode.json` |
+
+### Install one plugin
+
+1. Clone the repository once, at a stable path:
+
+   ```bash
+   git clone https://github.com/Atnic/jala-agent-plugins.git
+   ```
+
+2. Open `<plugin>/opencode.json` in your checkout — for example
+   `gog/opencode.json`, which is just:
+
+   ```json
+   {
+     "$schema": "https://opencode.ai/config.json",
+     "skills": ["./skills"]
+   }
+   ```
+
+3. Merge its entries into your own `opencode.json(c)` (for example
+   `~/.config/opencode/opencode.jsonc`, or a project config). Keep a single
+   `$schema` and add the `skills`, `mcp.servers`, and — for `scheduler` —
+   `plugins` entries alongside your existing settings rather than replacing
+   the whole file.
+
+4. Adjust the path prefix once. Generated per-plugin files use plugin-relative
+   paths (`./skills`, and for `google-play-console` the server script and
+   `cwd`), and relative `skills` entries resolve from OpenCode's working
+   directory, not from the config file. Those paths only work when OpenCode
+   runs inside the plugin directory, so for a global or unrelated-project
+   config point them at your checkout — absolute paths, or `~/…` for `skills`
+   entries. For example, the `gog` snippet in a global config becomes:
+
+   ```jsonc
+   "skills": ["/absolute/path/to/jala-agent-plugins/gog/skills"]
+   ```
+
+   For a local MCP server, make the script argument and `cwd` absolute too:
+
+   ```jsonc
+   "google_play_console": {
+     "type": "local",
+     "command": ["python3", "/absolute/path/to/jala-agent-plugins/google-play-console/scripts/entrypoint.py"],
+     "cwd": "/absolute/path/to/jala-agent-plugins/google-play-console"
+   }
+   ```
+
+   Likewise, `scheduler`'s generated `plugins` entry (`./opencode` in
+   `scheduler/opencode.json`) becomes
+   `/absolute/path/to/jala-agent-plugins/scheduler/opencode` in a global
+   config — subject to the scheduler loading caveat below.
+
+5. Verify the merged config is loaded, for example with
+   `opencode debug config` and `opencode mcp list`. Then complete the selected
+   plugin's own setup (credentials, sign-in, local tools such as the `gog` CLI
+   or Figma Desktop) as described in that plugin's README linked at the top of
+   this file.
+
+### Use all plugins from a checkout
+
+The root `opencode.json` in this repository is a convenience configuration for
+working inside the checkout itself: it aggregates all fifteen supported
+plugins with repo-root-relative paths (thirteen `skills` sources, the four MCP
+servers above, and `scheduler`'s `plugins` entry `./scheduler/opencode`).
+Start OpenCode with the repository root as the working directory and it is
+discovered from there. Because its paths are repo-root-relative, do not copy
+it into a global config without the same absolute-path adjustment as above.
+
+### Remote MCP servers: OAuth sign-in
+
+`mattermost-jala` and `metabase-jala` are remote MCP servers. Their generated
+entries contain only `type` and `url` — no credentials or headers — and OAuth
+is OpenCode's default for remote servers. Sign in from OpenCode with `/mcps`
+and choose `mattermost_jala` or `metabase_jala` (or run
+`opencode mcp auth <name>`). Each user signs in as themselves, and tool calls
+run under that account's permissions; see each plugin's README for server
+prerequisites.
+
+### Google Play Console: pre-install the runtime on first use
+
+`google_play_console` is a local MCP server launched through
+`google-play-console/scripts/entrypoint.py`. On first launch, if its per-user
+Python runtime (a venv created outside the checkout) is missing dependencies,
+the entrypoint installs them from `scripts/requirements.txt` before starting
+the server; that install has a 240-second budget in
+`google-play-console/scripts/runtime.py`, while OpenCode's default MCP startup
+timeout is 30 seconds, and the generated entry sets no startup timeout. A
+first connection can therefore time out before the runtime exists. Pre-install
+it once from the checkout root, then connect:
+
+```bash
+python3 google-play-console/scripts/manage.py install-runtime
+```
+
+This needs Python 3.9+ and network access. Afterwards, follow
+[`google-play-console/README.md`](google-play-console/README.md) for account
+profiles and credentials.
+
+### Scheduler: the TypeScript plugin
+
+`scheduler/opencode/` is the one genuine OpenCode plugin in this repository:
+a small TypeScript package (`Plugin.define` with id `scheduler`; its
+`package.json` version mirrors `scheduler/plugin.json`, enforced by
+`scheduler/tests/test_opencode_package.py`) that forwards OpenCode lifecycle
+signals to the existing Python scheduling core as
+`python3 scheduler/scripts/scheduler.py hook --engine opencode`, and polls the
+core in place of a native minute clock. It is a shim over the Python core, not
+a TypeScript rewrite. See `scheduler/opencode/README.md` for its options
+(`helper`, `python`, `stateHome`, `intervalMs`, passed via the object form of
+a `plugins` entry).
+
+Install the Python runtime once — without it the hooks fail open and scheduled
+prompts do not fire:
+
+```bash
+python3 scheduler/scripts/scheduler.py install-runtime
+```
+
+That requires Python 3.11 or newer.
+
+> **Loading caveat (OpenCode v2.0.29).** The generated config loads a
+> `plugins` entry for this package (`./opencode` per-plugin,
+> `./scheduler/opencode` in the root config), and `opencode debug config`
+> shows that entry — but on OpenCode v2.0.29, probed during development, a
+> config `plugins` entry alone did not execute the package's `setup()`.
+> Do not rely on the entry by itself on that version. The verified path is
+> `.opencode/plugins/` auto-load, exercised by
+> `scheduler/tests/test_opencode_package.py`: copy the package entrypoint
+> into the project's `.opencode/plugins/` and point the shim at the Python
+> core with `SESSION_SCHEDULER_HELPER` (and `SESSION_SCHEDULER_PYTHON` if
+> `python3` is not your Python 3.11+ interpreter):
+>
+> ```bash
+> mkdir -p .opencode/plugins
+> cp /absolute/path/to/jala-agent-plugins/scheduler/opencode/src/index.ts .opencode/plugins/scheduler.ts
+> SESSION_SCHEDULER_HELPER=/absolute/path/to/jala-agent-plugins/scheduler/scripts/scheduler.py \
+> opencode
+> ```
+>
+> Re-copy the file after updating your checkout. The package is not published
+> to npm; it is consumed from this git checkout.
+
+### Not supported: `microsoft-office-addin`
+
+`microsoft-office-addin` is unsupported in OpenCode and has no generated
+`opencode.json`. It is excluded entirely rather than partially shipped: the
+plugin's core is a chat pane inside Office documents talking to a local Codex
+CLI bridge, which has no meaning in OpenCode, so its document tools are
+deferred with it instead of being exposed on their own. Its Codex install is
+unchanged; see the Codex section above and
+[`microsoft-office-addin/README.md`](microsoft-office-addin/README.md).
+
+### Regenerating the OpenCode configuration
+
+The per-plugin `opencode.json` files and the root convenience `opencode.json`
+are generated from the Agent Plugins manifests (skill directories, MCP
+declarations, plugin identity) by `scripts/generate_opencode_config.py`; do
+not hand-edit them. After changing a manifest, regenerate and commit the
+artifacts with the change:
+
+```bash
+python3 scripts/generate_opencode_config.py
+python3 scripts/generate_opencode_config.py --check
+python3 -m unittest discover -s tests
+```
+
+`--check` regenerates in memory and exits non-zero when a committed config is
+missing or stale, so drift between the manifests and the generated OpenCode
+configuration fails loudly.
+
 ## Repository layout
 
 The root repository is a plugin collection, not itself a plugin. Each top-level
