@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""Generate per-plugin OpenCode configuration from Agent Plugins manifests.
+
+The Agent Plugins manifests (canonical root ``plugin.json`` plus any host
+manifests) remain the single source of truth. This generator derives one
+committed ``opencode.json`` per selected plugin, with plugin-relative paths,
+so OpenCode support cannot silently drift from the manifests.
+
+Ticket #17 scope: the ``gog`` pilot, skills entries only. The build is
+assembled from per-exposure helpers (skills, MCP servers, OpenCode plugin
+packages) so later tickets can add MCP translation, the scheduler
+TypeScript plugin entry, and root aggregation additively.
+
+Usage:
+    python3 scripts/generate_opencode_config.py [--check] [PLUGIN ...]
+    python3 scripts/generate_opencode_config.py --repo-root DIR --check sample
+
+With no plugin names, the pilot set (``gog``) is generated. ``--check``
+regenerates in memory and exits 1 if a committed config is missing or stale.
+"""
+import argparse
+import json
+from pathlib import Path
+import re
+import sys
+
+OPENCODE_SCHEMA = 'https://opencode.ai/config.json'
+OUTPUT_FILENAME = 'opencode.json'
+# Pilot plugin for #17; later tickets widen the generated set.
+DEFAULT_PLUGINS = ('gog',)
+# Spec #16 excludes this plugin from OpenCode support entirely.
+EXCLUDED_PLUGINS = frozenset({'microsoft-office-addin'})
+PLUGIN_NAME = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*\Z')
+
+
+def _check_plugin_name(name):
+    if not isinstance(name, str) or not PLUGIN_NAME.fullmatch(name):
+        raise ValueError(f'invalid plugin name: {name!r}')
+
+
+def _read_object(path):
+    try:
+        obj = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f'{path}: {exc}') from exc
+    if not isinstance(obj, dict):
+        raise ValueError(f'{path}: expected a JSON object')
+    return obj
+
+
+def load_manifests(plugin_dir):
+    """Root manifest first, then Codex, then Claude, when present."""
+    manifests = []
+    root = plugin_dir / 'plugin.json'
+    if not root.is_file():
+        raise ValueError(f'{root}: missing portable manifest')
+    manifests.append(_read_object(root))
+    for relative in ('.codex-plugin/plugin.json', '.claude-plugin/plugin.json'):
+        path = plugin_dir / relative
+        if path.is_file():
+            manifests.append(_read_object(path))
+    return manifests
+
+
+def _contains_skills(directory):
+    if not directory.is_dir():
+        return False
+    try:
+        if any(path.is_file() for path in directory.glob('*.md')):
+            return True
+        return any((child / 'SKILL.md').is_file()
+                   for child in directory.iterdir() if child.is_dir())
+    except OSError:
+        return False
+
+
+def _entry_for(plugin_dir, target, prefix):
+    try:
+        relative = target.resolve().relative_to(plugin_dir.resolve())
+    except ValueError:
+        return None
+    return prefix + relative.as_posix()
+
+
+def _qualifying_entry(plugin_dir, raw, prefix):
+    """Plugin-relative entry for a declared skills path, or None."""
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    value = raw.strip()
+    # Only local relative declarations can be anchored to the plugin.
+    if value.startswith(('http://', 'https://', '~/', '/')):
+        return None
+    target = (plugin_dir / value).resolve()
+    if not _contains_skills(target):
+        return None
+    return _entry_for(plugin_dir, target, prefix)
+
+
+def _skills_entries(plugin_dir, manifests, prefix='./'):
+    """Skills sources: declared paths first, then the on-disk skills/ root."""
+    entries = []
+    for manifest in manifests:
+        entry = _qualifying_entry(plugin_dir, manifest.get('skills'), prefix)
+        if entry and entry not in entries:
+            entries.append(entry)
+    fallback = _qualifying_entry(plugin_dir, './skills', prefix)
+    if fallback and fallback not in entries:
+        entries.append(fallback)
+    return entries
+
+
+def _mcp_servers(plugin_dir, manifests, prefix='./'):
+    """Extension point (#18/#19): translate .mcp.json/mcp.json declarations.
+
+    Not implemented in #17: the pilot plugin declares no MCP servers.
+    """
+    return {}
+
+
+def _plugin_entries(plugin_dir, manifests, prefix='./'):
+    """Extension point (#21): entry for the scheduler TypeScript package."""
+    return []
+
+
+_GENERATED_KEYS = frozenset({'$schema', 'skills', 'mcp', 'plugins'})
+_LOCAL_MCP_KEYS = frozenset({
+    'type', 'command', 'cwd', 'environment', 'disabled', 'codemode',
+    'timeout', 'protocol', 'pool'})
+_REMOTE_MCP_KEYS = frozenset({
+    'type', 'url', 'headers', 'oauth', 'identity', 'disabled', 'codemode',
+    'timeout', 'protocol', 'pool'})
+
+
+def validate_opencode_config(config, plugin_dir=None, path_prefix='./'):
+    """Check a derived config against the published schema's emitted subset.
+
+    Mirrors https://opencode.ai/config.json for the keys this generator may
+    emit: ``skills`` in array form only, V2 ``mcp.servers`` Encoded entries,
+    and ``plugins`` string/``{package, options}`` entries. Returns errors
+    (empty when valid); skills paths must also resolve inside the plugin.
+    """
+    errors = []
+    if not isinstance(config, dict):
+        return ['config must be a JSON object']
+    for key in config:
+        if key not in _GENERATED_KEYS:
+            errors.append(f'generator must not emit unknown key: {key}')
+    if config.get('$schema') != OPENCODE_SCHEMA:
+        errors.append(f'$schema must be {OPENCODE_SCHEMA}')
+    skills = config.get('skills')
+    if skills is not None:
+        if not isinstance(skills, list) or not skills:
+            errors.append('skills must be a nonempty array of strings')
+            skills = []
+        elif any(not isinstance(entry, str) or not entry for entry in skills):
+            errors.append('skills entries must be nonempty strings')
+        string_entries = [entry for entry in skills if isinstance(entry, str)]
+        if len(set(string_entries)) != len(string_entries):
+            errors.append('skills entries must not repeat')
+        if plugin_dir is not None:
+            for entry in skills:
+                if not isinstance(entry, str) or not entry.startswith(path_prefix):
+                    errors.append(f'skills entry is not {path_prefix}-relative: {entry}')
+                    continue
+                target = (Path(plugin_dir) / entry[len(path_prefix):]).resolve()
+                if not target.is_relative_to(Path(plugin_dir).resolve()):
+                    errors.append(f'skills entry escapes plugin: {entry}')
+                elif not _contains_skills(target):
+                    errors.append(f'skills entry has no skills: {entry}')
+    servers = config.get('mcp', {}).get('servers') if isinstance(config.get('mcp'), dict) else None
+    if 'mcp' in config:
+        if not isinstance(config['mcp'], dict) or set(config['mcp']) - {'servers', 'timeout'}:
+            errors.append('mcp may only carry servers/timeout')
+        if not isinstance(servers, dict) or not servers:
+            errors.append('mcp.servers must be a nonempty object')
+        else:
+            for name, server in servers.items():
+                if not isinstance(server, dict):
+                    errors.append(f'mcp.servers.{name} must be an object')
+                elif server.get('type') == 'local':
+                    if set(server) - _LOCAL_MCP_KEYS:
+                        errors.append(f'mcp.servers.{name} has unknown keys')
+                    command = server.get('command')
+                    if not isinstance(command, list) or not command or \
+                            any(not isinstance(part, str) or not part for part in command):
+                        errors.append(f'mcp.servers.{name}.command must be a nonempty string array')
+                elif server.get('type') == 'remote':
+                    if set(server) - _REMOTE_MCP_KEYS:
+                        errors.append(f'mcp.servers.{name} has unknown keys')
+                    if not isinstance(server.get('url'), str) or not server.get('url'):
+                        errors.append(f'mcp.servers.{name}.url must be a nonempty string')
+                else:
+                    errors.append(f'mcp.servers.{name}.type must be local or remote')
+    plugins = config.get('plugins')
+    if plugins is not None:
+        if not isinstance(plugins, list) or not plugins:
+            errors.append('plugins must be a nonempty array')
+        else:
+            for entry in plugins:
+                if isinstance(entry, str):
+                    if not entry:
+                        errors.append('plugins entries must be nonempty')
+                elif isinstance(entry, dict):
+                    if set(entry) - {'package', 'options'} or \
+                            not isinstance(entry.get('package'), str) or not entry.get('package'):
+                        errors.append('plugins object entries need a package and may carry options')
+                    elif 'options' in entry and not isinstance(entry['options'], dict):
+                        errors.append('plugins options must be an object')
+                else:
+                    errors.append('plugins entries must be strings or package objects')
+    if not skills and not servers and not plugins:
+        errors.append('config exposes no skills, MCP servers, or plugins')
+    return errors
+
+
+def build_plugin_config(plugin_dir, path_prefix='./'):
+    """Derived OpenCode configuration for one plugin directory."""
+    plugin_dir = Path(plugin_dir)
+    if plugin_dir.name in EXCLUDED_PLUGINS:
+        raise ValueError(
+            f'{plugin_dir}: excluded from OpenCode support (spec #16)')
+    manifests = load_manifests(plugin_dir)
+    name = manifests[0].get('name')
+    if not isinstance(name, str) or not name:
+        raise ValueError(f'{plugin_dir}/plugin.json: invalid plugin name')
+    config = {'$schema': OPENCODE_SCHEMA}
+    skills = _skills_entries(plugin_dir, manifests, path_prefix)
+    if skills:
+        config['skills'] = skills
+    servers = _mcp_servers(plugin_dir, manifests, path_prefix)
+    if servers:
+        config['mcp'] = {'servers': servers}
+    plugins = _plugin_entries(plugin_dir, manifests, path_prefix)
+    if plugins:
+        config['plugins'] = plugins
+    errors = validate_opencode_config(config, plugin_dir, path_prefix)
+    if errors:
+        raise ValueError(f'{plugin_dir}: ' + '; '.join(errors))
+    return config
+
+
+def render_config(config):
+    return json.dumps(config, indent=2, ensure_ascii=False) + '\n'
+
+
+def _rendered_configs(repo_root, plugin_names):
+    repo_root = Path(repo_root)
+    rendered = {}
+    for name in plugin_names:
+        _check_plugin_name(name)
+        plugin_dir = repo_root / name
+        rendered[plugin_dir / OUTPUT_FILENAME] = render_config(
+            build_plugin_config(plugin_dir))
+    return rendered
+
+
+def generate(repo_root, plugin_names):
+    """Write generated configs; returns the paths written."""
+    rendered = _rendered_configs(repo_root, plugin_names)
+    for path, text in rendered.items():
+        path.write_text(text, encoding='utf-8')
+    return list(rendered)
+
+
+def find_drift(repo_root, plugin_names):
+    """Committed-vs-regenerated differences; empty when in sync."""
+    repo_root = Path(repo_root)
+    drift = []
+    rendered = {}
+    for name in plugin_names:
+        _check_plugin_name(name)
+        plugin_dir = repo_root / name
+        path = plugin_dir / OUTPUT_FILENAME
+        try:
+            rendered[path] = render_config(build_plugin_config(plugin_dir))
+        except (OSError, ValueError) as exc:
+            drift.append(f'{path}: {exc}')
+    for path, text in rendered.items():
+        if not path.is_file():
+            drift.append(f'{path}: missing generated config')
+            continue
+        try:
+            committed = path.read_text(encoding='utf-8')
+        except (OSError, ValueError) as exc:
+            drift.append(f'{path}: unreadable generated config: {exc}')
+            continue
+        if committed != text:
+            drift.append(f'{path}: differs from generated config')
+    return drift
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('plugins', nargs='*', default=list(DEFAULT_PLUGINS),
+                        help='plugin directory names (default: gog pilot)')
+    parser.add_argument('--repo-root', type=Path,
+                        default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--check', action='store_true',
+                        help='verify committed configs match regeneration; '
+                             'exit 1 on drift without writing')
+    args = parser.parse_args(argv)
+    if not args.repo_root.is_dir():
+        parser.error('repository root must be a directory')
+    if args.check:
+        try:
+            drift = find_drift(args.repo_root, args.plugins)
+        except (OSError, ValueError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        if drift:
+            for line in drift:
+                print(line, file=sys.stderr)
+            return 1
+        print('generated OpenCode configs are in sync')
+        return 0
+    try:
+        written = generate(args.repo_root, args.plugins)
+    except (OSError, ValueError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    for path in written:
+        print(f'wrote {path}')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
