@@ -146,46 +146,92 @@ class HostSetupTests(unittest.TestCase):
         self.assertEqual(document["model"], "opus")
         self.assertNotIn("env", document)
 
-    def test_setup_claude_adds_catalog_to_available_models_and_picker(self):
+    def test_setup_claude_adds_only_default_model_to_available_and_picker(self):
         self.claude_config.write_text(json.dumps({
             "availableModels": ["opus", "custom-model"],
             "modelPicker": {"options": [{"model": "my-row", "label": "Mine"}]},
             "env": {"MY_FLAG": "1"},
         }))
-        catalog = {"data": [{"id": "9router-jala"}, {"id": "xai/grok-test"}, {"id": "plain/model"}]}
-        payload = json.dumps(catalog).encode()
         self.values["key"] = "test-claude-secret"
-        with patch.object(gateway, "send", return_value=(payload, "application/json")):
-            result, output, error = self.command("setup-claude", "--reuse-saved-key")
-            self.assertEqual((result, error), (0, ""), output)
-            document = json.loads(self.claude_config.read_text())
-            self.assertEqual(document["availableModels"],
-                             ["opus", "custom-model", "9router-jala", "xai/grok-test", "plain/model"])
-            rows = document["modelPicker"]["options"]
-            self.assertEqual(rows[0], {"model": "my-row", "label": "Mine"})
-            self.assertEqual([row["model"] for row in rows],
-                             ["my-row", "9router-jala", "xai/grok-test", "plain/model"])
-            self.assertEqual(rows[1]["label"], "9Router JALA")
-            self.assertEqual(rows[2]["label"], "xai/grok-test")
+        result, output, error = self.command("setup-claude", "--reuse-saved-key")
+        self.assertEqual((result, error), (0, ""), output)
+        document = json.loads(self.claude_config.read_text())
+        # Only the combo model is added; existing entries/rows survive.
+        self.assertEqual(document["availableModels"], ["opus", "custom-model", "9router-jala"])
+        self.assertEqual(document["modelPicker"]["options"],
+                         [{"model": "my-row", "label": "Mine"},
+                          {"model": "9router-jala", "label": "9Router JALA"}])
 
-            result, output, error = self.command("revert-claude")
-            self.assertEqual((result, error), (0, ""), output)
+        result, output, error = self.command("revert-claude")
+        self.assertEqual((result, error), (0, ""), output)
         document = json.loads(self.claude_config.read_text())
         self.assertEqual(document["availableModels"], ["opus", "custom-model"])
         self.assertEqual(document["modelPicker"], {"options": [{"model": "my-row", "label": "Mine"}]})
         self.assertEqual(document["env"], {"MY_FLAG": "1"})
         self.assertNotIn("model", document)
 
-    def test_setup_claude_catalog_failure_leaves_settings_unchanged(self):
+    def test_setup_opencode_with_extra_model_adds_only_requested_alias(self):
+        catalog = {"data": [
+            {"id": "9router-jala"},
+            {"id": "9router-farid", "capabilities": {"tools": True, "vision": True, "reasoning": True},
+             "context_length": 1000000, "max_completion_tokens": 128000},
+            {"id": "xai/grok-test"},
+        ]}
+        payload = json.dumps(catalog).encode()
+        self.values["key"] = "test-opencode-secret"
+        with patch.object(gateway, "send", return_value=(payload, "application/json")):
+            result, output, error = self.command("setup-opencode", "--reuse-saved-key", "--model", "9router-farid")
+        self.assertEqual((result, error), (0, ""), output)
+        document = json.loads(self.opencode_config.read_text())
+        models = document["providers"]["9router-jala"]["models"]
+        self.assertEqual(set(models), {"9router-jala", "9router-farid"})
+        self.assertEqual(models["9router-jala"], {"name": "9Router JALA", "modelID": "9router-jala"})
+        farid = models["9router-farid"]
+        self.assertEqual(farid["modelID"], "9router-farid")
+        self.assertEqual(farid["capabilities"]["tools"], True)
+        self.assertEqual(farid["capabilities"]["input"], ["text", "image"])
+        self.assertEqual(farid["limit"], {"context": 1000000, "output": 128000})
+
+    def test_setup_opencode_unknown_extra_model_is_rejected_before_writing(self):
+        self.opencode_config.parent.mkdir(parents=True, exist_ok=True)
         original = '{"theme": "keep"}\n'
-        self.claude_config.write_text(original)
-        self.values["key"] = "test-claude-secret"
-        ok = (b'{"data":[]}', "application/json")
-        with patch.object(gateway, "send", side_effect=[ok, ValueError("boom")]):
-            result, output, error = self.command("setup-claude", "--reuse-saved-key")
+        self.opencode_config.write_text(original)
+        self.values["key"] = "test-opencode-secret"
+        with patch.object(gateway, "send", return_value=(b'{"data":[{"id":"9router-jala"}]}', "application/json")):
+            result, output, error = self.command("setup-opencode", "--reuse-saved-key", "--model", "nope/model")
         self.assertEqual(result, 1)
-        self.assertIn("setup-claude --reuse-saved-key", error)
-        self.assertEqual(self.claude_config.read_text(), original)
+        self.assertIn("not found in the JALA gateway catalog", error)
+        self.assertIn("nope/model", error)
+        self.assertEqual(self.opencode_config.read_text(), original)
+
+    def test_setup_claude_with_extra_model_adds_only_requested_alias(self):
+        self.claude_config.write_text(json.dumps({
+            "availableModels": ["opus"],
+            "modelPicker": {"options": [{"model": "my-row", "label": "Mine"}]},
+            "env": {"MY_FLAG": "1"},
+        }))
+        catalog = {"data": [{"id": "9router-farid"}, {"id": "xai/grok-test"}]}
+        payload = json.dumps(catalog).encode()
+        self.values["key"] = "test-claude-secret"
+        with patch.object(gateway, "send", return_value=(payload, "application/json")):
+            result, output, error = self.command("setup-claude", "--reuse-saved-key", "--model", "9router-farid")
+            self.assertEqual((result, error), (0, ""), output)
+            document = json.loads(self.claude_config.read_text())
+            self.assertEqual(document["availableModels"], ["opus", "9router-jala", "9router-farid"])
+            self.assertEqual([row["model"] for row in document["modelPicker"]["options"]],
+                             ["my-row", "9router-jala", "9router-farid"])
+            result, output, error = self.command("revert-claude")
+            self.assertEqual((result, error), (0, ""), output)
+        document = json.loads(self.claude_config.read_text())
+        self.assertEqual(document["availableModels"], ["opus"])
+        self.assertEqual(document["modelPicker"], {"options": [{"model": "my-row", "label": "Mine"}]})
+        self.assertEqual(document["env"], {"MY_FLAG": "1"})
+
+    def test_setup_detected_codex_rejects_extra_models(self):
+        self.values["key"] = "test-detected-secret"
+        result, output, error = self.command("setup-detected", "--host", "codex", "--reuse-saved-key", "--model", "9router-farid")
+        self.assertEqual(result, 1)
+        self.assertIn("supported for OpenCode and Claude Code setup only", error)
 
     def test_detect_host_markers(self):
         cases = {
@@ -285,53 +331,20 @@ class HostSetupTests(unittest.TestCase):
             document["providers"]["9router-jala"]["settings"]["apiKey"],
             "test-browser-opencode")
 
-    def test_setup_opencode_adds_live_catalog_models(self):
-        catalog = {"data": [
-            {"id": "9router-jala", "capabilities": {"tools": True, "vision": True, "reasoning": True},
-             "context_length": 1000000, "max_completion_tokens": 128000},
-            {"id": "xai/grok-test", "capabilities": {"tools": True, "vision": False, "reasoning": True},
-             "context_length": 500000, "max_completion_tokens": 500000},
-            {"id": "plain/model-no-caps"},
-        ]}
-        payload = json.dumps(catalog).encode()
+    def test_setup_opencode_adds_only_default_model_and_preserves_custom(self):
         self.opencode_config.parent.mkdir(parents=True, exist_ok=True)
         self.opencode_config.write_text(json.dumps({"providers": {"9router-jala": {
             "models": {"my-alias": {"modelID": "custom-1", "name": "Mine"}}}}}))
         self.values["key"] = "test-opencode-secret"
-        with patch.object(gateway, "send", return_value=(payload, "application/json")):
-            result, output, error = self.command("setup-opencode", "--reuse-saved-key")
+        result, output, error = self.command("setup-opencode", "--reuse-saved-key")
         self.assertEqual((result, error), (0, ""), output)
         document = json.loads(self.opencode_config.read_text())
         models = document["providers"]["9router-jala"]["models"]
-        self.assertEqual(set(models), {"9router-jala", "xai/grok-test", "plain/model-no-caps", "my-alias"})
-        combo = models["9router-jala"]
-        self.assertEqual(combo["modelID"], "9router-jala")
-        self.assertEqual(combo["name"], "9Router JALA")
-        self.assertEqual(combo["capabilities"]["input"], ["text", "image"])
-        self.assertEqual(combo["limit"], {"context": 1000000, "output": 128000})
-        grok = models["xai/grok-test"]
-        self.assertEqual(grok["modelID"], "xai/grok-test")
-        self.assertEqual(grok["capabilities"]["tools"], True)
-        self.assertEqual(grok["capabilities"]["input"], ["text"])
-        self.assertEqual(grok["capabilities"]["reasoning"], {"supported": True})
-        self.assertEqual(grok["limit"], {"context": 500000, "output": 500000})
-        plain = models["plain/model-no-caps"]
-        self.assertEqual(plain["modelID"], "plain/model-no-caps")
-        self.assertNotIn("limit", plain)
+        # Only the combo model is added; a hand-added model is preserved.
+        self.assertEqual(set(models), {"9router-jala", "my-alias"})
+        self.assertEqual(models["9router-jala"],
+                         {"name": "9Router JALA", "modelID": "9router-jala"})
         self.assertEqual(models["my-alias"], {"modelID": "custom-1", "name": "Mine"})
-
-    def test_setup_opencode_catalog_failure_leaves_config_unchanged(self):
-        self.opencode_config.parent.mkdir(parents=True, exist_ok=True)
-        original = '{"theme": "keep"}\n'
-        self.opencode_config.write_text(original)
-        self.values["key"] = "test-opencode-secret"
-        ok = (b'{"data":[]}', "application/json")
-        with patch.object(gateway, "send", side_effect=[ok, ValueError("boom")]):
-            result, output, error = self.command("setup-opencode", "--reuse-saved-key")
-        self.assertEqual(result, 1)
-        self.assertIn("setup-opencode --reuse-saved-key", error)
-        self.assertEqual(self.opencode_config.read_text(), original)
-        self.assertEqual(self.values["key"], "test-opencode-secret")
 
     def test_jsonc_strip_preserves_string_contents(self):
         stripped = gateway._strip_jsonc('{"a": "https://x.example//y", /* note */ "b": 1,}')

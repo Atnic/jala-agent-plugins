@@ -1,6 +1,6 @@
 # 9Router JALA
 
-Version: `0.3.2`. A skills package for Codex, OpenCode, and Claude Code that uses a
+Version: `0.3.3`. A skills package for Codex, OpenCode, and Claude Code that uses a
 hosted [JALA 9Router gateway](https://9router.jala.tech) for chat, images, audio, embeddings, and web tools.
 
 ## Requirements and API key setup
@@ -156,10 +156,13 @@ a `9router-jala` provider (`@opencode/ai/providers/openai-compatible`,
 plaintext) into the global OpenCode config (`OPENCODE_CONFIG_DIR`, else
 `$XDG_CONFIG_HOME/opencode`, else `~/.config/opencode`; an existing
 `opencode.jsonc` wins over `opencode.json`), sets the top-level `model`
-to `9router-jala/9router-jala`, and adds every model from the live chat
-catalog (`/v1/models`) to the provider's model map with its reported tools,
-input types, reasoning support, and context/output limits (the JALA combo
-stays the default; models you added by hand under the provider are preserved). Unrelated settings, other providers, and
+to `9router-jala/9router-jala`. The provider's model map contains only the
+`9router-jala` combo model by default (matching the single-model Codex
+catalog); pass `--model <gateway-alias>` (repeatable, e.g. `--model
+9router-farid`) to also list specific models — each is validated against the
+live catalog and added with its reported tools/input/reasoning/limits, and
+unknown aliases are rejected before writing. Models you added by hand under
+the provider are preserved. Unrelated settings, other providers, and
 other models are preserved; the file is rewritten as plain JSON, so JSONC
 comments are not preserved. OpenCode reloads configuration automatically.
 `gateway.py revert-opencode` preserves the provider key first, then removes
@@ -173,18 +176,20 @@ Say “Setup Claude” (or bare “Setup” inside Claude Code). Run
 into `settings.json` (`CLAUDE_CONFIG_DIR`, else `~/.claude`)
 `env.ANTHROPIC_BASE_URL` (the JALA gateway), `env.ANTHROPIC_AUTH_TOKEN` (the
 key, plaintext), `ANTHROPIC_DEFAULT_*_MODEL` pins to `9router-jala` for every
-alias, and the top-level `model`. Unrelated settings and other `env` keys are
-preserved. Setup also fetches the live chat catalog and adds every gateway
-model ID to `availableModels` and as a `modelPicker` row (picker rows
-require Claude Code v2.1.242 or later), merging with any existing entries
-and rows, so all gateway models are selectable in `/model`; the combo stays
-the default. If Claude previously pointed at another gateway through these
+alias, and the top-level `model`. Only the combo model is listed by default:
+setup adds `9router-jala` to `availableModels` and as a `modelPicker` row
+(picker rows require Claude Code v2.1.242 or later), merging with any
+existing entries and rows. Pass `--model <gateway-alias>` (repeatable, e.g.
+`--model 9router-farid`) to also list specific models — validated against
+the live catalog, unknown aliases rejected before writing. Unrelated
+settings and other `env` keys are preserved. If Claude previously pointed at another gateway through these
 variables, setup replaces them and revert does not restore the previous
 gateway. Start a new Claude Code session to apply. `gateway.py revert-claude`
 preserves the token first, then removes only the setup-owned values (each
-only while it still holds the setup value) plus the catalog snapshot
-(entries/rows fetched live at revert time; if that fetch fails they are left
-and reported as remaining references).
+only while it still holds the setup value) plus the listed models (combo and
+any `--model` extras, identified by a live catalog fetch at revert time; if
+that fetch fails only the combo is removed and the picker keys are reported
+as remaining references).
 
 For a bare “Setup” / “Revert Setup” without a named host, the agent runs the
 detected harness's command above; the helper fallbacks are

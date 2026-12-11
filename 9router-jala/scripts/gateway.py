@@ -491,18 +491,40 @@ def opencode_config_path():
     return directory / "opencode.jsonc"
 
 
-def _opencode_model_entry(entry):
-    """Map one live-catalog entry to an OpenCode provider model entry.
+def fetch_gateway_models(key):
+    """Fetch the live chat catalog (used to validate requested --model adds)."""
+    try:
+        data, content_type = send("/v1/models", key)
+        result = json.loads(data)
+    except (ValueError, OSError):
+        raise ProviderSetupError("Could not fetch the JALA model catalog; configuration unchanged.") from None
+    if content_type != "application/json" or not isinstance(result, dict) or not isinstance(result.get("data"), list):
+        raise ProviderSetupError("Gateway did not return a model list; configuration unchanged.")
+    return [entry for entry in result["data"]
+            if isinstance(entry, dict) and isinstance(entry.get("id"), str) and entry["id"]]
 
-    Only documented V2 fields are emitted, and only from catalog values
-    the gateway actually reported: ``modelID``, ``name``,
-    ``capabilities`` (tools/input/output/reasoning.supported), and
-    ``limit`` (context/output). Anything unknown is omitted so
-    OpenCode's documented fallbacks apply instead of invented values.
+
+def _validated_extra_models(add_models, catalog_entries):
+    """Return catalog entries for requested model IDs, or raise sanitized."""
+    if not add_models:
+        return []
+    by_id = {entry["id"]: entry for entry in catalog_entries}
+    unknown = [model_id for model_id in dict.fromkeys(add_models) if model_id not in by_id]
+    if unknown:
+        raise ProviderSetupError(
+            "Model(s) not found in the JALA gateway catalog: " + ", ".join(unknown) + "; configuration unchanged.")
+    return [by_id[model_id] for model_id in dict.fromkeys(add_models)]
+
+
+def _opencode_model_entry(entry):
+    """Map one catalog entry to an OpenCode model entry (extras only).
+
+    Only documented V2 fields are emitted, from catalog values the
+    gateway actually reported; unknown values are omitted so OpenCode's
+    documented fallbacks apply instead of invented ones.
     """
-    model_id = entry.get("id")
-    mapped = {"name": "9Router JALA" if model_id == OPENCODE_PROVIDER else model_id,
-              "modelID": model_id}
+    model_id = entry["id"]
+    mapped = {"name": model_id, "modelID": model_id}
     capabilities = entry.get("capabilities") if isinstance(entry.get("capabilities"), dict) else {}
     oc_capabilities = {}
     if isinstance(capabilities.get("tools"), bool):
@@ -527,24 +549,7 @@ def _opencode_model_entry(entry):
     return model_id, mapped
 
 
-def fetch_gateway_models(key):
-    """Fetch the live chat catalog (for OpenCode models and Claude picker rows)."""
-    try:
-        data, content_type = send("/v1/models", key)
-        result = json.loads(data)
-    except (ValueError, OSError) as error:
-        raise ProviderSetupError("Could not fetch the JALA model catalog; configuration unchanged.") from None
-    if content_type != "application/json" or not isinstance(result, dict) or not isinstance(result.get("data"), list):
-        raise ProviderSetupError("Gateway did not return a model list; configuration unchanged.")
-    return [entry for entry in result["data"]
-            if isinstance(entry, dict) and isinstance(entry.get("id"), str) and entry["id"]]
-
-
-# Backwards-compatible alias (the catalog feeds more than OpenCode now).
-fetch_opencode_models = fetch_gateway_models
-
-
-def merge_opencode_config(existing, key, catalog_entries=None):
+def merge_opencode_config(existing, key, extra_entries=None):
     document = parse_json_config(existing, "OpenCode config")
     providers = document.get("providers")
     if providers is not None and not isinstance(providers, dict):
@@ -576,12 +581,19 @@ def merge_opencode_config(existing, key, catalog_entries=None):
         if models is None:
             models = {}
             provider["models"] = models
-        catalog = {}
-        for entry in catalog_entries or []:
+        # Only the default combo model is added by default (matching the
+        # single-model Codex catalog), plus any explicitly requested
+        # --model aliases. Models already under the provider, e.g.
+        # hand-added by the user, are preserved untouched.
+        existing_entry = models.get(OPENCODE_PROVIDER)
+        if existing_entry is not None and not isinstance(existing_entry, dict):
+            raise ValueError("incompatible model entry")
+        models[OPENCODE_PROVIDER] = {**(existing_entry or {}),
+                                      "name": "9Router JALA", "modelID": OPENCODE_PROVIDER}
+        for entry in extra_entries or []:
             model_id, mapped = _opencode_model_entry(entry)
-            catalog[model_id] = mapped
-        catalog.setdefault(OPENCODE_PROVIDER, {"name": "9Router JALA", "modelID": OPENCODE_PROVIDER})
-        for model_id, mapped in catalog.items():
+            if model_id == OPENCODE_PROVIDER:
+                continue
             existing_entry = models.get(model_id)
             if existing_entry is not None and not isinstance(existing_entry, dict):
                 raise ValueError("incompatible model entry")
@@ -593,22 +605,20 @@ def merge_opencode_config(existing, key, catalog_entries=None):
     return merged
 
 
-def prepare_opencode_config(key, catalog_entries=None):
+def prepare_opencode_config(key, extra_entries=None):
     path = opencode_config_path()
     existing = _read_host_config(path, "OpenCode config")
-    return path, merge_opencode_config(existing, key, catalog_entries)
+    return path, merge_opencode_config(existing, key, extra_entries)
 
 
 def validate_opencode_config():
     prepare_opencode_config("configuration-preflight-placeholder")
 
 
-def configure_opencode(key):
-    # Fetch before writing anything: a catalog failure leaves the
-    # existing config untouched and verify_and_save offers the
-    # --reuse-saved-key retry (the credential is already saved by then).
-    catalog_entries = fetch_gateway_models(key)
-    path, merged = prepare_opencode_config(key, catalog_entries)
+def configure_opencode(key, add_models=()):
+    # Validate requested models against the live catalog before writing.
+    extras = _validated_extra_models(add_models, fetch_gateway_models(key)) if add_models else []
+    path, merged = prepare_opencode_config(key, extras)
     _write_host_config(path, merged, "OpenCode configuration")
     return path
 
@@ -686,19 +696,7 @@ def claude_settings_path():
     return claude_config_directory() / "settings.json"
 
 
-def _claude_catalog_ids(catalog_entries):
-    """Gateway catalog IDs for Claude picker/allowlist, combo first."""
-    ids = []
-    for entry in catalog_entries or []:
-        model_id = entry.get("id") if isinstance(entry, dict) else None
-        if isinstance(model_id, str) and model_id and model_id not in ids:
-            ids.append(model_id)
-    if CLAUDE_MODEL in ids:
-        ids.remove(CLAUDE_MODEL)
-    return [CLAUDE_MODEL, *ids]
-
-
-def merge_claude_settings(existing, key, catalog_entries=None):
+def merge_claude_settings(existing, key, add_model_ids=()):
     document = parse_json_config(existing, "Claude settings")
     env = document.get("env")
     if env is not None and not isinstance(env, dict):
@@ -724,9 +722,16 @@ def merge_claude_settings(existing, key, catalog_entries=None):
         for name in CLAUDE_DEFAULT_MODEL_ENV:
             env[name] = CLAUDE_MODEL
         document["model"] = CLAUDE_MODEL
-        catalog_ids = _claude_catalog_ids(catalog_entries)
+        # Only the default combo model, plus any explicitly requested
+        # --model aliases, are allowlisted/picker-listed (matching the
+        # single-model Codex catalog and OpenCode setup); existing
+        # entries and picker rows are preserved.
+        model_ids = [CLAUDE_MODEL]
+        for model_id in add_model_ids or ():
+            if model_id not in model_ids:
+                model_ids.append(model_id)
         merged_available = list(available or [])
-        for model_id in catalog_ids:
+        for model_id in model_ids:
             if model_id not in merged_available:
                 merged_available.append(model_id)
         document["availableModels"] = merged_available
@@ -735,7 +740,7 @@ def merge_claude_settings(existing, key, catalog_entries=None):
             document["modelPicker"] = picker
         options = list(picker.get("options") or [])
         listed = {row["model"] for row in options}
-        for model_id in catalog_ids:
+        for model_id in model_ids:
             if model_id not in listed:
                 options.append({"model": model_id,
                                 "label": "9Router JALA" if model_id == CLAUDE_MODEL else model_id})
@@ -747,21 +752,19 @@ def merge_claude_settings(existing, key, catalog_entries=None):
     return merged
 
 
-def prepare_claude_settings(key, catalog_entries=None):
+def prepare_claude_settings(key, add_model_ids=()):
     path = claude_settings_path()
     existing = _read_host_config(path, "Claude settings")
-    return path, merge_claude_settings(existing, key, catalog_entries)
+    return path, merge_claude_settings(existing, key, add_model_ids)
 
 
 def validate_claude_settings():
     prepare_claude_settings("configuration-preflight-placeholder")
 
 
-def configure_claude(key):
-    # As with OpenCode, fetch before writing: a catalog failure leaves
-    # settings untouched and verify_and_save offers the retry.
-    catalog_entries = fetch_gateway_models(key)
-    path, merged = prepare_claude_settings(key, catalog_entries)
+def configure_claude(key, add_models=()):
+    extras = _validated_extra_models(add_models, fetch_gateway_models(key)) if add_models else []
+    path, merged = prepare_claude_settings(key, [entry["id"] for entry in extras])
     _write_host_config(path, merged, "Claude configuration")
     return path
 
@@ -833,10 +836,11 @@ def revert_claude():
         document.pop("env", None)
     if owned_model:
         del document["model"]
-    # Remove the catalog snapshot setup wrote (availableModels entries
-    # and modelPicker rows), identified by a live catalog fetch. When
-    # the fetch is unavailable, leave both keys and report them as
-    # remaining references instead of guessing which entries are ours.
+    # Remove the combo and any requested --model extras setup added to
+    # the allowlist/picker, identified by a live catalog fetch (extras
+    # have no sidecar record). If the fetch is unavailable, remove only
+    # the combo and report the picker keys as remaining references
+    # rather than guessing which other entries are ours.
     references = []
     fetch_key = literal_token
     if fetch_key is None:
@@ -847,28 +851,28 @@ def revert_claude():
     catalog_ids = None
     if fetch_key:
         try:
-            catalog_ids = _claude_catalog_ids(fetch_gateway_models(fetch_key))
+            catalog_ids = {CLAUDE_MODEL} | {entry["id"] for entry in fetch_gateway_models(fetch_key)}
         except (ProviderSetupError, ValueError, OSError):
             catalog_ids = None
+    remove_ids = catalog_ids if catalog_ids is not None else {CLAUDE_MODEL}
+    if isinstance(document.get("availableModels"), list):
+        remaining = [item for item in document["availableModels"] if item not in remove_ids]
+        if remaining:
+            document["availableModels"] = remaining
+        else:
+            del document["availableModels"]
+    picker = document.get("modelPicker")
+    if isinstance(picker, dict) and isinstance(picker.get("options"), list):
+        remaining = [row for row in picker["options"]
+                     if not (isinstance(row, dict) and row.get("model") in remove_ids)]
+        if remaining:
+            picker["options"] = remaining
+        else:
+            del document["modelPicker"]
     if catalog_ids is None:
         for key_name in ("availableModels", "modelPicker"):
             if key_name in document:
                 references.append(key_name)
-    else:
-        if isinstance(document.get("availableModels"), list):
-            remaining = [item for item in document["availableModels"] if item not in catalog_ids]
-            if remaining:
-                document["availableModels"] = remaining
-            else:
-                del document["availableModels"]
-        picker = document.get("modelPicker")
-        if isinstance(picker, dict) and isinstance(picker.get("options"), list):
-            remaining = [row for row in picker["options"]
-                         if not (isinstance(row, dict) and row.get("model") in catalog_ids)]
-            if remaining:
-                picker["options"] = remaining
-            else:
-                del document["modelPicker"]
     reverted = json.dumps(document, ensure_ascii=False, indent=2) + "\n"
     json.loads(reverted)
     _write_host_config(path, reverted, "Claude configuration")
@@ -1123,14 +1127,17 @@ def setup():
     print("API key verified and saved locally. Ready to use JALA 9Router.")
 
 
-def verify_and_save(key, configure=False):
+def verify_and_save(key, configure=False, add_models=()):
     """Verify and save the key, then optionally configure a host provider.
 
     ``configure`` accepts ``False`` (credential only), ``True``/``"codex"``
-    (legacy meaning), or ``"opencode"``/``"claude"``.
+    (legacy meaning), or ``"opencode"``/``"claude"``. ``add_models`` are
+    extra gateway model IDs to include (OpenCode/Claude only).
     """
     key = validate_key(key)
     host = _setup_host(configure)
+    if add_models and host == "codex":
+        raise ValueError("Adding models with --model is supported for OpenCode and Claude Code setup only.")
     if host:
         HOST_VALIDATORS[host]()
     data, content_type = send("/v1/models", key)
@@ -1148,7 +1155,10 @@ def verify_and_save(key, configure=False):
         raise
     if host:
         try:
-            HOST_CONFIGURERS[host](key)
+            if host in ("opencode", "claude"):
+                HOST_CONFIGURERS[host](key, add_models)
+            else:
+                HOST_CONFIGURERS[host](key)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             if host == "codex":
                 details = str(error) if isinstance(error, CodexSetupError) else "Model catalog unchanged. Codex configuration unchanged."
@@ -1159,8 +1169,10 @@ def verify_and_save(key, configure=False):
     return None
 
 
-def setup_server(configure=False):
+def setup_server(configure=False, add_models=()):
     host = _setup_host(configure)
+    if add_models and host == "codex":
+        raise ValueError("Adding models with --model is supported for OpenCode and Claude Code setup only.")
     if host:
         HOST_VALIDATORS[host]()
     token = secrets.token_urlsafe(32)
@@ -1216,7 +1228,7 @@ def setup_server(configure=False):
                 payload = json.loads(self.rfile.read(length))
                 if not isinstance(payload, dict) or not isinstance(payload.get("key"), str):
                     raise ValueError("Enter a valid API key.")
-                verify_and_save(payload["key"].strip(), configure=host or False)
+                verify_and_save(payload["key"].strip(), configure=host or False, add_models=add_models)
             except ProviderSetupError as error:
                 self.reply(400, json.dumps({"error": str(error)}).encode())
                 return
@@ -1248,9 +1260,9 @@ REVERT_APPLY_HINTS = {
 }
 
 
-def setup_web(open_browser=True, configure=False):
+def setup_web(open_browser=True, configure=False, add_models=()):
     host = _setup_host(configure)
-    with setup_server(configure=host or False) as server:
+    with setup_server(configure=host or False, add_models=add_models) as server:
         print("Open this local API-key form: " + server.setup_url, flush=True)
         print("Session closes after saving or after 15 minutes. Ctrl+C cancels.", flush=True)
         if open_browser:
@@ -1273,12 +1285,14 @@ def _detected_host(requested="auto"):
     return host
 
 
-def run_host_setup(host, reuse_saved_key=False, no_open=False):
+def run_host_setup(host, reuse_saved_key=False, no_open=False, add_models=()):
+    if add_models and host == "codex":
+        raise ValueError("Adding models with --model is supported for OpenCode and Claude Code setup only.")
     if reuse_saved_key:
-        verify_and_save(load_key(), configure=host)
+        verify_and_save(load_key(), configure=host, add_models=add_models)
         print("Saved API key verified. " + HOST_DISPLAY[host] + " configuration updated; " + SETUP_APPLY_HINTS[host] + ".")
     else:
-        setup_web(not no_open, configure=host)
+        setup_web(not no_open, configure=host, add_models=add_models)
 
 
 def run_host_revert(host):
@@ -1307,12 +1321,16 @@ def main():
         setup_host_parser = commands.add_parser(f"setup-{host}", help=f"Configure {HOST_DISPLAY[host]} to use the JALA 9Router provider")
         setup_host_parser.add_argument("--no-open", action="store_true", help="Print the local URL without opening a browser")
         setup_host_parser.add_argument("--reuse-saved-key", action="store_true", help="Verify and reuse the locally saved key without opening the form")
+        setup_host_parser.add_argument("--model", dest="add_models", action="append", default=[], metavar="GATEWAY_MODEL_ID",
+                                       help="Also add this gateway model alias (repeatable); validated against the live catalog")
         commands.add_parser(f"backup-{host}-key", help=f"Save the {HOST_DISPLAY[host]} provider key to the OS credential store before reverting setup")
         commands.add_parser(f"revert-{host}", help=f"Remove JALA 9Router {HOST_DISPLAY[host]} settings, preserving the saved plugin key")
     detected_setup = commands.add_parser("setup-detected", help="Configure the detected harness (Codex, OpenCode, or Claude Code) to use the JALA 9Router provider")
     detected_setup.add_argument("--host", choices=["auto", *PROVIDER_HOSTS], default="auto", help="Host to configure (default: detect from the environment)")
     detected_setup.add_argument("--no-open", action="store_true", help="Print the local URL without opening a browser")
     detected_setup.add_argument("--reuse-saved-key", action="store_true", help="Verify and reuse the locally saved key without opening the form")
+    detected_setup.add_argument("--model", dest="add_models", action="append", default=[], metavar="GATEWAY_MODEL_ID",
+                                help="Also add this gateway model alias (repeatable; OpenCode/Claude only)")
     detected_revert = commands.add_parser("revert-detected", help="Remove JALA 9Router settings from the detected harness, preserving the saved plugin key")
     detected_revert.add_argument("--host", choices=["auto", *PROVIDER_HOSTS], default="auto", help="Host to revert (default: detect from the environment)")
     commands.add_parser("status", help="Report whether a key is configured without displaying it")
@@ -1370,7 +1388,7 @@ def main():
         elif args.command == "revert-codex":
             run_host_revert("codex")
         elif args.command in ("setup-opencode", "setup-claude"):
-            run_host_setup(args.command.split("-", 1)[1], args.reuse_saved_key, args.no_open)
+            run_host_setup(args.command.split("-", 1)[1], args.reuse_saved_key, args.no_open, args.add_models)
         elif args.command in ("backup-opencode-key", "backup-claude-key"):
             host = args.command.split("-", 1)[1].rsplit("-key", 1)[0]
             HOST_BACKUPS[host]()
@@ -1378,7 +1396,7 @@ def main():
         elif args.command in ("revert-opencode", "revert-claude"):
             run_host_revert(args.command.split("-", 1)[1])
         elif args.command == "setup-detected":
-            run_host_setup(_detected_host(args.host), args.reuse_saved_key, args.no_open)
+            run_host_setup(_detected_host(args.host), args.reuse_saved_key, args.no_open, args.add_models)
         elif args.command == "revert-detected":
             run_host_revert(_detected_host(args.host))
         elif args.command == "status":

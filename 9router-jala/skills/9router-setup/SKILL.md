@@ -83,13 +83,13 @@ automatically — no restart; the user may need to select
 `revert-opencode` preserves the provider key first, then removes the
 `9router-jala` provider entry and the top-level `model` only while it still
 equals `9router-jala/9router-jala`. A model the user changed afterwards is
-kept. Setup also fetches the live chat catalog (`/v1/models`) and adds every
-model to the provider's model map (tools/input/reasoning/limits from the
-catalog report; the `9router-jala` combo remains the default model), so all
-gateway chat models are selectable in `/models`; models the user added by
-hand under the provider are preserved. If the catalog fetch fails, setup
-fails before writing, keeps the verified saved key, and reports the
-`setup-opencode --reuse-saved-key` retry.
+kept. The provider's model map contains only the `9router-jala` combo model
+by default (matching the single-model Codex catalog) — not the full gateway
+catalog; models the user hand-added under the provider are preserved. To
+also list specific gateway model aliases (e.g. `9router-farid`, shown as
+`9router-jala/9router-farid`), pass `--model <alias>` (repeatable); each is
+validated against the live catalog — unknown aliases are rejected before
+writing — and added with its reported tools/input/reasoning/limits.
 
 ## Claude Code (`setup-claude` / `revert-claude`)
 
@@ -99,15 +99,14 @@ the user settings (`CLAUDE_CONFIG_DIR`, else `~/.claude`) `settings.json`:
 `env.ANTHROPIC_AUTH_TOKEN` = the key (plaintext in `settings.json`),
 `ANTHROPIC_DEFAULT_OPUS_MODEL` / `_SONNET_` / `_HAIKU_` / `_FABLE_MODEL` =
 `9router-jala` (so every alias routes to the JALA combo), and the top-level
-`model` = `9router-jala`. Setup also fetches the live chat catalog and adds
-every gateway model ID to `availableModels` and as a `modelPicker` row
-(`{"model": id, "label": id}`; the combo's label is “9Router JALA”), so all
-gateway models are selectable in `/model` — `modelPicker` rows require
-Claude Code v2.1.242 or later. Existing `availableModels` entries and
-picker rows are preserved (catalog entries are merged in, combo first).
-Unrelated settings and other `env` keys are preserved. If the catalog fetch
-fails, setup fails before writing and reports the
-`setup-claude --reuse-saved-key` retry. If Claude was previously pointed at
+`model` = `9router-jala`. Only the combo model is allowlisted/picker-listed
+by default (matching the single-model Codex catalog and OpenCode setup):
+setup adds `9router-jala` to `availableModels` and—on Claude Code v2.1.242
+or later—as a `modelPicker` row labeled “9Router JALA”, merging with any
+existing entries/rows. To also list specific gateway model aliases (e.g.
+`9router-farid`), pass `--model <alias>` (repeatable); each is validated
+against the live catalog and rejected before writing when unknown.
+Unrelated settings and other `env` keys are preserved. If Claude was previously pointed at
 another gateway (e.g. OpenRouter) through these variables, setup replaces
 them and revert does not restore the previous gateway — say so when that is
 detected. Tell the user to start a new Claude Code session to apply the
@@ -115,12 +114,12 @@ settings.
 
 `revert-claude` preserves the token first, then removes only the setup-owned
 values above (each key only while it still holds the setup value), the
-top-level `model` only while it still equals `9router-jala`, and the catalog
-snapshot: `availableModels` entries and `modelPicker` rows whose IDs are in
-the live catalog (fetched at revert time; entries/rows you added yourself
-that match gateway IDs are removed too). If that fetch fails, revert leaves
-`availableModels`/`modelPicker` untouched and reports them as remaining
-references instead of guessing.
+top-level `model` only while it still equals `9router-jala`, and the models
+setup listed: the combo plus any `--model` extras, identified by a live
+catalog fetch at revert time (entries/rows you added yourself that match
+gateway IDs are removed too). If that fetch fails, revert removes only the
+combo and reports remaining `availableModels`/`modelPicker` keys instead of
+guessing.
 
 ## Revert setup
 
@@ -184,11 +183,10 @@ keys):
     "ANTHROPIC_DEFAULT_HAIKU_MODEL": "9router-jala",
     "ANTHROPIC_DEFAULT_FABLE_MODEL": "9router-jala"
   },
-  "availableModels": ["9router-jala", "<every other live catalog ID>"],
+  "availableModels": ["9router-jala"],
   "modelPicker": {
     "options": [
-      { "model": "9router-jala", "label": "9Router JALA" },
-      { "model": "<catalog-id>", "label": "<catalog-id>" }
+      { "model": "9router-jala", "label": "9Router JALA" }
     ]
   }
 }
