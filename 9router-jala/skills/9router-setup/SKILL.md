@@ -99,15 +99,28 @@ the user settings (`CLAUDE_CONFIG_DIR`, else `~/.claude`) `settings.json`:
 `env.ANTHROPIC_AUTH_TOKEN` = the key (plaintext in `settings.json`),
 `ANTHROPIC_DEFAULT_OPUS_MODEL` / `_SONNET_` / `_HAIKU_` / `_FABLE_MODEL` =
 `9router-jala` (so every alias routes to the JALA combo), and the top-level
-`model` = `9router-jala`. Unrelated settings and other `env` keys are
-preserved. If Claude was previously pointed at another gateway (e.g.
-OpenRouter) through these variables, setup replaces them and revert does not
-restore the previous gateway — say so when that is detected. Tell the user to
-start a new Claude Code session to apply the settings.
+`model` = `9router-jala`. Setup also fetches the live chat catalog and adds
+every gateway model ID to `availableModels` and as a `modelPicker` row
+(`{"model": id, "label": id}`; the combo's label is “9Router JALA”), so all
+gateway models are selectable in `/model` — `modelPicker` rows require
+Claude Code v2.1.242 or later. Existing `availableModels` entries and
+picker rows are preserved (catalog entries are merged in, combo first).
+Unrelated settings and other `env` keys are preserved. If the catalog fetch
+fails, setup fails before writing and reports the
+`setup-claude --reuse-saved-key` retry. If Claude was previously pointed at
+another gateway (e.g. OpenRouter) through these variables, setup replaces
+them and revert does not restore the previous gateway — say so when that is
+detected. Tell the user to start a new Claude Code session to apply the
+settings.
 
 `revert-claude` preserves the token first, then removes only the setup-owned
-values above (each key only while it still holds the setup value) and the
-top-level `model` only while it still equals `9router-jala`.
+values above (each key only while it still holds the setup value), the
+top-level `model` only while it still equals `9router-jala`, and the catalog
+snapshot: `availableModels` entries and `modelPicker` rows whose IDs are in
+the live catalog (fetched at revert time; entries/rows you added yourself
+that match gateway IDs are removed too). If that fetch fails, revert leaves
+`availableModels`/`modelPicker` untouched and reports them as remaining
+references instead of guessing.
 
 ## Revert setup
 
@@ -170,6 +183,13 @@ keys):
     "ANTHROPIC_DEFAULT_SONNET_MODEL": "9router-jala",
     "ANTHROPIC_DEFAULT_HAIKU_MODEL": "9router-jala",
     "ANTHROPIC_DEFAULT_FABLE_MODEL": "9router-jala"
+  },
+  "availableModels": ["9router-jala", "<every other live catalog ID>"],
+  "modelPicker": {
+    "options": [
+      { "model": "9router-jala", "label": "9Router JALA" },
+      { "model": "<catalog-id>", "label": "<catalog-id>" }
+    ]
   }
 }
 ```

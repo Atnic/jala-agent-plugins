@@ -146,6 +146,47 @@ class HostSetupTests(unittest.TestCase):
         self.assertEqual(document["model"], "opus")
         self.assertNotIn("env", document)
 
+    def test_setup_claude_adds_catalog_to_available_models_and_picker(self):
+        self.claude_config.write_text(json.dumps({
+            "availableModels": ["opus", "custom-model"],
+            "modelPicker": {"options": [{"model": "my-row", "label": "Mine"}]},
+            "env": {"MY_FLAG": "1"},
+        }))
+        catalog = {"data": [{"id": "9router-jala"}, {"id": "xai/grok-test"}, {"id": "plain/model"}]}
+        payload = json.dumps(catalog).encode()
+        self.values["key"] = "test-claude-secret"
+        with patch.object(gateway, "send", return_value=(payload, "application/json")):
+            result, output, error = self.command("setup-claude", "--reuse-saved-key")
+            self.assertEqual((result, error), (0, ""), output)
+            document = json.loads(self.claude_config.read_text())
+            self.assertEqual(document["availableModels"],
+                             ["opus", "custom-model", "9router-jala", "xai/grok-test", "plain/model"])
+            rows = document["modelPicker"]["options"]
+            self.assertEqual(rows[0], {"model": "my-row", "label": "Mine"})
+            self.assertEqual([row["model"] for row in rows],
+                             ["my-row", "9router-jala", "xai/grok-test", "plain/model"])
+            self.assertEqual(rows[1]["label"], "9Router JALA")
+            self.assertEqual(rows[2]["label"], "xai/grok-test")
+
+            result, output, error = self.command("revert-claude")
+            self.assertEqual((result, error), (0, ""), output)
+        document = json.loads(self.claude_config.read_text())
+        self.assertEqual(document["availableModels"], ["opus", "custom-model"])
+        self.assertEqual(document["modelPicker"], {"options": [{"model": "my-row", "label": "Mine"}]})
+        self.assertEqual(document["env"], {"MY_FLAG": "1"})
+        self.assertNotIn("model", document)
+
+    def test_setup_claude_catalog_failure_leaves_settings_unchanged(self):
+        original = '{"theme": "keep"}\n'
+        self.claude_config.write_text(original)
+        self.values["key"] = "test-claude-secret"
+        ok = (b'{"data":[]}', "application/json")
+        with patch.object(gateway, "send", side_effect=[ok, ValueError("boom")]):
+            result, output, error = self.command("setup-claude", "--reuse-saved-key")
+        self.assertEqual(result, 1)
+        self.assertIn("setup-claude --reuse-saved-key", error)
+        self.assertEqual(self.claude_config.read_text(), original)
+
     def test_detect_host_markers(self):
         cases = {
             "claude": [

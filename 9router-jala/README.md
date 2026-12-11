@@ -1,6 +1,6 @@
 # 9Router JALA
 
-Version: `0.3.1`. A skills package for Codex, OpenCode, and Claude Code that uses a
+Version: `0.3.2`. A skills package for Codex, OpenCode, and Claude Code that uses a
 hosted [JALA 9Router gateway](https://9router.jala.tech) for chat, images, audio, embeddings, and web tools.
 
 ## Requirements and API key setup
@@ -174,11 +174,17 @@ into `settings.json` (`CLAUDE_CONFIG_DIR`, else `~/.claude`)
 `env.ANTHROPIC_BASE_URL` (the JALA gateway), `env.ANTHROPIC_AUTH_TOKEN` (the
 key, plaintext), `ANTHROPIC_DEFAULT_*_MODEL` pins to `9router-jala` for every
 alias, and the top-level `model`. Unrelated settings and other `env` keys are
-preserved. If Claude previously pointed at another gateway through these
+preserved. Setup also fetches the live chat catalog and adds every gateway
+model ID to `availableModels` and as a `modelPicker` row (picker rows
+require Claude Code v2.1.242 or later), merging with any existing entries
+and rows, so all gateway models are selectable in `/model`; the combo stays
+the default. If Claude previously pointed at another gateway through these
 variables, setup replaces them and revert does not restore the previous
 gateway. Start a new Claude Code session to apply. `gateway.py revert-claude`
 preserves the token first, then removes only the setup-owned values (each
-only while it still holds the setup value).
+only while it still holds the setup value) plus the catalog snapshot
+(entries/rows fetched live at revert time; if that fetch fails they are left
+and reported as remaining references).
 
 For a bare “Setup” / “Revert Setup” without a named host, the agent runs the
 detected harness's command above; the helper fallbacks are

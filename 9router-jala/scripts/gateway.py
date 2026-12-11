@@ -527,17 +527,21 @@ def _opencode_model_entry(entry):
     return model_id, mapped
 
 
-def fetch_opencode_models(key):
-    """Fetch the live chat catalog for the OpenCode provider model map."""
+def fetch_gateway_models(key):
+    """Fetch the live chat catalog (for OpenCode models and Claude picker rows)."""
     try:
         data, content_type = send("/v1/models", key)
         result = json.loads(data)
     except (ValueError, OSError) as error:
-        raise ProviderSetupError("Could not fetch the JALA model catalog. OpenCode configuration unchanged.") from None
+        raise ProviderSetupError("Could not fetch the JALA model catalog; configuration unchanged.") from None
     if content_type != "application/json" or not isinstance(result, dict) or not isinstance(result.get("data"), list):
-        raise ProviderSetupError("Gateway did not return a model list. OpenCode configuration unchanged.")
+        raise ProviderSetupError("Gateway did not return a model list; configuration unchanged.")
     return [entry for entry in result["data"]
             if isinstance(entry, dict) and isinstance(entry.get("id"), str) and entry["id"]]
+
+
+# Backwards-compatible alias (the catalog feeds more than OpenCode now).
+fetch_opencode_models = fetch_gateway_models
 
 
 def merge_opencode_config(existing, key, catalog_entries=None):
@@ -603,7 +607,7 @@ def configure_opencode(key):
     # Fetch before writing anything: a catalog failure leaves the
     # existing config untouched and verify_and_save offers the
     # --reuse-saved-key retry (the credential is already saved by then).
-    catalog_entries = fetch_opencode_models(key)
+    catalog_entries = fetch_gateway_models(key)
     path, merged = prepare_opencode_config(key, catalog_entries)
     _write_host_config(path, merged, "OpenCode configuration")
     return path
@@ -682,11 +686,35 @@ def claude_settings_path():
     return claude_config_directory() / "settings.json"
 
 
-def merge_claude_settings(existing, key):
+def _claude_catalog_ids(catalog_entries):
+    """Gateway catalog IDs for Claude picker/allowlist, combo first."""
+    ids = []
+    for entry in catalog_entries or []:
+        model_id = entry.get("id") if isinstance(entry, dict) else None
+        if isinstance(model_id, str) and model_id and model_id not in ids:
+            ids.append(model_id)
+    if CLAUDE_MODEL in ids:
+        ids.remove(CLAUDE_MODEL)
+    return [CLAUDE_MODEL, *ids]
+
+
+def merge_claude_settings(existing, key, catalog_entries=None):
     document = parse_json_config(existing, "Claude settings")
     env = document.get("env")
     if env is not None and not isinstance(env, dict):
         raise ValueError("Claude settings has an incompatible env entry; it was left unchanged.")
+    available = document.get("availableModels")
+    if available is not None and (not isinstance(available, list)
+                                  or any(not isinstance(item, str) for item in available)):
+        raise ValueError("Claude settings has an incompatible availableModels entry; it was left unchanged.")
+    picker = document.get("modelPicker")
+    if picker is not None and not isinstance(picker, dict):
+        raise ValueError("Claude settings has an incompatible modelPicker entry; it was left unchanged.")
+    picker_options = picker.get("options") if picker is not None else None
+    if picker_options is not None and (not isinstance(picker_options, list)
+                                       or any(not isinstance(row, dict) or not isinstance(row.get("model"), str)
+                                              for row in picker_options)):
+        raise ValueError("Claude settings has incompatible modelPicker options; it was left unchanged.")
     try:
         if env is None:
             env = {}
@@ -696,6 +724,22 @@ def merge_claude_settings(existing, key):
         for name in CLAUDE_DEFAULT_MODEL_ENV:
             env[name] = CLAUDE_MODEL
         document["model"] = CLAUDE_MODEL
+        catalog_ids = _claude_catalog_ids(catalog_entries)
+        merged_available = list(available or [])
+        for model_id in catalog_ids:
+            if model_id not in merged_available:
+                merged_available.append(model_id)
+        document["availableModels"] = merged_available
+        if picker is None:
+            picker = {}
+            document["modelPicker"] = picker
+        options = list(picker.get("options") or [])
+        listed = {row["model"] for row in options}
+        for model_id in catalog_ids:
+            if model_id not in listed:
+                options.append({"model": model_id,
+                                "label": "9Router JALA" if model_id == CLAUDE_MODEL else model_id})
+        picker["options"] = options
         merged = json.dumps(document, ensure_ascii=False, indent=2) + "\n"
         json.loads(merged)
     except ValueError:
@@ -703,10 +747,10 @@ def merge_claude_settings(existing, key):
     return merged
 
 
-def prepare_claude_settings(key):
+def prepare_claude_settings(key, catalog_entries=None):
     path = claude_settings_path()
     existing = _read_host_config(path, "Claude settings")
-    return path, merge_claude_settings(existing, key)
+    return path, merge_claude_settings(existing, key, catalog_entries)
 
 
 def validate_claude_settings():
@@ -714,7 +758,10 @@ def validate_claude_settings():
 
 
 def configure_claude(key):
-    path, merged = prepare_claude_settings(key)
+    # As with OpenCode, fetch before writing: a catalog failure leaves
+    # settings untouched and verify_and_save offers the retry.
+    catalog_entries = fetch_gateway_models(key)
+    path, merged = prepare_claude_settings(key, catalog_entries)
     _write_host_config(path, merged, "Claude configuration")
     return path
 
@@ -773,7 +820,8 @@ def revert_claude():
     owned_model = document.get("model") == CLAUDE_MODEL
     if not owned and not owned_model:
         return False, remaining_claude_references(document)
-    if "ANTHROPIC_BASE_URL" in owned and _literal_claude_key(document):
+    literal_token = _literal_claude_key(document)
+    if "ANTHROPIC_BASE_URL" in owned and literal_token:
         backup_claude_key()
     for name in owned:
         del env[name]
@@ -785,10 +833,47 @@ def revert_claude():
         document.pop("env", None)
     if owned_model:
         del document["model"]
+    # Remove the catalog snapshot setup wrote (availableModels entries
+    # and modelPicker rows), identified by a live catalog fetch. When
+    # the fetch is unavailable, leave both keys and report them as
+    # remaining references instead of guessing which entries are ours.
+    references = []
+    fetch_key = literal_token
+    if fetch_key is None:
+        try:
+            fetch_key = load_key()
+        except Exception:
+            fetch_key = None
+    catalog_ids = None
+    if fetch_key:
+        try:
+            catalog_ids = _claude_catalog_ids(fetch_gateway_models(fetch_key))
+        except (ProviderSetupError, ValueError, OSError):
+            catalog_ids = None
+    if catalog_ids is None:
+        for key_name in ("availableModels", "modelPicker"):
+            if key_name in document:
+                references.append(key_name)
+    else:
+        if isinstance(document.get("availableModels"), list):
+            remaining = [item for item in document["availableModels"] if item not in catalog_ids]
+            if remaining:
+                document["availableModels"] = remaining
+            else:
+                del document["availableModels"]
+        picker = document.get("modelPicker")
+        if isinstance(picker, dict) and isinstance(picker.get("options"), list):
+            remaining = [row for row in picker["options"]
+                         if not (isinstance(row, dict) and row.get("model") in catalog_ids)]
+            if remaining:
+                picker["options"] = remaining
+            else:
+                del document["modelPicker"]
     reverted = json.dumps(document, ensure_ascii=False, indent=2) + "\n"
     json.loads(reverted)
     _write_host_config(path, reverted, "Claude configuration")
-    return True, remaining_claude_references(document)
+    references += [item for item in remaining_claude_references(document) if item not in references]
+    return True, references
 
 
 HOST_VALIDATORS = {
