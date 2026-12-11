@@ -178,10 +178,14 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         )
         for name in batch:
             self.make_named_plugin(name)
+        # Ticket #18 widened the default set with the MCP batch.
+        mcp_batch = ('figma-ui', 'mattermost-jala', 'metabase-jala')
+        for name in mcp_batch:
+            self.make_named_plugin(name)
         result = self.run_generator()
         self.assertEqual(result.returncode, 0,
                          result.stderr.decode('utf-8', errors='replace'))
-        for name in batch:
+        for name in (*batch, *mcp_batch):
             self.assertTrue((self.repo / name / 'opencode.json').is_file(), name)
 
     def test_check_covers_skills_glue_batch_outputs(self):
