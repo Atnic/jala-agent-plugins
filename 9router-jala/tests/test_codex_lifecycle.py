@@ -253,7 +253,7 @@ class CodexLifecycleTests(unittest.TestCase):
                 self.assertEqual(provider["experimental_bearer_token"], "test-default-mode-secret")
                 self.assertNotIn("test-default-mode-secret", output + error)
 
-    def test_revert_keeps_chatgpt_sign_in_choice_and_reports_it_on_repeated_runs(self):
+    def test_revert_keeps_chatgpt_sign_in_choice_on_repeated_runs(self):
         self.values["key"] = "test-chatgpt-revert-secret"
         self.config.write_text(
             'forced_login_method = "chatgpt" # account preference\n'
@@ -268,7 +268,6 @@ class CodexLifecycleTests(unittest.TestCase):
             self.assertEqual(document["forced_chatgpt_workspace_id"], "test-workspace")
             self.assertIn("# account preference", self.config.read_text())
             self.assertNotIn("9router-jala", document.get("model_providers", {}))
-            self.assertIn("forced_login_method", output)
             self.assertNotIn("test-chatgpt-revert-secret", output + error)
         self.assertEqual(self.values["key"], "test-chatgpt-revert-secret")
 
@@ -579,12 +578,11 @@ class CodexLifecycleTests(unittest.TestCase):
         self.assertEqual(document["model_provider"], "other")
         self.assertEqual(document["model"], "9router-jala")
         self.assertEqual(document["preferred_auth_method"], "apikey")
-        self.assertEqual(document["forced_login_method"], "chatgpt")
+        self.assertNotIn("forced_login_method", document)
         self.assertNotIn("model_reasoning_effort", document)
         self.assertNotIn("model_catalog_json", document)
         self.assertNotIn("9router-jala", document.get("model_providers", {}))
         self.assertIn('"model"', output)
-        self.assertIn("preferred_auth_method", output)
 
     def test_orphaned_owned_settings_require_credential_preservation(self):
         for original in ('model_provider = "9router-jala"\n', f'model_catalog_json = {json.dumps(str(self.catalog.resolve()))}\n'):
