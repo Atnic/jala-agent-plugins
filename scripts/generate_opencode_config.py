@@ -8,18 +8,21 @@ so OpenCode support cannot silently drift from the manifests.
 
 Ticket #17 scope: the ``gog`` pilot, skills entries only. Ticket #20 widens
 the default set to the remaining skills-glue plugins; ticket #18 adds the
-MCP-bearing batch (``figma-ui``, ``mattermost-jala``, ``metabase-jala``). The build is
-assembled from per-exposure helpers (skills, MCP servers, OpenCode plugin
-packages) so later tickets can add MCP translation, the scheduler
-TypeScript plugin entry, and root aggregation additively.
+MCP-bearing batch (``figma-ui``, ``mattermost-jala``, ``metabase-jala``);
+ticket #19 adds the own-MCP-server plugin (``google-play-console``), whose
+``${PLUGIN_ROOT}`` placeholders translate to plugin-relative paths. The
+build is assembled from per-exposure helpers (skills, MCP servers, OpenCode
+plugin packages) so later tickets can add the scheduler TypeScript plugin
+entry and root aggregation additively.
 
 Usage:
     python3 scripts/generate_opencode_config.py [--check] [PLUGIN ...]
     python3 scripts/generate_opencode_config.py --repo-root DIR --check sample
 
 With no plugin names, the default set (``gog`` plus the #20 skills-glue
-batch plus the #18 MCP batch) is generated. ``--check``
-regenerates in memory and exits 1 if a committed config is missing or stale.
+batch plus the #18 MCP batch plus #19's ``google-play-console``) is
+generated. ``--check`` regenerates in memory and exits 1 if a committed
+config is missing or stale.
 """
 import argparse
 import json
@@ -29,8 +32,9 @@ import sys
 
 OPENCODE_SCHEMA = 'https://opencode.ai/config.json'
 OUTPUT_FILENAME = 'opencode.json'
-# Default set: #17 pilot (gog), the #20 skills-glue batch, and the #18
-# MCP batch. Scheduler and root-aggregation entries are added by later tickets.
+# Default set: #17 pilot (gog), the #20 skills-glue batch, the #18 MCP
+# batch, and #19's own-MCP plugin. Scheduler and root-aggregation entries
+# are added by later tickets.
 DEFAULT_PLUGINS = (
     'gog',
     '9router-jala',
@@ -45,6 +49,7 @@ DEFAULT_PLUGINS = (
     'figma-ui',
     'mattermost-jala',
     'metabase-jala',
+    'google-play-console',
 )
 # Spec #16 excludes this plugin from OpenCode support entirely.
 EXCLUDED_PLUGINS = frozenset({'microsoft-office-addin'})
@@ -146,7 +151,21 @@ def _mcp_declaration(plugin_dir, manifests):
     return {}
 
 
-def _translate_mcp_server(name, declaration):
+def _translate_plugin_root(value, prefix):
+    """Substitute the host ``${PLUGIN_ROOT}`` placeholder with ``prefix``.
+
+    ``prefix`` is the path anchoring for the artifact being built: ``./``
+    for a per-plugin config (so the placeholder becomes ``.`` and
+    ``${PLUGIN_ROOT}/scripts/entrypoint.py`` becomes
+    ``./scripts/entrypoint.py``), or a longer plugin-relative prefix for
+    an aggregating config. OpenCode does not expand shell-style ``$VAR``
+    placeholders, so any placeholder left over is untranslatable.
+    """
+    root = prefix.rstrip('/') or '/'
+    return value.replace('${PLUGIN_ROOT}', root)
+
+
+def _translate_mcp_server(name, declaration, prefix='./'):
     if not isinstance(declaration, dict):
         raise ValueError(f'mcp.servers.{name}: expected a JSON object')
     url = declaration.get('url')
@@ -161,7 +180,20 @@ def _translate_mcp_server(name, declaration):
         if not isinstance(args, list) or \
                 any(not isinstance(arg, str) for arg in args):
             raise ValueError(f'mcp.servers.{name}.args must be an array of strings')
-        return {'type': 'local', 'command': [command, *args]}
+        translated = [_translate_plugin_root(part, prefix)
+                      for part in (command, *args)]
+        entry = {'type': 'local', 'command': translated}
+        cwd = declaration.get('cwd')
+        if cwd is not None:
+            if not isinstance(cwd, str) or not cwd:
+                raise ValueError(f'mcp.servers.{name}.cwd must be a nonempty string')
+            entry['cwd'] = _translate_plugin_root(cwd, prefix)
+        if any('${' in part for part in entry['command']) or \
+                '${' in entry.get('cwd', ''):
+            raise ValueError(
+                f'mcp.servers.{name}: untranslatable host placeholder '
+                'in command or cwd')
+        return entry
     raise ValueError(f'mcp.servers.{name}: expected a command or url')
 
 
@@ -173,7 +205,7 @@ def _mcp_servers(plugin_dir, manifests, prefix='./'):
         return {}
     if not isinstance(servers, dict):
         raise ValueError(f'{plugin_dir}: mcpServers must be an object')
-    return {name: _translate_mcp_server(name, server)
+    return {name: _translate_mcp_server(name, server, prefix)
             for name, server in servers.items()}
 
 
