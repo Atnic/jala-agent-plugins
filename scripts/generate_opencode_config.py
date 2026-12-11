@@ -109,12 +109,54 @@ def _skills_entries(plugin_dir, manifests, prefix='./'):
     return entries
 
 
-def _mcp_servers(plugin_dir, manifests, prefix='./'):
-    """Extension point (#18/#19): translate .mcp.json/mcp.json declarations.
-
-    Not implemented in #17: the pilot plugin declares no MCP servers.
-    """
+def _mcp_declaration(plugin_dir, manifests):
+    """First MCP declaration: manifest-pointed file, else .mcp.json, else mcp.json."""
+    candidates = []
+    for manifest in manifests:
+        declared = manifest.get('mcpServers')
+        if isinstance(declared, str) and declared.strip():
+            candidates.append(declared.strip())
+    candidates.extend(('.mcp.json', 'mcp.json'))
+    seen = set()
+    for candidate in candidates:
+        if candidate in seen or candidate.startswith(('http://', 'https://', '~/', '/')):
+            continue
+        seen.add(candidate)
+        path = (plugin_dir / candidate).resolve()
+        if path.is_relative_to(plugin_dir.resolve()) and path.is_file():
+            return _read_object(path)
     return {}
+
+
+def _translate_mcp_server(name, declaration):
+    if not isinstance(declaration, dict):
+        raise ValueError(f'mcp.servers.{name}: expected a JSON object')
+    url = declaration.get('url')
+    if isinstance(url, str) and url:
+        # `http`/`streamable-http` both map to V2 remote. Emit no oauth or
+        # headers: OAuth is OpenCode's default (sign in via /mcps) and no
+        # source declaration in scope carries credentials.
+        return {'type': 'remote', 'url': url}
+    command = declaration.get('command')
+    if isinstance(command, str) and command:
+        args = declaration.get('args') or []
+        if not isinstance(args, list) or \
+                any(not isinstance(arg, str) for arg in args):
+            raise ValueError(f'mcp.servers.{name}.args must be an array of strings')
+        return {'type': 'local', 'command': [command, *args]}
+    raise ValueError(f'mcp.servers.{name}: expected a command or url')
+
+
+def _mcp_servers(plugin_dir, manifests, prefix='./'):
+    """Translate .mcp.json/mcp.json declarations to V2 mcp.servers entries."""
+    declaration = _mcp_declaration(plugin_dir, manifests)
+    servers = declaration.get('mcpServers')
+    if servers is None:
+        return {}
+    if not isinstance(servers, dict):
+        raise ValueError(f'{plugin_dir}: mcpServers must be an object')
+    return {name: _translate_mcp_server(name, server)
+            for name, server in servers.items()}
 
 
 def _plugin_entries(plugin_dir, manifests, prefix='./'):

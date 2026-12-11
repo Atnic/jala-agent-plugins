@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "mattermost_jala": {
+        "type": "remote",
+        "url": "https://mattermost.jala.tech/plugins/mattermost-ai/mcp-server/mcp"
+      }
+    }
+  }
+}

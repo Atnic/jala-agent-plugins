@@ -180,6 +180,115 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                       + result.stdout.decode('utf-8', errors='replace'))
         self.assertFalse((self.repo / 'sample/opencode.json').exists())
 
+    def make_stdio_plugin(self):
+        manifest = {'name': 'sample', 'version': '0.1.0'}
+        self.put('sample/plugin.json', manifest)
+        self.write('sample/skills/sample-task/SKILL.md',
+                   '---\nname: sample-task\ndescription: Sample task\n---\n')
+        # Mirrors figma-ui: .mcp.json omits `type`, mcp.json spells `stdio`.
+        self.put('sample/.mcp.json', {'mcpServers': {'sample_mcp': {
+            'command': 'npx', 'args': ['-y', 'sample-mcp@1.2.3']}}})
+        self.put('sample/mcp.json', {'mcpServers': {'sample_mcp': {
+            'type': 'stdio', 'command': 'npx', 'args': ['-y', 'sample-mcp@1.2.3']}}})
+
+    def test_generates_stdio_mcp_server_from_source_declaration(self):
+        self.make_stdio_plugin()
+        result = self.run_generator('sample')
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated, {
+            '$schema': OPENCODE_SCHEMA,
+            'skills': ['./skills'],
+            'mcp': {'servers': {'sample_mcp': {
+                'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3']}}},
+        })
+
+    def make_remote_plugin(self):
+        manifest = {'name': 'sample', 'version': '0.1.0'}
+        self.put('sample/plugin.json', manifest)
+        # Mirrors mattermost-jala/metabase-jala: .mcp.json spells `http`,
+        # mcp.json spells `streamable-http`; both carry the same URL.
+        self.put('sample/.mcp.json', {'mcpServers': {'sample_remote': {
+            'type': 'http', 'url': 'https://example.com/mcp'}}})
+        self.put('sample/mcp.json', {'mcpServers': {'sample_remote': {
+            'type': 'streamable-http', 'url': 'https://example.com/mcp'}}})
+
+    def test_generates_remote_mcp_server_without_credentials(self):
+        self.make_remote_plugin()
+        result = self.run_generator('sample')
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
+        # Exact entry: no oauth/headers/credentials keys. OpenCode enables
+        # OAuth by default for remote servers; sign-in happens via /mcps.
+        self.assertEqual(generated, {
+            '$schema': OPENCODE_SCHEMA,
+            'mcp': {'servers': {'sample_remote': {
+                'type': 'remote', 'url': 'https://example.com/mcp'}}},
+        })
+
+    def test_reads_mcp_declaration_from_mcp_json_when_dotfile_absent(self):
+        manifest = {'name': 'sample', 'version': '0.1.0'}
+        self.put('sample/plugin.json', manifest)
+        self.put('sample/mcp.json', {'mcpServers': {'sample_mcp': {
+            'type': 'stdio', 'command': 'npx', 'args': ['-y', 'sample-mcp@1.2.3']}}})
+        result = self.run_generator('sample')
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+        generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
+        self.assertEqual(generated['mcp'], {'servers': {'sample_mcp': {
+            'type': 'local', 'command': ['npx', '-y', 'sample-mcp@1.2.3']}}})
+
+    def test_check_fails_when_mcp_declaration_changes(self):
+        self.make_stdio_plugin()
+        generated = self.run_generator('sample')
+        self.assertEqual(generated.returncode, 0,
+                         generated.stderr.decode('utf-8', errors='replace'))
+        committed = (self.repo / 'sample/opencode.json').read_bytes()
+        self.put('sample/.mcp.json', {'mcpServers': {'sample_mcp': {
+            'command': 'npx', 'args': ['-y', 'sample-mcp@9.9.9']}}})
+        drifted = self.run_generator('--check', 'sample')
+        self.assertNotEqual(drifted.returncode, 0)
+        self.assertIn('opencode.json',
+                      drifted.stderr.decode('utf-8', errors='replace')
+                      + drifted.stdout.decode('utf-8', errors='replace'))
+        self.assertEqual((self.repo / 'sample/opencode.json').read_bytes(), committed)
+
+    def test_committed_mcp_plugin_configs_match_source_declarations(self):
+        expected = {
+            'figma-ui': {
+                '$schema': OPENCODE_SCHEMA,
+                'skills': ['./skills'],
+                'mcp': {'servers': {'figma_ui_mcp': {
+                    'type': 'local',
+                    'command': ['npx', '-y', 'figma-ui-mcp@2.5.26']}}},
+            },
+            'mattermost-jala': {
+                '$schema': OPENCODE_SCHEMA,
+                'mcp': {'servers': {'mattermost_jala': {
+                    'type': 'remote',
+                    'url': 'https://mattermost.jala.tech/plugins/mattermost-ai/mcp-server/mcp'}}},
+            },
+            'metabase-jala': {
+                '$schema': OPENCODE_SCHEMA,
+                'mcp': {'servers': {'metabase_jala': {
+                    'type': 'remote',
+                    'url': 'https://metabase.jala.tech/api/metabase-mcp'}}},
+            },
+        }
+        for name, config in expected.items():
+            with self.subTest(plugin=name):
+                generated = json.loads(
+                    (REPO_ROOT / name / 'opencode.json').read_text(encoding='utf-8'))
+                self.assertEqual(generated, config)
+        skills_dir = REPO_ROOT / 'figma-ui/skills'
+        self.assertTrue(any((child / 'SKILL.md').is_file()
+                            for child in skills_dir.iterdir() if child.is_dir()))
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), '--check',
+             'figma-ui', 'mattermost-jala', 'metabase-jala'],
+            capture_output=True, cwd=REPO_ROOT)
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+
 
 if __name__ == '__main__':
     unittest.main()
