@@ -6,7 +6,8 @@ manifests) remain the single source of truth. This generator derives one
 committed ``opencode.json`` per selected plugin, with plugin-relative paths,
 so OpenCode support cannot silently drift from the manifests.
 
-Ticket #17 scope: the ``gog`` pilot, skills entries only. The build is
+Ticket #17 scope: the ``gog`` pilot, skills entries only. Ticket #20 widens
+the default set to the remaining skills-glue plugins. The build is
 assembled from per-exposure helpers (skills, MCP servers, OpenCode plugin
 packages) so later tickets can add MCP translation, the scheduler
 TypeScript plugin entry, and root aggregation additively.
@@ -15,7 +16,8 @@ Usage:
     python3 scripts/generate_opencode_config.py [--check] [PLUGIN ...]
     python3 scripts/generate_opencode_config.py --repo-root DIR --check sample
 
-With no plugin names, the pilot set (``gog``) is generated. ``--check``
+With no plugin names, the default set (``gog`` plus the #20 skills-glue
+batch) is generated. ``--check``
 regenerates in memory and exits 1 if a committed config is missing or stale.
 """
 import argparse
@@ -26,8 +28,20 @@ import sys
 
 OPENCODE_SCHEMA = 'https://opencode.ai/config.json'
 OUTPUT_FILENAME = 'opencode.json'
-# Pilot plugin for #17; later tickets widen the generated set.
-DEFAULT_PLUGINS = ('gog',)
+# Skills-glue set: #17 pilot (gog) plus the #20 batch. MCP-bearing,
+# scheduler, and root-aggregation entries are added by later tickets.
+DEFAULT_PLUGINS = (
+    'gog',
+    '9router-jala',
+    'app-store-connect',
+    'crisp-jala',
+    'felix-agent',
+    'jala-app',
+    'odoo-jala-xmlrpc',
+    'mattpocock-skills-engineering',
+    'mattpocock-skills-productivity',
+    'odoo-jala-web',
+)
 # Spec #16 excludes this plugin from OpenCode support entirely.
 EXCLUDED_PLUGINS = frozenset({'microsoft-office-addin'})
 PLUGIN_NAME = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*\Z')
@@ -292,7 +306,7 @@ def find_drift(repo_root, plugin_names):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('plugins', nargs='*', default=list(DEFAULT_PLUGINS),
-                        help='plugin directory names (default: gog pilot)')
+                        help='plugin directory names (default: skills-glue set)')
     parser.add_argument('--repo-root', type=Path,
                         default=Path(__file__).resolve().parents[1])
     parser.add_argument('--check', action='store_true',

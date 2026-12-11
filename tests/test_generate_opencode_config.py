@@ -32,6 +32,14 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.write('sample/skills/sample-task/SKILL.md',
                    '---\nname: sample-task\ndescription: Sample task\n---\n')
 
+    def make_named_plugin(self, name):
+        manifest = {'name': name, 'version': '0.1.0'}
+        self.put(f'{name}/plugin.json', manifest)
+        self.put(f'{name}/.codex-plugin/plugin.json',
+                 {**manifest, 'skills': './skills/'})
+        self.write(f'{name}/skills/{name}-task/SKILL.md',
+                   f'---\nname: {name}-task\ndescription: Task\n---\n')
+
     def run_generator(self, *args, cwd=None):
         return subprocess.run(
             [sys.executable, str(SCRIPT), '--repo-root', str(self.repo), *args],
@@ -129,6 +137,86 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         skills_dir = REPO_ROOT / 'gog/skills'
         self.assertTrue(any((child / 'SKILL.md').is_file()
                             for child in skills_dir.iterdir() if child.is_dir()))
+
+    def test_skills_glue_batch_configs_are_committed_and_in_sync(self):
+        # Ticket #20 batch plus the #17 pilot reached via the default set.
+        batch = (
+            'gog', '9router-jala', 'app-store-connect', 'crisp-jala',
+            'felix-agent', 'jala-app', 'odoo-jala-xmlrpc',
+            'mattpocock-skills-engineering',
+            'mattpocock-skills-productivity', 'odoo-jala-web',
+        )
+        for name in batch:
+            generated = json.loads(
+                (REPO_ROOT / name / 'opencode.json').read_text(encoding='utf-8'))
+            self.assertEqual(generated, {
+                '$schema': OPENCODE_SCHEMA,
+                'skills': ['./skills'],
+            }, name)
+            skills_dir = REPO_ROOT / name / 'skills'
+            self.assertTrue(
+                any((child / 'SKILL.md').is_file()
+                    for child in skills_dir.iterdir() if child.is_dir()),
+                name)
+        # felix-agent's pre-existing provider-setup skill ships unchanged
+        # under the same skills exposure.
+        self.assertTrue(
+            (REPO_ROOT / 'felix-agent/skills/felix-agent-opencode-setup/SKILL.md').is_file())
+        self.assertFalse(
+            (REPO_ROOT / 'microsoft-office-addin/opencode.json').exists())
+        result = subprocess.run([sys.executable, str(SCRIPT), '--check'],
+                                capture_output=True, cwd=REPO_ROOT)
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+
+    def test_default_generation_covers_full_skills_glue_set(self):
+        batch = (
+            'gog', '9router-jala', 'app-store-connect', 'crisp-jala',
+            'felix-agent', 'jala-app', 'odoo-jala-xmlrpc',
+            'mattpocock-skills-engineering',
+            'mattpocock-skills-productivity', 'odoo-jala-web',
+        )
+        for name in batch:
+            self.make_named_plugin(name)
+        result = self.run_generator()
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+        for name in batch:
+            self.assertTrue((self.repo / name / 'opencode.json').is_file(), name)
+
+    def test_check_covers_skills_glue_batch_outputs(self):
+        batch = (
+            '9router-jala', 'app-store-connect', 'crisp-jala', 'felix-agent',
+            'jala-app', 'odoo-jala-xmlrpc', 'mattpocock-skills-engineering',
+            'mattpocock-skills-productivity', 'odoo-jala-web',
+        )
+        for name in batch:
+            self.make_named_plugin(name)
+        generated = self.run_generator(*batch)
+        self.assertEqual(generated.returncode, 0,
+                         generated.stderr.decode('utf-8', errors='replace'))
+        for name in batch:
+            config = json.loads((self.repo / name / 'opencode.json')
+                                .read_text(encoding='utf-8'))
+            self.assertEqual(config, {
+                '$schema': OPENCODE_SCHEMA,
+                'skills': ['./skills'],
+            }, name)
+        clean = self.run_generator('--check', *batch)
+        self.assertEqual(clean.returncode, 0,
+                         clean.stderr.decode('utf-8', errors='replace'))
+
+        tampered = self.repo / 'felix-agent/opencode.json'
+        committed = tampered.read_bytes()
+        tampered.write_text(committed.decode('utf-8').replace('./skills', './missing'),
+                            encoding='utf-8')
+        names = tampered.read_bytes()
+        drifted = self.run_generator('--check', *batch)
+        self.assertNotEqual(drifted.returncode, 0)
+        self.assertIn('felix-agent/opencode.json',
+                      drifted.stderr.decode('utf-8', errors='replace')
+                      + drifted.stdout.decode('utf-8', errors='replace'))
+        self.assertEqual(tampered.read_bytes(), names)
 
     def test_excluded_plugin_is_refused(self):
         manifest = {'name': 'microsoft-office-addin', 'version': '0.1.0'}
