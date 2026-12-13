@@ -37,6 +37,13 @@
           "Review this screen for improvements."
         ]
       }
+    },
+    "tech.jala": {
+      "hosts": {
+        "codex": {"selected": true},
+        "claude": {"selected": true},
+        "opencode": {"selected": true}
+      }
     }
   }
 }

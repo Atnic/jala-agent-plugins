@@ -28,6 +28,13 @@
           "Answer [question] from Metabase."
         ]
       }
+    },
+    "tech.jala": {
+      "hosts": {
+        "codex": {"selected": true},
+        "claude": {"selected": true},
+        "opencode": {"selected": true}
+      }
     }
   }
 }

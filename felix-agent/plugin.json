@@ -39,6 +39,13 @@
           "Connect to Felix and have it investigate an issue, implement a fix, and report the verification results."
         ]
       }
+    },
+    "tech.jala": {
+      "hosts": {
+        "codex": {"selected": true},
+        "claude": {"selected": true},
+        "opencode": {"selected": true}
+      }
     }
   }
 }

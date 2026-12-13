@@ -26,6 +26,13 @@
           "Remove the Office add-in sideload."
         ]
       }
+    },
+    "tech.jala": {
+      "hosts": {
+        "codex": {"selected": true},
+        "claude": {"selected": false, "reason": "Codex-only Office bridge: the Office.js task pane connects to Codex, and no Claude Code packaging is provided."},
+        "opencode": {"selected": false, "reason": "Codex-only Office bridge: the Office.js task pane connects to Codex, and no OpenCode packaging is provided."}
+      }
     }
   }
 }
