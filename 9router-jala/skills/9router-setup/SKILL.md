@@ -54,10 +54,12 @@ the key for the plugin skills, installs the bundled
 home (`CODEX_HOME`, else `~/.codex`), and merges the provider into
 `config.toml`, making `9router-jala` the active model/provider. The key is
 stored there as `experimental_bearer_token` — plaintext. Setup preserves
-unrelated settings and other providers, leaves sign-in preferences
-(`forced_login_method`, `requires_openai_auth`) and reasoning effort
-unchanged, and does not touch ChatGPT credentials; desktop Work access still
-follows the account already configured. Tell the user to restart Codex.
+unrelated settings and other providers. It preserves an explicitly configured
+`requires_openai_auth` value (`true` or `false`) and adds
+`requires_openai_auth = true` when that provider field is absent. It leaves
+`forced_login_method` and reasoning effort unchanged, and does not touch
+ChatGPT credentials; desktop Work access still follows the account already
+configured. Tell the user to restart Codex.
 
 `revert-codex` preserves the provider key into native storage first, then
 removes the active model/provider values, the catalog reference (only when it
@@ -147,6 +149,7 @@ name = "9Router JALA"
 base_url = "https://9router.jala.tech/v1"
 wire_api = "responses"
 experimental_bearer_token = "<NINEROUTER_API_KEY>"
+requires_openai_auth = true
 ```
 
 OpenCode global `opencode.json(c)`:

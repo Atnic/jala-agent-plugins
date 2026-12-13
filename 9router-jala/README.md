@@ -1,6 +1,6 @@
 # 9Router JALA
 
-Version: `0.3.3`. A skills package for Codex, OpenCode, and Claude Code that uses a
+Version: `0.3.4`. A skills package for Codex, OpenCode, and Claude Code that uses a
 hosted [JALA 9Router gateway](https://9router.jala.tech) for chat, images, audio, embeddings, and web tools.
 
 ## Requirements and API key setup
@@ -114,16 +114,21 @@ settings. The key is stored in `config.toml` as `experimental_bearer_token`
 bundled model catalog under the active Codex home and points the configuration
 to that file. See the [complete `config.toml` example](skills/9router-setup/SKILL.md#configuration-example).
 Run `gateway.py setup-codex` to configure Codex to use the JALA gateway. The form
-asks only for the API key. Setup leaves Codex's sign-in preferences and reasoning
-effort unchanged; desktop Work access follows the account and settings already
-configured in Codex. Restart Codex to apply the provider configuration. No
-ChatGPT tokens are changed by setup. This is distinct from the official managed
+asks only for the API key. Setup leaves Codex's `forced_login_method` and
+reasoning effort unchanged. It preserves an explicitly configured
+`requires_openai_auth` value (`true` or `false`) and adds
+`requires_openai_auth = true` when that provider field is absent; desktop Work
+access follows the account and settings already configured in Codex. Restart
+Codex to apply the provider configuration. No ChatGPT tokens are changed by
+setup. This is distinct from the official managed
 [ChatGPT-through-gateway route](https://learn.chatgpt.com/docs/enterprise/sign-in-with-chatgpt-through-a-gateway).
 
 Setup changes only the active model, active provider, model catalog path, and
-9Router provider entry. Existing sign-in preferences, reasoning effort, legacy
-settings, Guardian settings, profile settings, and other providers are left as
-they are. Revert removes the complete `[model_providers.9router-jala]` table.
+9Router provider entry (defaulting `requires_openai_auth` to `true` when it is
+absent). Explicit `requires_openai_auth` values, `forced_login_method`, reasoning
+effort, legacy settings, Guardian settings, profile settings, and other providers
+are left as they are. Revert removes the complete `[model_providers.9router-jala]`
+table.
 
 To remove this provider configuration, or configure it again with a saved key:
 
