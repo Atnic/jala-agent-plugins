@@ -51,13 +51,15 @@ class CodexSetupTests(fixtures.StateCase):
         self.assertIn("# keep", self.config.read_text())
         self.assertNotIn(fixtures.TEST_KEY, json.dumps(result))
         self.assertNotIn(fixtures.TEST_KEY, (self.root / codex_setup.STATE_FILE).read_text())
-        catalog = json.loads(Path(result["catalog_path"]).read_text())["models"][0]
+        models = json.loads(Path(result["catalog_path"]).read_text())["models"]
+        catalog = models[0]
         self.assertEqual(catalog["slug"], "felix")
         self.assertEqual(catalog["context_window"], 256000)
         self.assertEqual(catalog["effective_context_window_percent"], 90)
         self.assertIsNone(catalog["apply_patch_tool_type"])
         self.assertEqual(catalog["input_modalities"], ["text", "image"])
-        self.assertTrue(catalog["supports_search_tool"])
+        self.assertIs(catalog["supports_search_tool"], True)
+        self.assertTrue(all(item.get("supports_search_tool") is True for item in models))
         self.assertEqual(catalog["tool_mode"], "direct")
         self.assertEqual(doc["web_search"], "disabled")
         self.assertFalse(doc["features"]["multi_agent"])
