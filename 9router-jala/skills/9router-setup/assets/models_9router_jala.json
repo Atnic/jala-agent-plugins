@@ -31,6 +31,7 @@
           "description": "Maximum reasoning depth for the hardest problems"
         }
       ],
+      "supports_search_tool": true,
       "shell_type": "shell_command",
       "visibility": "list",
       "supported_in_api": true,
