@@ -1,6 +1,6 @@
 {
   "name": "odoo-jala-web",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Automate personal workflows on JALA’s Odoo 16 web instance and turn taught procedures into reusable personal skills.",
   "author": {
     "name": "JALA"

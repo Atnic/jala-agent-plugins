@@ -1,9 +1,11 @@
 {
   "name": "mattermost-jala",
+  "version": "0.1.3",
   "displayName": "Mattermost JALA",
-  "description": "Search Mattermost, read channel threads, create channels, and post in JALA.",
+  "description": "Search Mattermost messages, read channel threads, create channels, add members, and post or reply in JALA.",
   "author": {
     "name": "JALA"
   },
-  "repository": "https://github.com/Atnic/jala-agent-plugins"
+  "repository": "https://github.com/Atnic/jala-agent-plugins",
+  "mcpServers": "./.mcp.claude.json"
 }
