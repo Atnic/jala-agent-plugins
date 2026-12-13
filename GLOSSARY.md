@@ -1,5 +1,13 @@
 # JALA Agent Plugins
 
+## Packaging
+
+**Host**:
+Codex, Claude Code, or OpenCode — one of the three agent harnesses this repository packages Agent Plugins for.
+
+**Selected host**:
+A host for which an Agent Plugin is intentionally provided. An Agent Plugin need not select every host; a host it does not select is an explicit exclusion, not missing packaging.
+
 ## JALA App
 
 **JALA App plugin**:
