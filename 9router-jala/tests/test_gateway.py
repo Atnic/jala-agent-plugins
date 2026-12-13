@@ -293,6 +293,77 @@ model = "keep this table value"
         self.assertEqual({item["slug"] for item in installed["models"]}, {"9router-jala", "9router-new-model", "9router-disabled-model"})
         self.assertTrue(all(item.get("supports_search_tool") is True for item in installed["models"]))
 
+    def test_update_codex_catalog_merges_bundled_and_preserves_installed_only(self):
+        plugin_root = Path(self.temporary.name) / "plugin"
+        asset = plugin_root / "skills" / "9router-setup" / "assets" / "models_9router_jala.json"
+        asset.parent.mkdir(parents=True)
+        bundled_asset = Path(__file__).parents[1] / "skills" / "9router-setup" / "assets" / "models_9router_jala.json"
+        bundled = json.loads(bundled_asset.read_text())
+        template = bundled["models"][0]
+        template.pop("supports_search_tool", None)
+        bundled["models"] = [template, {**template, "slug": "9router-bundled-new"}]
+        asset.write_text(json.dumps(bundled))
+        root = Path(self.temporary.name) / "codex-home"
+        root.mkdir()
+        catalog_path = root / "models_9router_jala.json"
+        stale = {**template, "display_name": "Stale Name"}
+        stale.pop("supports_search_tool", None)
+        local_only = {**template, "slug": "custom-local-model", "display_name": "Keep Me"}
+        local_only.pop("supports_search_tool", None)
+        catalog_path.write_text(json.dumps({"models": [stale, local_only]}))
+        config_path = root / "config.toml"
+        config_path.write_text(f"model_catalog_json = {json.dumps(str(catalog_path))}\n")
+        config_before = config_path.read_bytes()
+        fake_gateway = plugin_root / "scripts" / "gateway.py"
+        with patch.dict(os.environ, {"CODEX_HOME": str(root)}), patch.object(gateway, "__file__", str(fake_gateway)):
+            result = gateway.update_codex_catalog()
+        self.assertTrue(result["changed"])
+        self.assertEqual(result["added_models"], ["9router-bundled-new"])
+        self.assertEqual(result["updated_models"], ["9router-jala"])
+        self.assertEqual(result["preserved_models"], ["custom-local-model"])
+        self.assertEqual(config_path.read_bytes(), config_before)
+        installed = json.loads(catalog_path.read_text())
+        self.assertEqual([item["slug"] for item in installed["models"]], ["9router-jala", "9router-bundled-new", "custom-local-model"])
+        self.assertEqual(installed["models"][0]["display_name"], template["display_name"])
+        self.assertEqual(installed["models"][2]["display_name"], "Keep Me")
+        self.assertTrue(all(item.get("supports_search_tool") is True for item in installed["models"]))
+        if os.name == "posix":
+            self.assertEqual(catalog_path.stat().st_mode & 0o777, 0o600)
+
+    def test_update_codex_catalog_no_change_when_already_current(self):
+        root = Path(self.temporary.name) / "codex-home"
+        root.mkdir()
+        catalog_path = root / "models_9router_jala.json"
+        with patch.dict(os.environ, {"CODEX_HOME": str(root)}):
+            first = gateway.update_codex_catalog()
+            written = catalog_path.read_bytes()
+            second = gateway.update_codex_catalog()
+        self.assertTrue(first["changed"])
+        self.assertEqual(first["added_models"], ["9router-jala"])
+        self.assertFalse(second["changed"])
+        self.assertEqual(second["added_models"], [])
+        self.assertEqual(second["updated_models"], [])
+        self.assertEqual(catalog_path.read_bytes(), written)
+
+    def test_update_codex_catalog_refuses_when_config_points_elsewhere(self):
+        root = Path(self.temporary.name) / "codex-home"
+        root.mkdir()
+        catalog_path = root / "models_9router_jala.json"
+        catalog_path.write_text('{"models": []}\n')
+        (root / "config.toml").write_text('model_catalog_json = "/elsewhere/models.json"\n')
+        with patch.dict(os.environ, {"CODEX_HOME": str(root)}), self.assertRaisesRegex(ValueError, "points elsewhere"):
+            gateway.update_codex_catalog()
+        self.assertEqual(catalog_path.read_text(), '{"models": []}\n')
+
+    def test_update_codex_catalog_refuses_invalid_installed_catalog(self):
+        root = Path(self.temporary.name) / "codex-home"
+        root.mkdir()
+        catalog_path = root / "models_9router_jala.json"
+        catalog_path.write_text("{broken")
+        with patch.dict(os.environ, {"CODEX_HOME": str(root)}), self.assertRaisesRegex(ValueError, "invalid"):
+            gateway.update_codex_catalog()
+        self.assertEqual(catalog_path.read_text(), "{broken")
+
     def test_codex_web_setup_configures_provider_after_key_verification(self):
         root = Path(self.temporary.name) / "codex-home"
         root.mkdir()

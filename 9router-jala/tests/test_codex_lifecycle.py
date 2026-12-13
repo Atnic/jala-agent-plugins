@@ -63,6 +63,30 @@ class CodexLifecycleTests(unittest.TestCase):
         self.assertIn("restart Codex", output)
         self.assertNotIn("test-lifecycle-secret", output + error)
 
+    def test_update_codex_catalog_syncs_installed_catalog_without_credentials(self):
+        bundled_asset = Path(__file__).parents[1] / "skills" / "9router-setup" / "assets" / "models_9router_jala.json"
+        bundled = json.loads(bundled_asset.read_text())
+        stale = {**bundled["models"][0], "display_name": "Stale Name"}
+        stale.pop("supports_search_tool", None)
+        self.catalog.write_text(json.dumps({"models": [stale]}))
+        self.config.write_text(f"model_catalog_json = {json.dumps(str(self.catalog))}\n")
+        config_before = self.config.read_bytes()
+        with patch.object(gateway, "load_key", side_effect=AssertionError("credential access")):
+            result, output, error = self.command("update-codex-catalog")
+        self.assertEqual((result, error), (0, ""))
+        self.assertIn("Codex model catalog updated", output)
+        self.assertIn("Restart Codex to reload the model catalog.", output)
+        self.assertEqual(self.config.read_bytes(), config_before)
+        installed = json.loads(self.catalog.read_text())
+        self.assertEqual([item["slug"] for item in installed["models"]], [item["slug"] for item in bundled["models"]])
+        self.assertEqual(installed["models"][0]["display_name"], bundled["models"][0]["display_name"])
+        self.assertTrue(all(item.get("supports_search_tool") is True for item in installed["models"]))
+        with patch.object(gateway, "load_key", side_effect=AssertionError("credential access")):
+            result, output, error = self.command("update-codex-catalog")
+        self.assertEqual((result, error), (0, ""))
+        self.assertIn("already up to date", output)
+        self.assertNotIn("Restart Codex", output)
+
     def test_repeated_revert_is_a_noop_without_accessing_credentials(self):
         self.values["key"] = "test-repeat-secret"
         self.assertEqual(self.command("setup-codex", "--reuse-saved-key")[0], 0)

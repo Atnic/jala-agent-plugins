@@ -1,12 +1,19 @@
 ---
 name: 9router-catalog
-description: Add or update JALA 9Router model entries in the Codex model catalog.
-disable-model-invocation: true
+description: Add or update JALA 9Router model entries in the Codex model catalog, or sync the installed catalog with the latest bundled plugin catalog. Use when the user asks to add or update catalog models, or says "Update model catalog".
 ---
 
 # Update the 9Router Codex model catalog
 
 Use this skill when the user wants to add or update models in the Codex catalog after setting up the JALA 9Router provider. It changes catalog JSON only; it does not configure or revert Codex.
+
+## Sync only ("Update model catalog")
+
+When the user only asks to update or sync the catalog — for example, "Update model catalog" — with no models to add or change, do not use the add-model procedure below and do not run `setup-codex` or any key flow. Run, with the plugin root resolved as in step 1:
+
+`python3 "<plugin-root>/scripts/gateway.py" update-codex-catalog`
+
+It rewrites the installed catalog from the latest bundled plugin catalog: bundled entries win per slug, installed-only entries are preserved (with `supports_search_tool: true` enforced), and the output reports added, updated, and preserved models. It never edits `config.toml` or credentials, needs no network or saved key, and refuses (leaving files unchanged) when `model_catalog_json` points elsewhere or a catalog is invalid. Report its output, and tell the user to restart Codex if it changed.
 
 ## Procedure
 
@@ -22,4 +29,5 @@ Use this skill when the user wants to add or update models in the Codex catalog 
 - Update the bundled source and the active Codex-home copy together so later setup runs retain the change.
 - Preserve unrelated catalog entries and formatting conventions; replace an existing entry with the same slug instead of adding a duplicate.
 - Do not edit `config.toml`, profiles, provider credentials, or `~/.codex/models_cache.json` in this workflow.
+- The sync command (`update-codex-catalog`) must not run setup, contact the gateway, or read credentials. If it refuses because `model_catalog_json` points elsewhere, explain that and ask before changing Codex configuration.
 - Never read, print, log, or report the value of `experimental_bearer_token` or the saved 9Router API key.
