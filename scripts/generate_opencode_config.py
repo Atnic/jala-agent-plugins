@@ -37,16 +37,20 @@ convenience ``opencode.json`` aggregating them with ``./<plugin>/``
 repo-root-relative paths, and both marketplace catalogs merged into
 their existing files: membership from the declarations, Codex ``policy``
 from a template constant and ``category`` from the root Codex interface,
-existing entry text and entry order preserved. A brand-new Claude
+existing entry text and entry order preserved. Scan mode also owns the
+MCP dialect derivatives (#31), derived directly from the canonical
+``<plugin>/.mcp.json`` (never through manifest-pointed files): portable
+``mcp.json`` for every MCP plugin and ``.mcp.claude.json`` for every
+Claude-selected MCP plugin. A brand-new Claude
 entry's description falls back to the root interface ``shortDescription``
 (or the root ``description`` when no short description exists); a missing
 catalog file fails loud instead of being recreated, because the merge
 would lose hand-written entry text.
 
 With plugin names (a partial run), only those plugins' ``opencode.json``
-files are generated or checked -- explicitly naming an
-OpenCode-excluded plugin is refused -- and the root config and catalogs,
-being full-set artifacts, are left alone.
+files and MCP derivatives are generated or checked -- explicitly naming
+an OpenCode-excluded plugin is refused -- and the root config and
+catalogs, being full-set artifacts, are left alone.
 
 ``--check`` regenerates in memory and exits 1 if a generated artifact is
 missing or stale, including a stale per-plugin ``opencode.json`` left
@@ -82,6 +86,14 @@ CODEX_CATALOG_POLICY = {
     'installation': 'AVAILABLE',
     'authentication': 'ON_INSTALL',
 }
+# MCP dialect derivatives (#31): the hand-authored canonical
+# ``.mcp.json`` (${PLUGIN_ROOT} dialect) is the only derivation
+# source; the generator owns the portable ``mcp.json`` and, for
+# Claude-selected MCP plugins, ``.mcp.claude.json``.
+MCP_SCHEMA_URL = 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json'
+CANONICAL_MCP_FILENAME = '.mcp.json'
+PORTABLE_MCP_FILENAME = 'mcp.json'
+CLAUDE_MCP_FILENAME = '.mcp.claude.json'
 PLUGIN_NAME = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*\Z')
 
 
@@ -308,12 +320,26 @@ def _skills_entries(plugin_dir, manifests, prefix='./'):
 
 
 def _mcp_declaration(plugin_dir, manifests):
-    """First MCP declaration: manifest-pointed file, else .mcp.json, else mcp.json."""
-    candidates = []
+    """MCP declaration for OpenCode translation.
+
+    The canonical ``.mcp.json`` wins first (#31 derivation-source
+    hazard): a host manifest pointing at a generated dialect file
+    (``.mcp.claude.json``, or the portable ``mcp.json``) must never
+    hijack this lookup, because those dialects are derived from the
+    canonical file, not the other way round. Manifest-pointed files
+    other than the Claude derivative remain a fallback for plugins
+    with no canonical file, then the portable ``mcp.json`` (legacy
+    foreign-repo layout). The Claude derivative is never an
+    OpenCode source.
+    """
+    candidates = ['.mcp.json']
     for manifest in manifests:
         declared = manifest.get('mcpServers')
         if isinstance(declared, str) and declared.strip():
-            candidates.append(declared.strip())
+            declared = declared.strip()
+            if Path(declared).name == CLAUDE_MCP_FILENAME:
+                continue
+            candidates.append(declared)
     candidates.extend(('.mcp.json', 'mcp.json'))
     seen = set()
     for candidate in candidates:
@@ -410,6 +436,237 @@ def _mcp_servers(plugin_dir, manifests, prefix='./'):
         raise ValueError(f'{plugin_dir}: mcpServers must be an object')
     return {name: _translate_mcp_server(name, server, prefix)
             for name, server in servers.items()}
+
+
+_PLACEHOLDER = re.compile(r'\$\{([^}]*)\}')
+
+
+def _canonical_mcp_servers(plugin_dir):
+    """``mcpServers`` from ``<plugin>/.mcp.json`` directly, or None.
+
+    The source is pinned to the canonical file itself (#31): it is
+    never resolved through manifest-pointed candidates, which could
+    select the generated ``.mcp.claude.json`` or portable ``mcp.json``
+    derivatives and silently derive dialects from dialects.
+    """
+    plugin_dir = Path(plugin_dir)
+    path = plugin_dir / CANONICAL_MCP_FILENAME
+    if not path.is_file():
+        return None
+    declaration = _read_object(path)
+    unknown = sorted(set(declaration) - {'mcpServers', '$schema'})
+    if unknown:
+        raise ValueError(
+            f'{path}: unknown top-level key(s): {", ".join(unknown)} '
+            '(canonical MCP declaration may only carry mcpServers)')
+    servers = declaration.get('mcpServers')
+    if not isinstance(servers, dict) or not servers:
+        raise ValueError(f'{path}: mcpServers must be a nonempty object')
+    return servers
+
+
+def _check_mcp_placeholders(value, prefix, field):
+    """Only ``${PLUGIN_ROOT}`` may appear in canonical MCP strings."""
+    tokens = _PLACEHOLDER.findall(value)
+    if value.count('${') != len(tokens):
+        raise ValueError(f'{prefix}: malformed placeholder in {field}')
+    for token in tokens:
+        if token != 'PLUGIN_ROOT':
+            raise ValueError(
+                f"{prefix}: unknown placeholder '${{{token}}}' in "
+                f'{field} (canonical MCP dialect only allows '
+                '${PLUGIN_ROOT})')
+
+
+def _is_relative_path_arg(arg):
+    """Whether an arg is a plugin-relative path rather than a flag,
+    package spec, URL, absolute path, or placeholder-anchored path."""
+    if arg.startswith('-') or '://' in arg:
+        return False
+    if arg in ('.', '..') or arg.startswith(('./', '../')):
+        return True
+    if '${' in arg or arg.startswith('/'):
+        return False
+    if '/' in arg:
+        return True
+    # Bare filename (server.py, entrypoint.mjs); package specs carry
+    # an '@' version and flags start with '-'.
+    return '@' not in arg and re.fullmatch(
+        r'[A-Za-z0-9_.-]+\.[A-Za-z0-9]+', arg) is not None
+
+
+def _validated_mcp_server(plugin_dir, name, server):
+    """Classify a canonical server as 'local' or 'remote', failing
+    loud (naming the plugin and server) on anything the generated
+    dialects cannot represent: unknown server keys (oauth,
+    headersHelper, headers, env_vars, bearer fields, ...), ws/other
+    transports, placeholders in command/url, unknown placeholder
+    names, and relative args combined with a non-default cwd.
+    """
+    prefix = f'{plugin_dir}: mcpServers.{name}'
+    if not isinstance(name, str) or not name:
+        raise ValueError(f'{plugin_dir}: mcpServers keys must be '
+                         'nonempty strings')
+    if not isinstance(server, dict):
+        raise ValueError(f'{prefix}: expected a JSON object')
+    server_type = server.get('type')
+    if server_type is not None and server_type not in (
+            'stdio', 'http', 'streamable-http'):
+        raise ValueError(
+            f'{prefix}: unsupported server type {server_type!r} (ws '
+            'and other non-stdio/http transports cannot be '
+            'represented in generated MCP dialects)')
+    has_url = 'url' in server
+    has_command = 'command' in server
+    if has_url and has_command:
+        raise ValueError(
+            f'{prefix}: server carries both url and command')
+    if has_url:
+        unknown = sorted(set(server) - {'type', 'url'})
+        if unknown:
+            raise ValueError(
+                f'{prefix}: server field(s) {", ".join(unknown)} '
+                'cannot be represented in generated MCP dialects '
+                '(supported remote fields: type, url)')
+        if server_type == 'stdio':
+            raise ValueError(
+                f'{prefix}: type "stdio" with a url is not a remote '
+                'MCP server')
+        url = server['url']
+        if not isinstance(url, str) or not url:
+            raise ValueError(f'{prefix}: url must be a nonempty string')
+        if '${' in url:
+            raise ValueError(
+                f'{prefix}: placeholder in url cannot be represented '
+                'in generated MCP dialects (placeholders are only '
+                'preserved in args/env/cwd)')
+        return 'remote'
+    if not has_command:
+        raise ValueError(f'{prefix}: expected a command or url')
+    unknown = sorted(set(server) - {'type', 'command', 'args', 'env',
+                                    'cwd'})
+    if unknown:
+        raise ValueError(
+            f'{prefix}: server field(s) {", ".join(unknown)} cannot '
+            'be represented in generated MCP dialects (supported '
+            'stdio fields: type, command, args, env, cwd)')
+    if server_type in ('http', 'streamable-http'):
+        raise ValueError(
+            f'{prefix}: remote type {server_type!r} with a command '
+            'is not a local MCP server')
+    command = server['command']
+    if not isinstance(command, str) or not command:
+        raise ValueError(f'{prefix}: command must be a nonempty string')
+    if '${' in command:
+        raise ValueError(
+            f'{prefix}: placeholder in command cannot be represented '
+            'in generated MCP dialects (${PLUGIN_ROOT} is only '
+            'preserved in args/env/cwd)')
+    args = server.get('args', [])
+    if not isinstance(args, list) or \
+            any(not isinstance(arg, str) for arg in args):
+        raise ValueError(f'{prefix}: args must be an array of strings')
+    for arg in args:
+        _check_mcp_placeholders(arg, prefix, 'args')
+    if 'env' in server:
+        env = server['env']
+        if not isinstance(env, dict) or any(
+                not isinstance(key, str) or not key or
+                not isinstance(value, str)
+                for key, value in env.items()):
+            raise ValueError(
+                f'{prefix}: env must be a string-to-string object')
+        for key, value in env.items():
+            if '${' in key:
+                raise ValueError(
+                    f'{prefix}: placeholder in env key {key!r}')
+            _check_mcp_placeholders(value, prefix, 'env')
+    if 'cwd' in server:
+        cwd = server['cwd']
+        if not isinstance(cwd, str) or not cwd:
+            raise ValueError(f'{prefix}: cwd must be a nonempty string')
+        _check_mcp_placeholders(cwd, prefix, 'cwd')
+        relative = [arg for arg in args if _is_relative_path_arg(arg)]
+        if relative and cwd not in ('${PLUGIN_ROOT}', '.', './'):
+            raise ValueError(
+                f'{prefix}: relative args {relative} combined with '
+                f'non-default cwd {cwd!r} cannot be represented in '
+                'generated MCP dialects (the Claude dialect drops '
+                'cwd, and portable consumers must not guess the '
+                'base for relative args)')
+    return 'local'
+
+
+def _derive_portable_server(plugin_dir, name, server):
+    """Portable (Codex) spelling of one canonical server."""
+    if _validated_mcp_server(plugin_dir, name, server) == 'remote':
+        return {'type': 'streamable-http', 'url': server['url']}
+    derived = {'type': 'stdio', 'command': server['command']}
+    if 'args' in server:
+        derived['args'] = list(server['args'])
+    if 'env' in server:
+        derived['env'] = dict(server['env'])
+    if 'cwd' in server:
+        derived['cwd'] = server['cwd']
+    return derived
+
+
+def _derive_claude_server(plugin_dir, name, server):
+    """Claude spelling of one canonical server: every server is
+    redeclared, ``${PLUGIN_ROOT}`` becomes
+    ``${CLAUDE_PLUGIN_ROOT}`` (args/env only; command/url carry no
+    placeholders), ``cwd`` is dropped, ``http`` stays ``http``, and
+    stdio ``type`` presence is preserved from the canonical file.
+    """
+    if _validated_mcp_server(plugin_dir, name, server) == 'remote':
+        return {'type': 'http', 'url': server['url']}
+    derived = {}
+    if 'type' in server:
+        derived['type'] = 'stdio'
+    derived['command'] = server['command']
+    if 'args' in server:
+        derived['args'] = [
+            arg.replace('${PLUGIN_ROOT}', '${CLAUDE_PLUGIN_ROOT}')
+            for arg in server['args']]
+    if 'env' in server:
+        derived['env'] = {
+            key: value.replace('${PLUGIN_ROOT}',
+                               '${CLAUDE_PLUGIN_ROOT}')
+            for key, value in server['env'].items()}
+    return derived
+
+
+def build_portable_mcp(plugin_dir):
+    """Portable ``mcp.json`` document for a plugin, or None when the
+    plugin has no canonical ``.mcp.json``."""
+    servers = _canonical_mcp_servers(plugin_dir)
+    if servers is None:
+        return None
+    return {
+        '$schema': MCP_SCHEMA_URL,
+        'mcpServers': {
+            name: _derive_portable_server(plugin_dir, name, server)
+            for name, server in servers.items()},
+    }
+
+
+def build_claude_mcp(plugin_dir):
+    """Claude ``.mcp.claude.json`` document for a plugin, or None
+    when the plugin has no canonical ``.mcp.json`` or is not
+    selected on Claude Code."""
+    servers = _canonical_mcp_servers(plugin_dir)
+    if servers is None:
+        return None
+    plugin_dir = Path(plugin_dir)
+    manifest_path = plugin_dir / 'plugin.json'
+    if 'claude' not in _selected_hosts(
+            _read_object(manifest_path), manifest_path):
+        return None
+    return {
+        'mcpServers': {
+            name: _derive_claude_server(plugin_dir, name, server)
+            for name, server in servers.items()},
+    }
 
 
 def _plugin_entries(plugin_dir, manifests, prefix='./'):
@@ -760,17 +1017,60 @@ def _build_claude_catalog(repo_root, discovered, selections):
                           selections, 'claude', update_existing, make_new)
 
 
-def _stale_opencode_configs(repo_root, discovered, selections):
-    """Per-plugin opencode.json files left behind for plugins that are
-    no longer OpenCode-selected (scan mode only owns these)."""
+def _stale_generated_files(repo_root, discovered, selections):
+    """Generated artifacts scan mode no longer owns.
+
+    Returns ``(path, reason, hint_path)`` triples: a per-plugin
+    ``opencode.json`` left behind for an OpenCode-excluded plugin; a
+    portable ``mcp.json`` whose canonical ``.mcp.json`` is gone; and
+    a ``.mcp.claude.json`` for a Claude-excluded plugin or whose
+    canonical ``.mcp.json`` is gone.
+    """
     repo_root = Path(repo_root)
     stale = []
     for name in discovered:
-        if 'opencode' not in selections[name]:
-            path = repo_root / name / OUTPUT_FILENAME
+        plugin_dir = repo_root / name
+        selected = selections[name]
+        manifest_path = plugin_dir / 'plugin.json'
+        canonical_path = plugin_dir / CANONICAL_MCP_FILENAME
+        canonical = canonical_path.is_file()
+        if 'opencode' not in selected:
+            path = plugin_dir / OUTPUT_FILENAME
             if path.is_file():
-                stale.append(path)
+                stale.append((
+                    path,
+                    'generated config for an OpenCode-excluded plugin',
+                    manifest_path))
+        portable = plugin_dir / PORTABLE_MCP_FILENAME
+        if portable.is_file() and not canonical:
+            stale.append((
+                portable,
+                'generated portable MCP derivative whose canonical '
+                '.mcp.json is missing',
+                canonical_path))
+        claude = plugin_dir / CLAUDE_MCP_FILENAME
+        if claude.is_file() and (not canonical or 'claude' not in selected):
+            if not canonical:
+                stale.append((
+                    claude,
+                    'generated Claude MCP derivative whose canonical '
+                    '.mcp.json is missing',
+                    canonical_path))
+            else:
+                stale.append((
+                    claude,
+                    'generated Claude MCP derivative for a '
+                    'Claude-excluded plugin',
+                    manifest_path))
     return stale
+
+
+def _stale_opencode_configs(repo_root, discovered, selections):
+    """Per-plugin opencode.json files left behind for plugins that are
+    no longer OpenCode-selected (scan mode only owns these)."""
+    return [path for path, _reason, _hint in _stale_generated_files(
+        repo_root, discovered, selections)
+        if path.name == OUTPUT_FILENAME]
 
 
 def _includes_root(plugin_names, include_root):
@@ -792,8 +1092,11 @@ def _rendered_configs(repo_root, plugin_names, include_root=None):
     """``{path: text}`` for every artifact this run owns.
 
     Scan mode (``plugin_names is None``) owns the OpenCode-selected
-    per-plugin configs, the root aggregate, and both merged catalogs.
-    A partial run owns only the named plugins' configs.
+    per-plugin configs, the root aggregate, both merged catalogs,
+    portable ``mcp.json`` for every MCP plugin (regardless of
+    OpenCode selection), and ``.mcp.claude.json`` for every
+    Claude-selected MCP plugin. A partial run owns only the named
+    plugins' configs and their MCP derivatives.
     """
     repo_root = Path(repo_root)
     scan = plugin_names is None
@@ -801,9 +1104,25 @@ def _rendered_configs(repo_root, plugin_names, include_root=None):
         discovered, selections = _scan_selections(repo_root)
         names = [name for name in discovered
                  if 'opencode' in selections[name]]
+        mcp_names = discovered
     else:
         names = list(plugin_names)
+        mcp_names = names
     rendered = {}
+    # MCP derivatives are rendered (and therefore validated) first,
+    # so an unmappable canonical server fails naming the plugin and
+    # server instead of surfacing as an OpenCode translation error.
+    for name in mcp_names:
+        _check_plugin_name(name)
+        plugin_dir = repo_root / name
+        portable = build_portable_mcp(plugin_dir)
+        if portable is not None:
+            rendered[plugin_dir / PORTABLE_MCP_FILENAME] = render_config(
+                portable)
+        claude = build_claude_mcp(plugin_dir)
+        if claude is not None:
+            rendered[plugin_dir / CLAUDE_MCP_FILENAME] = render_config(
+                claude)
     for name in names:
         _check_plugin_name(name)
         plugin_dir = repo_root / name
@@ -824,18 +1143,24 @@ def generate(repo_root, plugin_names, include_root=None):
     """Write generated artifacts; returns the paths written.
 
     ``plugin_names=None`` scans plugin directories (see
-    ``_rendered_configs``) and also removes stale per-plugin
-    ``opencode.json`` files left behind for OpenCode-excluded plugins.
+    ``_rendered_configs``) and also removes stale generated files
+    (see ``_stale_generated_files``). Stale files are removed after a
+    first successful render and the artifacts are then re-rendered,
+    so removing a portable ``mcp.json`` that was the legacy OpenCode
+    fallback source converges in a single run.
     """
     repo_root = Path(repo_root)
     rendered = _rendered_configs(repo_root, plugin_names, include_root)
-    for path, text in rendered.items():
-        path.write_text(text, encoding='utf-8')
     if plugin_names is None:
         discovered, selections = _scan_selections(repo_root)
-        for path in _stale_opencode_configs(
-                repo_root, discovered, selections):
-            path.unlink()
+        stale = _stale_generated_files(repo_root, discovered, selections)
+        if stale:
+            for path, _reason, _hint in stale:
+                path.unlink()
+            rendered = _rendered_configs(
+                repo_root, plugin_names, include_root)
+    for path, text in rendered.items():
+        path.write_text(text, encoding='utf-8')
     return list(rendered)
 
 
@@ -849,6 +1174,12 @@ def _drift_hint(path, repo_root):
             relative.parts[1] == OUTPUT_FILENAME:
         return _hint_suffix(
             Path(repo_root) / relative.parts[0] / 'plugin.json')
+    if len(relative.parts) == 2 and relative.parts[1] in (
+            PORTABLE_MCP_FILENAME, CLAUDE_MCP_FILENAME):
+        # MCP derivatives derive from the canonical .mcp.json.
+        return _hint_suffix(
+            Path(repo_root) / relative.parts[0]
+            / CANONICAL_MCP_FILENAME)
     if len(relative.parts) == 1 and \
             relative.parts[0] == OUTPUT_FILENAME:
         return _hint_suffix()
@@ -865,8 +1196,8 @@ def find_drift(repo_root, plugin_names, include_root=None):
     """Committed-vs-regenerated differences; empty when in sync.
 
     Every drift line names the canonical manifest to edit and the
-    regeneration command. In scan mode a stale per-plugin
-    ``opencode.json`` for an OpenCode-excluded plugin is drift too.
+    regeneration command. In scan mode stale generated files (see
+    ``_stale_generated_files``) are drift too.
     """
     repo_root = Path(repo_root)
     try:
@@ -895,12 +1226,10 @@ def find_drift(repo_root, plugin_names, include_root=None):
         except (OSError, ValueError) as exc:
             drift.append(_with_hint(str(exc)))
         else:
-            for path in _stale_opencode_configs(
+            for path, reason, hint_path in _stale_generated_files(
                     repo_root, discovered, selections):
                 drift.append(
-                    f'{path}: stale generated config for an '
-                    'OpenCode-excluded plugin'
-                    f'{_hint_suffix(path.parent / "plugin.json")}')
+                    f'{path}: stale {reason}{_hint_suffix(hint_path)}')
     return drift
 
 
@@ -934,7 +1263,7 @@ def main(argv=None):
             return 1
         if plugins is None:
             print('generated OpenCode configs are in sync '
-                  '(including marketplace catalogs)')
+                  '(including marketplace catalogs and MCP derivatives)')
         else:
             print('generated OpenCode configs are in sync')
         return 0
