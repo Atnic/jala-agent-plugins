@@ -136,7 +136,7 @@ class CodexLifecycleTests(unittest.TestCase):
             self.assertTrue(document["other"]["features"]["guardianv2"]["thread_context"])
             self.assertEqual(document["prompt"], "[features.guardianv2] thread_context = true")
             self.assertEqual(document["forced_login_method"], "chatgpt")
-            self.assertNotIn("requires_openai_auth", document["model_providers"]["9router-jala"])
+            self.assertIs(document["model_providers"]["9router-jala"]["requires_openai_auth"], True)
             self.assertIn("# keep Guardian enabled", text)
             self.assertIn("# unrelated namespace", text)
             self.assertNotIn("test-guardian-secret", output + error)
@@ -234,24 +234,28 @@ class CodexLifecycleTests(unittest.TestCase):
                          'forced_login_method = "custom"\n'):
             with self.subTest(existing=existing):
                 self.config.write_text(existing)
-                result, output, error = self.command("setup-codex", "--reuse-saved-key")
-                self.assertEqual((result, error), (0, ""))
-                document = gateway.tomllib.loads(self.config.read_text())
-                provider = document["model_providers"]["9router-jala"]
-                if "forced_login_method" in gateway.tomllib.loads(existing):
-                    self.assertEqual(document["forced_login_method"], gateway.tomllib.loads(existing)["forced_login_method"])
-                else:
-                    self.assertNotIn("forced_login_method", document)
-                if "model_providers" in gateway.tomllib.loads(existing):
-                    old_provider = gateway.tomllib.loads(existing)["model_providers"].get("9router-jala", {})
+                previous = None
+                for _ in range(2):
+                    result, output, error = self.command("setup-codex", "--reuse-saved-key")
+                    self.assertEqual((result, error), (0, ""))
+                    text = self.config.read_text()
+                    document = gateway.tomllib.loads(text)
+                    provider = document["model_providers"]["9router-jala"]
+                    old_document = gateway.tomllib.loads(existing)
+                    if "forced_login_method" in old_document:
+                        self.assertEqual(document["forced_login_method"], old_document["forced_login_method"])
+                    else:
+                        self.assertNotIn("forced_login_method", document)
+                    old_provider = old_document.get("model_providers", {}).get("9router-jala", {})
                     if "requires_openai_auth" in old_provider:
                         self.assertEqual(provider["requires_openai_auth"], old_provider["requires_openai_auth"])
                     else:
-                        self.assertNotIn("requires_openai_auth", provider)
-                else:
-                    self.assertNotIn("requires_openai_auth", provider)
-                self.assertEqual(provider["experimental_bearer_token"], "test-default-mode-secret")
-                self.assertNotIn("test-default-mode-secret", output + error)
+                        self.assertIs(provider["requires_openai_auth"], True)
+                    self.assertEqual(provider["experimental_bearer_token"], "test-default-mode-secret")
+                    self.assertNotIn("test-default-mode-secret", output + error)
+                    if previous is not None:
+                        self.assertEqual(text, previous)
+                    previous = text
 
     def test_revert_keeps_chatgpt_sign_in_choice_on_repeated_runs(self):
         self.values["key"] = "test-chatgpt-revert-secret"
@@ -443,7 +447,7 @@ class CodexLifecycleTests(unittest.TestCase):
                 self.assertEqual((result, error), (0, ""))
                 document = gateway.tomllib.loads(self.config.read_text())
                 self.assertEqual(document["forced_login_method"], "api")
-                self.assertNotIn("requires_openai_auth", document["model_providers"]["9router-jala"])
+                self.assertIs(document["model_providers"]["9router-jala"]["requires_openai_auth"], True)
                 self.assertEqual(document["approval_policy"], "on-request")
                 self.assertEqual(self.values["key"], "test-mode-retry-secret")
                 self.assertNotIn("test-mode-retry-secret", output + error)
@@ -484,7 +488,7 @@ class CodexLifecycleTests(unittest.TestCase):
         self.assertEqual((result, error), (0, ""))
         document = gateway.tomllib.loads(self.config.read_text())
         self.assertNotIn("forced_login_method", document)
-        self.assertNotIn("requires_openai_auth", document["model_providers"]["9router-jala"])
+        self.assertIs(document["model_providers"]["9router-jala"]["requires_openai_auth"], True)
         self.assertNotIn("test-browser-secret", output + error)
 
     def test_lifecycle_refuses_symlinked_home_and_configuration(self):

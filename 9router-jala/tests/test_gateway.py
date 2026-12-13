@@ -175,13 +175,14 @@ wire_api = "chat" # retain this note
         self.assertEqual(parsed["model_providers"]["9router-jala"]["name"], "9Router JALA")
         self.assertEqual(parsed["model_providers"]["9router-jala"]["wire_api"], "responses")
         self.assertEqual(parsed["model_providers"]["9router-jala"]["experimental_bearer_token"], 'key"\\value')
+        self.assertIs(parsed["model_providers"]["9router-jala"]["requires_openai_auth"], True)
         self.assertIn("# retain this note", merged)
 
-    def test_codex_config_merge_preserves_sign_in_without_adding_provider_auth_flag(self):
+    def test_codex_config_merge_preserves_sign_in_and_defaults_provider_auth_flag(self):
         merged = gateway.merge_codex_config('forced_login_method = "chatgpt"\n', "/tmp/models.json", "test-auth-secret")
         document = gateway.tomllib.loads(merged)
         self.assertEqual(document["forced_login_method"], "chatgpt")
-        self.assertNotIn("requires_openai_auth", document["model_providers"]["9router-jala"])
+        self.assertIs(document["model_providers"]["9router-jala"]["requires_openai_auth"], True)
         self.assertEqual(document["model_providers"]["9router-jala"]["experimental_bearer_token"], "test-auth-secret")
 
     def test_codex_config_merge_keeps_existing_provider_chatgpt_auth_without_login_restriction(self):
@@ -190,6 +191,13 @@ wire_api = "chat" # retain this note
         document = gateway.tomllib.loads(merged)
         self.assertNotIn("forced_login_method", document)
         self.assertTrue(document["model_providers"]["9router-jala"]["requires_openai_auth"])
+
+    def test_codex_config_merge_preserves_explicitly_disabled_provider_auth(self):
+        existing = '[model_providers.9router-jala]\nrequires_openai_auth = false # user choice\n'
+        merged = gateway.merge_codex_config(existing, "/tmp/models.json", "test-auth-secret")
+        document = gateway.tomllib.loads(merged)
+        self.assertIs(document["model_providers"]["9router-jala"]["requires_openai_auth"], False)
+        self.assertIn("# user choice", merged)
 
     def test_codex_config_merge_uses_toml_structure_not_header_looking_string_content(self):
         existing = '''prompt = """
@@ -247,7 +255,7 @@ model = "keep this table value"
         self.assertEqual(provider["name"], "9Router JALA")
         self.assertEqual(provider["base_url"], "https://9router.jala.tech/v1")
         self.assertEqual(provider["wire_api"], "responses")
-        self.assertNotIn("requires_openai_auth", provider)
+        self.assertIs(provider["requires_openai_auth"], True)
         self.assertEqual(provider["experimental_bearer_token"], "test-codex-secret")
         self.assertEqual(parsed["model_catalog_json"], str(root.resolve() / "models_9router_jala.json"))
         catalog = json.loads(Path(parsed["model_catalog_json"]).read_text())
@@ -278,7 +286,7 @@ model = "keep this table value"
             config = gateway.tomllib.loads((root / "config.toml").read_text())
             self.assertEqual(config["preferred_auth_method"], "custom-auth")
             self.assertNotIn("forced_login_method", config)
-            self.assertNotIn("requires_openai_auth", config["model_providers"]["9router-jala"])
+            self.assertIs(config["model_providers"]["9router-jala"]["requires_openai_auth"], True)
             self.assertEqual(config["model_providers"]["9router-jala"]["experimental_bearer_token"], "test-codex-web-secret")
             self.assertEqual(self.values[(gateway.KEYRING_SERVICE, gateway.KEYRING_ACCOUNT)], "test-codex-web-secret")
             send.assert_called_once_with("/v1/models", "test-codex-web-secret")

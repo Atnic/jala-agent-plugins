@@ -220,7 +220,10 @@ def merge_codex_config(existing, catalog_path, key):
         "base_url": GATEWAY + "/v1",
         "wire_api": "responses",
         "experimental_bearer_token": key,
+        "requires_openai_auth": True,
     }
+    if provider is not None and "requires_openai_auth" in provider:
+        provider_values.pop("requires_openai_auth")
     try:
         for name, value in top_values.items():
             document[name] = value
