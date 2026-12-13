@@ -1232,6 +1232,21 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.repo / 'sample/opencode.json').exists())
 
+    def test_untranslatable_host_placeholder_in_mcp_env_is_refused(self):
+        # A leftover placeholder in a legacy (non-canonical) env value
+        # must fail naming the plugin and server, not be dropped.
+        self.make_sample_plugin()
+        self.put('sample/mcp.json', {'mcpServers': {'sample_mcp': {
+            'type': 'stdio', 'command': 'python3',
+            'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py'],
+            'env': {'TOKEN_FILE': '${ELSEWHERE}/token'}}}})
+        result = self.run_generator('sample')
+        self.assertNotEqual(result.returncode, 0)
+        stderr = result.stderr.decode('utf-8', errors='replace')
+        self.assertIn('sample', stderr)
+        self.assertIn('sample_mcp', stderr)
+        self.assertFalse((self.repo / 'sample/opencode.json').exists())
+
     def test_check_fails_when_mcp_declaration_changes(self):
         self.make_stdio_plugin()
         generated = self.run_generator('sample')
@@ -1408,8 +1423,19 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.assertEqual(servers['sample_local']['command'],
                          ['python3', './scripts/entrypoint.py', '--flag'])
         self.assertEqual(servers['sample_local']['cwd'], '.')
+        # Canonical `env` is emitted as OpenCode `environment` with the
+        # same ${PLUGIN_ROOT} translation as args (never dropped).
+        self.assertEqual(servers['sample_local']['environment'],
+                         {'PLUGIN_DIR': '.'})
+        self.assertNotIn('environment', servers['sample_remote'])
         self.assertNotIn('CLAUDE_PLUGIN_ROOT', json.dumps(generated))
         self.assertNotIn('decoy', json.dumps(generated))
+
+        root_generated = json.loads((self.repo / 'opencode.json')
+                                    .read_text(encoding='utf-8'))
+        self.assertEqual(
+            root_generated['mcp']['servers']['sample_local']['environment'],
+            {'PLUGIN_DIR': './sample'})
 
         clean = self.run_generator('--check')
         self.assertEqual(clean.returncode, 0,

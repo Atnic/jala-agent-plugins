@@ -150,6 +150,7 @@ class ValidationTests(unittest.TestCase):
         self.host_manifest(root, 'claude')
         self.catalog('codex', [{'name': 'sample', 'source': {'source': 'local', 'path': './sample'}}])
         self.catalog('claude', [{'name': 'sample', 'source': './sample'}])
+        self.put('sample/opencode.json', {})
         return root
 
     def test_strict_declaration_all_selected_passes(self):
@@ -210,6 +211,7 @@ class ValidationTests(unittest.TestCase):
         root = self.declare(hosts)
         self.host_manifest(root, 'codex', skills='./skills/')
         self.catalog('codex', [{'name': 'sample', 'source': {'source': 'local', 'path': './sample'}}])
+        self.put('sample/opencode.json', {})
         self.assertEqual(self.errors(), [])
         with self.subTest(case='stray manifest for excluded host'):
             self.host_manifest(root, 'claude')
@@ -222,6 +224,42 @@ class ValidationTests(unittest.TestCase):
             errors = self.errors()
             self.assertTrue(any('must have no catalog entry' in error
                                 for error in errors), errors)
+
+    def test_strict_opencode_selected_requires_generated_config(self):
+        command = 'python3 .agents/skills/create-plugin/scripts/validate_plugin.py sample'
+        self.strict_plugin()
+        self.assertEqual(self.errors(), [])
+        with self.subTest(case='selected host missing opencode.json'):
+            (self.plugin / 'opencode.json').unlink()
+            errors = self.errors()
+            self.assertTrue(any('opencode.json' in error and 'selected' in error
+                                for error in errors), errors)
+            self.assertTrue(any(command in error for error in errors), errors)
+
+    def test_strict_opencode_excluded_forbids_generated_config(self):
+        hosts = {
+            'codex': {'selected': True},
+            'claude': {'selected': True},
+            'opencode': {'selected': False, 'reason': 'No OpenCode packaging.'},
+        }
+        root = self.declare(hosts)
+        self.host_manifest(root, 'codex', skills='./skills/')
+        self.host_manifest(root, 'claude')
+        self.catalog('codex', [{'name': 'sample', 'source': {'source': 'local', 'path': './sample'}}])
+        self.catalog('claude', [{'name': 'sample', 'source': './sample'}])
+        self.assertEqual(self.errors(), [])
+        with self.subTest(case='stray opencode.json for excluded host'):
+            self.put('sample/opencode.json', {})
+            errors = self.errors()
+            self.assertTrue(any('opencode.json' in error and 'excluded' in error
+                                for error in errors), errors)
+            self.assertTrue(any('validate_plugin.py sample' in error
+                                for error in errors), errors)
+
+    def test_no_declaration_tolerates_opencode_config_presence(self):
+        # Legacy mode is unchanged: no declaration, no OpenCode check.
+        self.put('sample/opencode.json', {})
+        self.assertEqual(self.errors(), [])
 
     def test_strict_scalar_drift_is_rejected(self):
         wrong = {
@@ -334,6 +372,7 @@ class ValidationTests(unittest.TestCase):
         self.put('sample/.mcp.json', {'mcpServers': {'sample': {'command': 'sample-server'}}})
         self.host_manifest(root, 'codex', skills='./skills/', mcpServers='./.mcp.json')
         self.catalog('codex', [{'name': 'sample', 'source': {'source': 'local', 'path': './sample'}}])
+        self.put('sample/opencode.json', {})
         self.assertEqual(self.errors(), [])
 
     def hooks_plugin(self):

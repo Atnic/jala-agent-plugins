@@ -92,7 +92,11 @@ required by this decision.
   directory), removes the earlier hardcoded lists, and emits an OpenCode
   TypeScript `plugins` entry for any OpenCode-selected plugin that has
   `opencode/package.json` (structural detection generalizing the
-  `scheduler` precedent; `scheduler` is the only such package today). A
+  `scheduler` precedent; `scheduler` is the only such package today).
+  Sorted scanning may reorder entries in the root `opencode.json`
+  compared with any earlier hand-maintained order; the reordering is
+  semantically equivalent, since its skills, plugin entries, and MCP
+  server names are consumed as a set, not by position. A
   partial run naming plugins regenerates only those plugins' OpenCode
   configs and MCP derivatives, refuses an explicitly named
   OpenCode-excluded plugin, and leaves the root config and catalogs alone;
@@ -108,12 +112,16 @@ required by this decision.
   entry text.
 - The validator polices hand manifests. For a plugin with a declaration it
   requires a host manifest for every Selected host and none for an excluded
-  host, requires catalog membership to equal the declaration exactly (one
-  entry for a selected host, none for an excluded host), requires `name`,
-  `version`, `description`, `author`, and `repository` in each host
-  manifest to equal the root values, and requires component pointers to
-  match reality: Codex declares `skills` when a skills directory exists
-  (other Hosts tolerate its absence; a declared path must resolve),
+  host (OpenCode has no hand-owned host manifest: the validator instead
+  requires the generated `<plugin>/opencode.json` when OpenCode is
+  selected and none when it is excluded), requires catalog membership to
+  equal the declaration exactly (one entry for a selected host, none for
+  an excluded host), requires `name`, `version`, `description`, `author`,
+  and `repository` in each host manifest to equal the root values, and
+  requires component pointers to match reality: the `skills` pointer
+  rule is host-conventional (required in Codex manifests when a skills
+  directory exists; Claude Code discovers `skills/` by convention and
+  tolerates its absence; a declared path must resolve on any Host),
   `mcpServers` points at `./.mcp.json` for Codex and `./.mcp.claude.json`
   for Claude Code when the canonical `.mcp.json` exists, and `hooks` points
   at `./hooks/codex.json` / `./hooks/claude.json` when those files exist.

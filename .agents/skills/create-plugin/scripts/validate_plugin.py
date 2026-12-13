@@ -127,6 +127,44 @@ def validate(plugin, repo):
             if strict else '')
     if declaration_error:
         fail(plugin / 'plugin.json', f'{declaration_error}{hint}')
+
+    def catalog_membership(catalog_path, require_entry, suffix,
+                           missing_ok=False):
+        """Catalog membership/source check shared by both branches.
+
+        With ``require_entry`` the catalog must carry exactly one entry
+        for this plugin whose local source resolves to the plugin
+        directory; without it, any matching entry is an error. Strict
+        mode passes its hint as ``suffix`` and tolerates a missing
+        catalog file (treated as no entries); legacy mode passes no
+        suffix and reads the catalog unconditionally, as before.
+        """
+        if missing_ok and not catalog_path.is_file():
+            entries = []
+        else:
+            entries = read(catalog_path).get('plugins', [])
+            if not isinstance(entries, list):
+                fail(catalog_path, f'plugins must be an array{suffix}')
+                entries = []
+        matches = [e for e in entries
+                   if isinstance(e, dict) and e.get('name') == name]
+        if not require_entry:
+            if matches:
+                fail(catalog_path,
+                     f'excluded host must have no catalog entry{suffix}')
+            return
+        if len(matches) != 1:
+            fail(catalog_path,
+                 f'expected exactly one matching plugin entry{suffix}')
+            return
+        source = matches[0].get('source')
+        if isinstance(source, dict):
+            source = source.get('path') if source.get('source') == 'local' else None
+        target = local(repo, source, 'catalog source')
+        if target is not None and target != plugin:
+            fail(catalog_path,
+                 f'catalog source resolves to a different package{suffix}')
+
     manifests = [('portable', portable)]
     hosts = [('codex', '.codex-plugin/plugin.json', '.agents/plugins/marketplace.json'),
              ('claude', '.claude-plugin/plugin.json', '.claude-plugin/marketplace.json')]
@@ -160,26 +198,7 @@ def validate(plugin, repo):
             elif path.exists():
                 fail(path, f'excluded host must not have a host manifest{hint}')
                 manifests.append((host, read(path)))
-            if catalog_path.is_file():
-                entries = read(catalog_path).get('plugins', [])
-                if not isinstance(entries, list):
-                    fail(catalog_path, f'plugins must be an array{hint}')
-                    entries = []
-            else:
-                entries = []
-            matches = [e for e in entries if isinstance(e, dict) and e.get('name') == name]
-            if selected:
-                if len(matches) != 1:
-                    fail(catalog_path, f'expected exactly one matching plugin entry{hint}')
-                else:
-                    source = matches[0].get('source')
-                    if isinstance(source, dict):
-                        source = source.get('path') if source.get('source') == 'local' else None
-                    target = local(repo, source, 'catalog source')
-                    if target is not None and target != plugin:
-                        fail(catalog_path, f'catalog source resolves to a different package{hint}')
-            elif matches:
-                fail(catalog_path, f'excluded host must have no catalog entry{hint}')
+            catalog_membership(catalog_path, selected, hint, missing_ok=True)
             continue
         # Legacy branch (no declaration, or a malformed one already
         # reported above): previous manifest-presence behavior verbatim.
@@ -191,21 +210,21 @@ def validate(plugin, repo):
             fail(path, 'name must match portable manifest')
         if not (host == 'claude' and 'version' not in obj) and obj.get('version') != version:
             fail(path, 'version must match portable manifest')
-        data = read(repo / catalog)
-        entries = data.get('plugins', [])
-        if not isinstance(entries, list):
-            fail(repo / catalog, 'plugins must be an array')
-            entries = []
-        matches = [e for e in entries if isinstance(e, dict) and e.get('name') == name]
-        if len(matches) != 1:
-            fail(repo / catalog, 'expected exactly one matching plugin entry')
-        else:
-            source = matches[0].get('source')
-            if isinstance(source, dict):
-                source = source.get('path') if source.get('source') == 'local' else None
-            target = local(repo, source, 'catalog source')
-            if target is not None and target != plugin:
-                fail(repo / catalog, 'catalog source resolves to a different package')
+        catalog_membership(catalog_path, True, '')
+
+    # Declaration mode only: OpenCode has no hand-owned host manifest,
+    # so the generated <plugin>/opencode.json stands in for one --
+    # required when OpenCode is selected, forbidden when excluded.
+    # Legacy mode (no declaration) keeps the previous behavior.
+    if strict and declaration is not None:
+        opencode_path = plugin / 'opencode.json'
+        if declaration['opencode'][0]:
+            if not opencode_path.exists():
+                fail(opencode_path,
+                     f'selected host requires an OpenCode config{hint}')
+        elif opencode_path.exists():
+            fail(opencode_path,
+                 f'excluded host must not have an OpenCode config{hint}')
 
     skill_roots = set()
     if (plugin / 'skills').exists():
