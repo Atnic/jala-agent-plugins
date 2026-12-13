@@ -35,6 +35,13 @@
           "Draft a reply for [channel]."
         ]
       }
+    },
+    "tech.jala": {
+      "hosts": {
+        "codex": {"selected": true},
+        "claude": {"selected": true},
+        "opencode": {"selected": true}
+      }
     }
   }
 }

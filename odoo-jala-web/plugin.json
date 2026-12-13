@@ -35,6 +35,13 @@
           "Check Odoo record [reference]."
         ]
       }
+    },
+    "tech.jala": {
+      "hosts": {
+        "codex": {"selected": true},
+        "claude": {"selected": true},
+        "opencode": {"selected": true}
+      }
     }
   }
 }

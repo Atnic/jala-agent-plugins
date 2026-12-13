@@ -36,6 +36,13 @@
           "Make this explanation easier to understand."
         ]
       }
+    },
+    "tech.jala": {
+      "hosts": {
+        "codex": {"selected": true},
+        "claude": {"selected": false, "reason": "Codex-packaged upstream skill collection; no Claude Code packaging is provided."},
+        "opencode": {"selected": true}
+      }
     }
   }
 }
