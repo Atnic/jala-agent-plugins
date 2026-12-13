@@ -250,6 +250,11 @@ def prepare_codex_config(key):
         catalog = json.loads(asset_path.read_text(encoding="utf-8"))
         if not any(item.get("slug") == CODEX_PROVIDER for item in catalog.get("models", []) if isinstance(item, dict)):
             raise ValueError
+        # Every entry opts into client-side tool_search, including models
+        # added to the catalog later that omit the field.
+        for item in catalog.get("models", []):
+            if isinstance(item, dict):
+                item["supports_search_tool"] = True
     except (OSError, ValueError, TypeError):
         raise ValueError("The bundled Codex model catalog is missing or invalid.") from None
     catalog_text = json.dumps(catalog, ensure_ascii=True, indent=2) + "\n"

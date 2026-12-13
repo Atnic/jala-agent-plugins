@@ -32,7 +32,8 @@ chat request performs web search. The web catalog currently returns
 `/v1/models/image-to-text` returned an empty list; vision-capable chat models
 remain available through chat requests.
 
-The bundled Codex catalog sets `supports_search_tool: true` on `9router-jala`.
+The bundled Codex catalog sets `supports_search_tool: true` on every entry,
+and setup enforces it for models added to the catalog later.
 In Codex 0.177.4 that flag enables client-side `tool_search` (BM25 discovery of
 deferred MCP/plugin tools) — it does not control hosted `web_search`, which
 Codex offers based on provider capability and `web_search_tool_type`. Until

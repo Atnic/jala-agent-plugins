@@ -264,10 +264,34 @@ model = "keep this table value"
         self.assertNotIn("client_version", catalog)
         model = next(item for item in catalog["models"] if item["slug"] == "9router-jala")
         self.assertIs(model["supports_search_tool"], True)
+        self.assertTrue(all(item.get("supports_search_tool") is True for item in catalog["models"]))
         self.assertNotIn("GPT-", model["description"])
         self.assertEqual(config_path.stat().st_mode & 0o777, 0o600)
         self.assertEqual(Path(parsed["model_catalog_json"]).stat().st_mode & 0o777, 0o600)
         self.assertEqual(root.stat().st_mode & 0o777, 0o755)
+
+    def test_configure_codex_enables_search_tool_for_newly_added_models(self):
+        plugin_root = Path(self.temporary.name) / "plugin"
+        asset = plugin_root / "skills" / "9router-setup" / "assets" / "models_9router_jala.json"
+        asset.parent.mkdir(parents=True)
+        bundled_asset = Path(__file__).parents[1] / "skills" / "9router-setup" / "assets" / "models_9router_jala.json"
+        catalog = json.loads(bundled_asset.read_text())
+        template = catalog["models"][0]
+        template.pop("supports_search_tool", None)
+        added = {**template, "slug": "9router-new-model"}
+        added.pop("supports_search_tool", None)
+        disabled = {**template, "slug": "9router-disabled-model", "supports_search_tool": False}
+        catalog["models"] = [template, added, disabled]
+        asset.write_text(json.dumps(catalog))
+        root = Path(self.temporary.name) / "codex-home"
+        root.mkdir()
+        fake_gateway = plugin_root / "scripts" / "gateway.py"
+        with patch.dict(os.environ, {"CODEX_HOME": str(root)}), patch.object(gateway, "__file__", str(fake_gateway)):
+            config_path = gateway.configure_codex("test-codex-secret")
+        parsed = gateway.tomllib.loads(config_path.read_text())
+        installed = json.loads(Path(parsed["model_catalog_json"]).read_text())
+        self.assertEqual({item["slug"] for item in installed["models"]}, {"9router-jala", "9router-new-model", "9router-disabled-model"})
+        self.assertTrue(all(item.get("supports_search_tool") is True for item in installed["models"]))
 
     def test_codex_web_setup_configures_provider_after_key_verification(self):
         root = Path(self.temporary.name) / "codex-home"
