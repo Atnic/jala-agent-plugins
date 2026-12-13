@@ -1,7 +1,7 @@
 {
   "name": "microsoft-office-addin",
-  "version": "0.2.2",
-  "description": "Read and edit open Microsoft Office documents through a local Office.js bridge.",
+  "version": "0.2.3",
+  "description": "Connect Codex to open Excel, Word, and PowerPoint task panes through Office.js.",
   "author": { "name": "JALA" },
   "repository": "https://github.com/Atnic/jala-agent-plugins",
   "skills": "./skills/",

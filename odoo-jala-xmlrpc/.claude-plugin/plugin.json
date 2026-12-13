@@ -1,6 +1,6 @@
 {
   "name": "odoo-jala-xmlrpc",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read JALA Odoo records and discover schemas through a read-only XML-RPC client and workflow guidance.",
   "author": {
     "name": "JALA"
