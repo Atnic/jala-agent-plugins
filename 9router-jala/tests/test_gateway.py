@@ -264,6 +264,7 @@ model = "keep this table value"
         self.assertNotIn("client_version", catalog)
         model = next(item for item in catalog["models"] if item["slug"] == "9router-jala")
         self.assertNotIn("GPT-", model["description"])
+        self.assertIs(model.get("supports_search_tool"), True)
         self.assertEqual(config_path.stat().st_mode & 0o777, 0o600)
         self.assertEqual(Path(parsed["model_catalog_json"]).stat().st_mode & 0o777, 0o600)
         self.assertEqual(root.stat().st_mode & 0o777, 0o755)
