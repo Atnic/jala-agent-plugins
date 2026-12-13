@@ -4,7 +4,9 @@
     "microsoft_office_addin": {
       "type": "stdio",
       "command": "node",
-      "args": ["${PLUGIN_ROOT}/bootstrap.mjs"],
+      "args": [
+        "${PLUGIN_ROOT}/bootstrap.mjs"
+      ],
       "cwd": "${PLUGIN_ROOT}"
     }
   }
