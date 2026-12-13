@@ -8,6 +8,76 @@ import sys
 
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 VERSION = re.compile(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?\Z")
+# Selected-host declaration namespace in each root plugin.json
+# (extensions.<namespace>.hosts.<host>.selected, with a required reason
+# for every excluded host). Fixed by the generator (#29) and shared
+# here; a missing namespace means no declaration (legacy behavior) and
+# a missing host inside it means selected (all three Hosts by default).
+HOSTS_NAMESPACE = 'tech.jala'
+KNOWN_HOSTS = ('codex', 'claude', 'opencode')
+
+
+def _hosts_declaration(manifest):
+    """(present, declaration, error) for a root manifest's hosts declaration.
+
+    Mirrors the generator's parser: returns ``{host: (selected, reason)}``
+    for every known host. ``present`` is true when the namespace key is
+    present (or ``extensions`` itself is malformed), which selects the
+    strict declaration-driven branch; without a namespace the caller
+    keeps the previous behavior for repositories that declare nothing.
+    On a malformed declaration ``declaration`` is None and ``error``
+    names the offending field.
+    """
+    prefix = f'extensions.{HOSTS_NAMESPACE}'
+    declaration = {host: (True, None) for host in KNOWN_HOSTS}
+    extensions = manifest.get('extensions')
+    if extensions is None:
+        return False, declaration, None
+    if not isinstance(extensions, dict):
+        return True, None, f'{prefix}: extensions must be an object'
+    if HOSTS_NAMESPACE not in extensions:
+        return False, declaration, None
+    namespace = extensions[HOSTS_NAMESPACE]
+    if not isinstance(namespace, dict):
+        return True, None, f'{prefix}: must be an object'
+    unknown = sorted(set(namespace) - {'hosts'})
+    if unknown:
+        return True, None, f'{prefix}: unknown key(s): {", ".join(unknown)}'
+    hosts = namespace.get('hosts', {})
+    if not isinstance(hosts, dict):
+        return True, None, f'{prefix}.hosts: must be an object'
+    for host, entry in hosts.items():
+        host_prefix = f'{prefix}.hosts.{host}'
+        if host not in KNOWN_HOSTS:
+            return True, None, (
+                f'{host_prefix}: unknown host '
+                f'(known hosts: {", ".join(KNOWN_HOSTS)})')
+        if not isinstance(entry, dict):
+            return True, None, (
+                f'{host_prefix}: must be an object with a boolean '
+                '"selected" field')
+        unknown = sorted(set(entry) - {'selected', 'reason'})
+        if unknown:
+            return True, None, f'{host_prefix}: unknown key(s): {", ".join(unknown)}'
+        if 'selected' not in entry:
+            return True, None, f'{host_prefix}.selected: required boolean'
+        selected = entry['selected']
+        if not isinstance(selected, bool):
+            return True, None, f'{host_prefix}.selected: must be a boolean'
+        if selected:
+            if 'reason' in entry:
+                return True, None, (
+                    f'{host_prefix}.reason: a reason is only allowed '
+                    'for an excluded host')
+            declaration[host] = (True, None)
+        else:
+            reason = entry.get('reason')
+            if not isinstance(reason, str) or not reason.strip():
+                return True, None, (
+                    f'{host_prefix}.reason: an excluded host requires '
+                    'a non-empty reason string')
+            declaration[host] = (False, reason)
+    return True, declaration, None
 
 
 def validate(plugin, repo):
@@ -48,11 +118,71 @@ def validate(plugin, repo):
         fail(plugin / 'plugin.json', 'invalid plugin name')
     if not isinstance(version, str) or not VERSION.fullmatch(version):
         fail(plugin / 'plugin.json', 'invalid semantic version')
+    strict, declaration, declaration_error = _hosts_declaration(portable)
+    relative = plugin.relative_to(repo).as_posix()
+    # Declaration-driven failures name the canonical root manifest to
+    # edit and the exact command that re-runs this check for the plugin.
+    hint = (f' (edit {relative}/plugin.json; run python3 '
+            f'.agents/skills/create-plugin/scripts/validate_plugin.py {relative})'
+            if strict else '')
+    if declaration_error:
+        fail(plugin / 'plugin.json', f'{declaration_error}{hint}')
     manifests = [('portable', portable)]
     hosts = [('codex', '.codex-plugin/plugin.json', '.agents/plugins/marketplace.json'),
              ('claude', '.claude-plugin/plugin.json', '.claude-plugin/marketplace.json')]
     for host, manifest, catalog in hosts:
         path = plugin / manifest
+        catalog_path = repo / catalog
+        if strict and declaration is not None:
+            # Declaration-driven branch: selection comes from the root
+            # manifest. Optional host fields (displayName, icon,
+            # keywords, interface content) are hand-owned and unchecked.
+            selected = declaration[host][0]
+            if selected:
+                if not path.exists():
+                    fail(path, f'selected host requires a host manifest{hint}')
+                else:
+                    obj = read(path)
+                    manifests.append((host, obj))
+                    for field in ('name', 'version', 'description', 'author', 'repository'):
+                        if obj.get(field) != portable.get(field):
+                            fail(path, f'{field} must match portable manifest{hint}')
+                    if (plugin / '.mcp.json').exists():
+                        expected_mcp = './.mcp.json' if host == 'codex' else './.mcp.claude.json'
+                        if obj.get('mcpServers') != expected_mcp:
+                            fail(path, f'mcpServers must point at {expected_mcp}{hint}')
+                    expected_hooks = './hooks/codex.json' if host == 'codex' else './hooks/claude.json'
+                    if (plugin / expected_hooks[2:]).exists():
+                        if obj.get('hooks') != expected_hooks:
+                            fail(path, f'hooks must point at {expected_hooks}{hint}')
+                    elif 'hooks' in obj:
+                        local(plugin, obj['hooks'], 'hooks configuration')
+            elif path.exists():
+                fail(path, f'excluded host must not have a host manifest{hint}')
+                manifests.append((host, read(path)))
+            if catalog_path.is_file():
+                entries = read(catalog_path).get('plugins', [])
+                if not isinstance(entries, list):
+                    fail(catalog_path, f'plugins must be an array{hint}')
+                    entries = []
+            else:
+                entries = []
+            matches = [e for e in entries if isinstance(e, dict) and e.get('name') == name]
+            if selected:
+                if len(matches) != 1:
+                    fail(catalog_path, f'expected exactly one matching plugin entry{hint}')
+                else:
+                    source = matches[0].get('source')
+                    if isinstance(source, dict):
+                        source = source.get('path') if source.get('source') == 'local' else None
+                    target = local(repo, source, 'catalog source')
+                    if target is not None and target != plugin:
+                        fail(catalog_path, f'catalog source resolves to a different package{hint}')
+            elif matches:
+                fail(catalog_path, f'excluded host must have no catalog entry{hint}')
+            continue
+        # Legacy branch (no declaration, or a malformed one already
+        # reported above): previous manifest-presence behavior verbatim.
         if not path.exists():
             continue
         obj = read(path)
@@ -88,7 +218,7 @@ def validate(plugin, repo):
             if target:
                 skill_roots.add(target)
         if host == 'codex' and (plugin / 'skills').is_dir() and 'skills' not in obj:
-            fail(plugin / '.codex-plugin/plugin.json', 'declare the skills directory')
+            fail(plugin / '.codex-plugin/plugin.json', f'declare the skills directory{hint}')
         interface = obj.get('interface', {}) if host == 'codex' else obj.get('extensions', {}).get('com.openai', {}).get('interface', {})
         if not isinstance(interface, dict):
             fail(plugin, 'interface must be an object')
