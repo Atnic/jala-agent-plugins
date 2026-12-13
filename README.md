@@ -125,8 +125,7 @@ for the included skills, upstream attribution, and installation.
 
 ### `metabase-jala`
 
-Connect Codex and Claude Code to JALA’s shared Metabase instance through its
-built-in MCP server. OAuth calls run as the signed-in Metabase user and follow
+Connect to JALA’s shared Metabase instance through its built-in MCP server. OAuth calls run as the signed-in Metabase user and follow
 that account’s permissions. The plugin exposes content and query tools,
 including SQL where the account and database connection allow it; user, group,
 and permission administration are outside its scope.
