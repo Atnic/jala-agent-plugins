@@ -33,7 +33,10 @@ class ValidationTests(unittest.TestCase):
         self.write(path, json.dumps(obj))
 
     def errors(self):
-        return validator.validate(self.plugin, self.repo)
+        # Normalize Windows separators so POSIX path fragments in
+        # assertions match the validator's absolute paths on any OS.
+        return [error.replace('\\', '/')
+                for error in validator.validate(self.plugin, self.repo)]
 
     def host(self):
         self.put('sample/.codex-plugin/plugin.json', {**self.manifest, 'skills': './skills/'})
