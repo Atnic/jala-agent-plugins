@@ -18,6 +18,7 @@ OPENCODE_SCHEMA = 'https://opencode.ai/config.json'
 # Every generated local MCP server carries this startup budget (300s,
 # covering a first-launch install such as google-play-console's).
 LOCAL_TIMEOUT = {'startup': 300000}
+MCP_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json'
 
 
 class GenerateOpenCodeConfigTests(unittest.TestCase):
@@ -41,13 +42,56 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.write('sample/skills/sample-task/SKILL.md',
                    '---\nname: sample-task\ndescription: Sample task\n---\n')
 
-    def make_named_plugin(self, name):
+    def make_named_plugin(self, name, hosts=None, category='Productivity',
+                          description=None, short_description=None):
         manifest = {'name': name, 'version': '0.1.0'}
+        if description is not None:
+            manifest['description'] = description
+        manifest['extensions'] = {'com.openai': {'interface': {
+            'category': category,
+            'shortDescription': short_description
+            or f'{name} short description.'}}}
+        if hosts is not None:
+            manifest['extensions']['tech.jala'] = {'hosts': hosts}
         self.put(f'{name}/plugin.json', manifest)
         self.put(f'{name}/.codex-plugin/plugin.json',
                  {**manifest, 'skills': './skills/'})
         self.write(f'{name}/skills/{name}-task/SKILL.md',
                    f'---\nname: {name}-task\ndescription: Task\n---\n')
+
+    def make_codex_entry(self, name, category='Productivity'):
+        return {
+            'name': name,
+            'source': {'source': 'local', 'path': f'./{name}'},
+            'policy': {'installation': 'AVAILABLE',
+                       'authentication': 'ON_INSTALL'},
+            'category': category,
+        }
+
+    def make_claude_entry(self, name, description=None):
+        return {
+            'name': name,
+            'source': f'./{name}',
+            'description': description
+            or f'{name} hand-written catalog description.',
+        }
+
+    def make_catalogs(self, codex_entries, claude_entries):
+        self.put('.agents/plugins/marketplace.json', {
+            'name': 'jala-agent-plugins',
+            'interface': {'displayName': 'JALA Agent Plugins'},
+            'plugins': codex_entries,
+        })
+        self.put('.claude-plugin/marketplace.json', {
+            'name': 'jala-agent-plugins',
+            'description': 'Test catalog copy.',
+            'owner': {'name': 'JALA'},
+            'plugins': claude_entries,
+        })
+
+    def catalog_entries(self, relative):
+        return json.loads(
+            (self.repo / relative).read_text(encoding='utf-8'))['plugins']
 
     def run_generator(self, *args, cwd=None):
         return subprocess.run(
@@ -168,13 +212,16 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         })
         self.assertTrue((self.repo / 'scheduler/opencode/package.json').is_file())
 
-    def test_non_scheduler_plugin_gets_no_plugin_entry(self):
+    def test_non_scheduler_plugin_with_package_gets_plugin_entry(self):
+        # Generic structural detection (#29): any OpenCode-selected plugin
+        # with opencode/package.json gets a `plugins` entry, not only a
+        # plugin literally named scheduler.
         self.make_sample_plugin()
         self.put('sample/opencode/package.json', {'name': 'sample-opencode', 'version': '0.1.0'})
         result = self.run_generator('sample')
         self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
         generated = json.loads((self.repo / 'sample/opencode.json').read_text(encoding='utf-8'))
-        self.assertNotIn('plugins', generated)
+        self.assertEqual(generated['plugins'], ['./opencode'])
 
     def test_scheduler_plugin_entry_requires_the_typescript_package(self):
         manifest = {'name': 'scheduler', 'version': '0.1.4'}
@@ -235,6 +282,19 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                 'cwd': '${PLUGIN_ROOT}'}}})
         self.write('google-play-console/scripts/entrypoint.py', '# fake\n')
         self.make_scheduler_plugin()
+        # Scan-mode generation (#29) also merges both catalogs, whose
+        # membership here (no declarations: every host selected) covers
+        # all 15 fixture plugins.
+        names = sorted((
+            'gog', '9router-jala', 'app-store-connect', 'crisp-jala',
+            'felix-agent', 'jala-app', 'odoo-jala-xmlrpc',
+            'mattpocock-skills-engineering',
+            'mattpocock-skills-productivity', 'odoo-jala-web',
+            'figma-ui', 'mattermost-jala', 'metabase-jala',
+            'google-play-console', 'scheduler'))
+        self.make_catalogs(
+            [self.make_codex_entry(name) for name in names],
+            [self.make_claude_entry(name) for name in names])
 
     def test_root_config_aggregates_full_default_set_with_repo_root_paths(self):
         self.make_full_default_repo()
@@ -243,21 +303,23 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                          result.stderr.decode('utf-8', errors='replace'))
         generated = json.loads(
             (self.repo / 'opencode.json').read_text(encoding='utf-8'))
+        # Scan discovery is sorted by plugin directory name (#29), so
+        # the aggregated skills order is alphabetical.
         self.assertEqual(generated, {
             '$schema': OPENCODE_SCHEMA,
             'skills': [
-                './gog/skills',
                 './9router-jala/skills',
                 './app-store-connect/skills',
                 './crisp-jala/skills',
                 './felix-agent/skills',
+                './figma-ui/skills',
+                './gog/skills',
+                './google-play-console/skills',
                 './jala-app/skills',
-                './odoo-jala-xmlrpc/skills',
                 './mattpocock-skills-engineering/skills',
                 './mattpocock-skills-productivity/skills',
                 './odoo-jala-web/skills',
-                './figma-ui/skills',
-                './google-play-console/skills',
+                './odoo-jala-xmlrpc/skills',
                 './scheduler/skills',
             ],
             'mcp': {'servers': {
@@ -344,18 +406,18 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.assertEqual(generated, {
             '$schema': OPENCODE_SCHEMA,
             'skills': [
-                './gog/skills',
                 './9router-jala/skills',
                 './app-store-connect/skills',
                 './crisp-jala/skills',
                 './felix-agent/skills',
+                './figma-ui/skills',
+                './gog/skills',
+                './google-play-console/skills',
                 './jala-app/skills',
-                './odoo-jala-xmlrpc/skills',
                 './mattpocock-skills-engineering/skills',
                 './mattpocock-skills-productivity/skills',
                 './odoo-jala-web/skills',
-                './figma-ui/skills',
-                './google-play-console/skills',
+                './odoo-jala-xmlrpc/skills',
                 './scheduler/skills',
             ],
             'mcp': {'servers': {
@@ -384,6 +446,84 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.assertNotIn('microsoft-office-addin', json.dumps(generated))
         self.assertFalse(
             (REPO_ROOT / 'microsoft-office-addin/opencode.json').exists())
+
+    def test_committed_catalogs_match_selected_hosts_declarations(self):
+        # Independent parse of the root declarations (the generator is
+        # not imported): every root manifest declares all three hosts,
+        # the matrix is Codex 16 / Claude Code 13 / OpenCode 15, and
+        # every exclusion carries a reason.
+        discovered = sorted(
+            path.parent.name for path in REPO_ROOT.glob('*/plugin.json'))
+        self.assertEqual(len(discovered), 16)
+        selected = {'codex': set(), 'claude': set(), 'opencode': set()}
+        categories = {}
+        for name in discovered:
+            manifest = json.loads(
+                (REPO_ROOT / name / 'plugin.json').read_text(
+                    encoding='utf-8'))
+            hosts = manifest['extensions']['tech.jala']['hosts']
+            self.assertEqual(set(hosts), {'codex', 'claude', 'opencode'}, name)
+            for host, entry in hosts.items():
+                if entry['selected']:
+                    selected[host].add(name)
+                    self.assertNotIn('reason', entry, name)
+                else:
+                    self.assertTrue(entry['reason'].strip(), name)
+            categories[name] = manifest['extensions']['com.openai'][
+                'interface']['category']
+        self.assertEqual(
+            {host: len(names) for host, names in selected.items()},
+            {'codex': 16, 'claude': 13, 'opencode': 15})
+        self.assertEqual(selected['claude'], set(discovered) - {
+            'microsoft-office-addin', 'mattpocock-skills-engineering',
+            'mattpocock-skills-productivity'})
+        self.assertEqual(selected['opencode'], set(discovered) - {
+            'microsoft-office-addin'})
+
+        codex_catalog = json.loads((REPO_ROOT / '.agents/plugins'
+                                    / 'marketplace.json').read_text(
+                                        encoding='utf-8'))
+        self.assertEqual(codex_catalog['name'], 'jala-agent-plugins')
+        self.assertEqual(codex_catalog['interface'],
+                         {'displayName': 'JALA Agent Plugins'})
+        self.assertEqual(codex_catalog['plugins'], [{
+            'name': name,
+            'source': {'source': 'local', 'path': f'./{name}'},
+            'policy': {'installation': 'AVAILABLE',
+                       'authentication': 'ON_INSTALL'},
+            'category': categories[name],
+        } for name in sorted(selected['codex'])])
+
+        claude_descriptions = {
+            '9router-jala': 'Use a configured 9Router gateway for JALA chat, images, audio, embeddings, web search, and web fetch workflows.',
+            'app-store-connect': 'Manage App Store Connect reports and apps, and read verified purchase/refund evidence through a separate App Store Server API connection.',
+            'crisp-jala': 'Operate JALA Crisp conversations, messages, people profiles, and workspace data through REST API skills.',
+            'felix-agent': 'Manage Felix deployments and API connections, or configure Codex to use a saved Felix instance.',
+            'figma-ui': 'Create and refine Figma screens, components, diagrams, and prototypes.',
+            'gog': 'Search and manage Gmail, Calendar, Drive, Docs, Sheets, and more.',
+            'google-play-console': 'Manage Google Play Console through typed Android Publisher and Play Developer Reporting API actions.',
+            'jala-app': 'Connect to JALA App and manage authorized farm, cultivation, stock, and business data.',
+            'mattermost-jala': 'Search Mattermost, read channel threads, create channels, and post in JALA.',
+            'metabase-jala': 'Connect to JALA Metabase for permission-scoped content and query workflows.',
+            'odoo-jala-web': 'Automate personal Odoo JALA browser tasks and turn taught workflows into reusable personal skills.',
+            'odoo-jala-xmlrpc': 'Read JALA Odoo records and discover schemas through a read-only XML-RPC client and workflow guidance.',
+            'scheduler': 'Schedule prompts in existing ChatGPT/Codex desktop and Claude sessions with capability-aware setup.',
+        }
+        claude_catalog = json.loads((REPO_ROOT / '.claude-plugin'
+                                     / 'marketplace.json').read_text(
+                                         encoding='utf-8'))
+        self.assertEqual(claude_catalog['name'], 'jala-agent-plugins')
+        self.assertEqual(
+            claude_catalog['description'],
+            'JALA agent plugins for App Store Connect, integrations, '
+            'design, and productivity workflows.')
+        self.assertEqual(claude_catalog['owner'], {'name': 'JALA'})
+        self.assertEqual(set(claude_descriptions), selected['claude'])
+        self.assertEqual(claude_catalog['plugins'], [{
+            'name': name,
+            'source': f'./{name}',
+            'description': claude_descriptions[name],
+        } for name in sorted(selected['claude'])])
 
     def test_committed_root_config_matches_published_schema_shape(self):
         # Pinned fragments of https://opencode.ai/config.json: top-level
@@ -518,18 +658,18 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.assertTrue(ours, result.stdout.decode('utf-8', errors='replace'))
         info = ours[0].get('info', {})
         self.assertEqual(info.get('skills'), [
-            './gog/skills',
             './9router-jala/skills',
             './app-store-connect/skills',
             './crisp-jala/skills',
             './felix-agent/skills',
+            './figma-ui/skills',
+            './gog/skills',
+            './google-play-console/skills',
             './jala-app/skills',
-            './odoo-jala-xmlrpc/skills',
             './mattpocock-skills-engineering/skills',
             './mattpocock-skills-productivity/skills',
             './odoo-jala-web/skills',
-            './figma-ui/skills',
-            './google-play-console/skills',
+            './odoo-jala-xmlrpc/skills',
             './scheduler/skills',
         ])
         self.assertEqual(set(info.get('mcp', {}).get('servers', {})),
@@ -586,6 +726,12 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         # Ticket #22 widened the default set with scheduler (15 total),
         # which also triggers the root convenience configuration.
         self.make_scheduler_plugin()
+        # Scan mode also merges both catalogs (#29); with no
+        # declarations every fixture plugin is selected on every host.
+        names = sorted((*batch, *mcp_batch, 'scheduler'))
+        self.make_catalogs(
+            [self.make_codex_entry(name) for name in names],
+            [self.make_claude_entry(name) for name in names])
         result = self.run_generator()
         self.assertEqual(result.returncode, 0,
                          result.stderr.decode('utf-8', errors='replace'))
@@ -628,13 +774,213 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.assertEqual(tampered.read_bytes(), names)
 
     def test_excluded_plugin_is_refused(self):
-        manifest = {'name': 'microsoft-office-addin', 'version': '0.1.0'}
-        self.put('microsoft-office-addin/plugin.json', manifest)
-        self.write('microsoft-office-addin/skills/office-task/SKILL.md',
-                   '---\nname: office-task\ndescription: Office task\n---\n')
-        result = self.run_generator('microsoft-office-addin')
+        # Exclusion is declaration-driven (#29): an OpenCode-excluded
+        # plugin is refused even when explicitly named, and the failure
+        # names the canonical manifest and the regeneration command.
+        manifest = {
+            'name': 'sample', 'version': '0.1.0',
+            'extensions': {'tech.jala': {'hosts': {
+                'opencode': {
+                    'selected': False,
+                    'reason': 'Sample is not provided for OpenCode.'}}}},
+        }
+        self.put('sample/plugin.json', manifest)
+        self.write('sample/skills/sample-task/SKILL.md',
+                   '---\nname: sample-task\ndescription: Sample task\n---\n')
+        result = self.run_generator('sample')
         self.assertNotEqual(result.returncode, 0)
-        self.assertFalse((self.repo / 'microsoft-office-addin/opencode.json').exists())
+        stderr = result.stderr.decode('utf-8', errors='replace')
+        self.assertIn('sample/plugin.json', stderr)
+        self.assertIn('extensions.tech.jala.hosts.opencode', stderr)
+        self.assertIn('Sample is not provided for OpenCode.', stderr)
+        self.assertIn('python3 scripts/generate_opencode_config.py', stderr)
+        self.assertFalse((self.repo / 'sample/opencode.json').exists())
+
+    def test_malformed_hosts_declaration_is_refused(self):
+        cases = {
+            'namespace is not an object': 'all',
+            'unknown namespace key': {'bogus': True},
+            'hosts is not an object': {'hosts': []},
+            'unknown host': {'hosts': {'cursor': {'selected': True}}},
+            'host entry is not an object': {'hosts': {'opencode': True}},
+            'selected is not a boolean': {
+                'hosts': {'opencode': {'selected': 'yes'}}},
+            'selected with a reason': {'hosts': {'opencode': {
+                'selected': True, 'reason': 'not needed'}}},
+            'excluded without a reason': {
+                'hosts': {'opencode': {'selected': False}}},
+            'excluded with a blank reason': {'hosts': {'opencode': {
+                'selected': False, 'reason': '  '}}},
+            'unknown host entry key': {'hosts': {'opencode': {
+                'selected': True, 'bogus': 1}}},
+        }
+        for label, namespace in cases.items():
+            with self.subTest(case=label):
+                manifest = {
+                    'name': 'sample', 'version': '0.1.0',
+                    'extensions': {'tech.jala': namespace},
+                }
+                self.put('sample/plugin.json', manifest)
+                self.write('sample/skills/sample-task/SKILL.md',
+                           '---\nname: sample-task\n'
+                           'description: Sample task\n---\n')
+                generated = self.repo / 'sample/opencode.json'
+                if generated.exists():
+                    generated.unlink()
+                result = self.run_generator('sample')
+                self.assertNotEqual(result.returncode, 0, label)
+                stderr = result.stderr.decode('utf-8', errors='replace')
+                self.assertIn('sample/plugin.json', stderr, label)
+                self.assertIn('extensions.tech.jala', stderr, label)
+                self.assertFalse(generated.exists(), label)
+
+    def test_scan_merges_catalogs_from_declarations(self):
+        self.make_named_plugin('alpha', category='Design', hosts={
+            'codex': {'selected': True}, 'claude': {'selected': True},
+            'opencode': {'selected': True}})
+        self.make_named_plugin('beta', hosts={
+            'claude': {'selected': False,
+                       'reason': 'Beta is not provided for Claude Code.'}})
+        self.make_named_plugin('gamma', hosts={
+            'opencode': {'selected': False,
+                         'reason': 'Gamma is not provided for OpenCode.'}})
+        # delta is selected everywhere but absent from both catalogs:
+        # its entries are appended with template/root-derived fields.
+        self.make_named_plugin('delta')
+        # Non-plugin directories are ignored by scan discovery.
+        self.write('docs/notes.md', 'not a plugin\n')
+
+        stale_alpha = self.make_codex_entry('alpha', category='Stale')
+        stale_alpha['policy'] = {'installation': 'FORGED',
+                                 'authentication': 'FORGED'}
+        self.make_catalogs(
+            [self.make_codex_entry('gamma', category='Stale'),
+             stale_alpha,
+             self.make_codex_entry('beta'),
+             self.make_codex_entry('ghost')],
+            [self.make_claude_entry('alpha', 'Alpha hand copy.'),
+             self.make_claude_entry('beta', 'Beta hand copy.'),
+             self.make_claude_entry('gamma', 'Gamma hand copy.')])
+
+        result = self.run_generator()
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+
+        codex = self.catalog_entries('.agents/plugins/marketplace.json')
+        # Existing order preserved, deselected/unknown dropped, the new
+        # plugin appended, template policy and root category re-asserted.
+        self.assertEqual([entry['name'] for entry in codex],
+                         ['gamma', 'alpha', 'beta', 'delta'])
+        by_name = {entry['name']: entry for entry in codex}
+        for entry in codex:
+            self.assertEqual(entry['policy'], {
+                'installation': 'AVAILABLE',
+                'authentication': 'ON_INSTALL'})
+            self.assertEqual(entry['source'], {
+                'source': 'local', 'path': f"./{entry['name']}"})
+        self.assertEqual(by_name['alpha']['category'], 'Design')
+        self.assertEqual(by_name['gamma']['category'], 'Productivity')
+        self.assertEqual(by_name['delta']['category'], 'Productivity')
+
+        claude_catalog = json.loads((self.repo / '.claude-plugin'
+                                     / 'marketplace.json').read_text(
+                                         encoding='utf-8'))
+        self.assertEqual(claude_catalog['description'], 'Test catalog copy.')
+        self.assertEqual(claude_catalog['owner'], {'name': 'JALA'})
+        claude = claude_catalog['plugins']
+        self.assertEqual([entry['name'] for entry in claude],
+                         ['alpha', 'gamma', 'delta'])
+        by_name = {entry['name']: entry for entry in claude}
+        self.assertEqual(by_name['alpha']['description'], 'Alpha hand copy.')
+        self.assertEqual(by_name['gamma']['description'], 'Gamma hand copy.')
+        # Brand-new entry fallback: the root interface shortDescription.
+        self.assertEqual(by_name['delta']['description'],
+                         'delta short description.')
+        self.assertEqual(by_name['delta']['source'], './delta')
+
+        for name in ('alpha', 'beta', 'delta'):
+            self.assertTrue(
+                (self.repo / name / 'opencode.json').is_file(), name)
+        self.assertFalse((self.repo / 'gamma/opencode.json').exists())
+        root = json.loads((self.repo / 'opencode.json').read_text(
+            encoding='utf-8'))
+        self.assertEqual(root['skills'], [
+            './alpha/skills', './beta/skills', './delta/skills'])
+
+        clean = self.run_generator('--check')
+        self.assertEqual(clean.returncode, 0,
+                         clean.stderr.decode('utf-8', errors='replace'))
+
+    def test_check_covers_catalog_drift(self):
+        self.make_named_plugin('sample')
+        self.make_catalogs([self.make_codex_entry('sample')],
+                           [self.make_claude_entry('sample')])
+        generated = self.run_generator()
+        self.assertEqual(generated.returncode, 0,
+                         generated.stderr.decode('utf-8', errors='replace'))
+        catalog_path = self.repo / '.agents/plugins/marketplace.json'
+        catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
+        catalog['plugins'][0]['policy']['installation'] = 'FORGED'
+        tampered = json.dumps(catalog, indent=2) + '\n'
+        catalog_path.write_text(tampered, encoding='utf-8')
+
+        drifted = self.run_generator('--check')
+        self.assertNotEqual(drifted.returncode, 0)
+        stderr = drifted.stderr.decode('utf-8', errors='replace')
+        self.assertIn('.agents/plugins/marketplace.json', stderr)
+        self.assertIn('extensions.tech.jala.hosts', stderr)
+        self.assertIn('plugin.json', stderr)
+        self.assertIn('python3 scripts/generate_opencode_config.py', stderr)
+        self.assertEqual(catalog_path.read_text(encoding='utf-8'), tampered)
+
+    def test_scan_fails_loud_when_a_catalog_is_missing(self):
+        self.make_named_plugin('sample')
+        result = self.run_generator()
+        self.assertNotEqual(result.returncode, 0)
+        stderr = result.stderr.decode('utf-8', errors='replace')
+        self.assertIn('.agents/plugins/marketplace.json', stderr)
+        self.assertIn('python3 scripts/generate_opencode_config.py', stderr)
+        self.assertFalse((self.repo / 'opencode.json').exists())
+
+    def test_stale_opencode_config_for_excluded_plugin(self):
+        self.make_named_plugin('keeper')
+        self.make_named_plugin('sample', hosts={
+            'opencode': {'selected': False,
+                         'reason': 'Sample is excluded from OpenCode.'}})
+        self.make_catalogs(
+            [self.make_codex_entry('keeper'),
+             self.make_codex_entry('sample')],
+            [self.make_claude_entry('keeper'),
+             self.make_claude_entry('sample')])
+        stale = self.repo / 'sample/opencode.json'
+        stale.write_text('{}\n', encoding='utf-8')
+
+        drifted = self.run_generator('--check')
+        self.assertNotEqual(drifted.returncode, 0)
+        stderr = drifted.stderr.decode('utf-8', errors='replace')
+        self.assertIn('sample/opencode.json', stderr)
+        self.assertIn('stale', stderr)
+        self.assertIn('sample/plugin.json', stderr)
+        self.assertIn('python3 scripts/generate_opencode_config.py', stderr)
+        self.assertTrue(stale.is_file())
+
+        generated = self.run_generator()
+        self.assertEqual(generated.returncode, 0,
+                         generated.stderr.decode('utf-8', errors='replace'))
+        self.assertFalse(stale.exists())
+        clean = self.run_generator('--check')
+        self.assertEqual(clean.returncode, 0,
+                         clean.stderr.decode('utf-8', errors='replace'))
+
+    def test_scan_refuses_manifest_name_mismatch(self):
+        self.put('sample/plugin.json', {'name': 'other', 'version': '0.1.0'})
+        self.write('sample/skills/sample-task/SKILL.md',
+                   '---\nname: sample-task\ndescription: Sample\n---\n')
+        result = self.run_generator()
+        self.assertNotEqual(result.returncode, 0)
+        stderr = result.stderr.decode('utf-8', errors='replace')
+        self.assertIn('sample/plugin.json', stderr)
+        self.assertIn('other', stderr)
 
     def test_plugin_name_cannot_escape_repository(self):
         # A plugin-shaped directory next to (not inside) the temp repo root.
@@ -886,6 +1232,21 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.repo / 'sample/opencode.json').exists())
 
+    def test_untranslatable_host_placeholder_in_mcp_env_is_refused(self):
+        # A leftover placeholder in a legacy (non-canonical) env value
+        # must fail naming the plugin and server, not be dropped.
+        self.make_sample_plugin()
+        self.put('sample/mcp.json', {'mcpServers': {'sample_mcp': {
+            'type': 'stdio', 'command': 'python3',
+            'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py'],
+            'env': {'TOKEN_FILE': '${ELSEWHERE}/token'}}}})
+        result = self.run_generator('sample')
+        self.assertNotEqual(result.returncode, 0)
+        stderr = result.stderr.decode('utf-8', errors='replace')
+        self.assertIn('sample', stderr)
+        self.assertIn('sample_mcp', stderr)
+        self.assertFalse((self.repo / 'sample/opencode.json').exists())
+
     def test_check_fails_when_mcp_declaration_changes(self):
         self.make_stdio_plugin()
         generated = self.run_generator('sample')
@@ -963,6 +1324,441 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, str(SCRIPT), '--check', 'google-play-console'],
             capture_output=True, cwd=REPO_ROOT)
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+
+    # --- MCP dialect derivation (#31) ---
+    # Seam: the generator CLI over a fixture repo (plus, for the
+    # committed-files test below, the real repo tree), exactly like the
+    # OpenCode-config tests above. Expected documents are literals from
+    # the #28/#31 mapping rules, not recomputed by generator logic.
+
+    def derivation_servers(self):
+        return {
+            'sample_local': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py', '--flag'],
+                'env': {'PLUGIN_DIR': '${PLUGIN_ROOT}'},
+                'cwd': '${PLUGIN_ROOT}'},
+            'sample_remote': {
+                'type': 'http', 'url': 'https://example.com/mcp'},
+            'sample_bare': {
+                'command': 'npx', 'args': ['-y', 'sample-mcp@1.0.0']},
+        }
+
+    def expected_portable_servers(self):
+        return {
+            'sample_local': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py', '--flag'],
+                'env': {'PLUGIN_DIR': '${PLUGIN_ROOT}'},
+                'cwd': '${PLUGIN_ROOT}'},
+            'sample_remote': {
+                'type': 'streamable-http', 'url': 'https://example.com/mcp'},
+            'sample_bare': {
+                'type': 'stdio', 'command': 'npx',
+                'args': ['-y', 'sample-mcp@1.0.0']},
+        }
+
+    def expected_claude_servers(self):
+        # Claude dialect: ${CLAUDE_PLUGIN_ROOT}, no cwd, `http` kept,
+        # canonical `type` presence preserved for stdio (sample_bare
+        # carries no type in the canonical file and none here).
+        return {
+            'sample_local': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${CLAUDE_PLUGIN_ROOT}/scripts/entrypoint.py',
+                         '--flag'],
+                'env': {'PLUGIN_DIR': '${CLAUDE_PLUGIN_ROOT}'}},
+            'sample_remote': {
+                'type': 'http', 'url': 'https://example.com/mcp'},
+            'sample_bare': {
+                'command': 'npx', 'args': ['-y', 'sample-mcp@1.0.0']},
+        }
+
+    def test_scan_derives_portable_and_claude_mcp_from_canonical_only(self):
+        # Derivation source is pinned to <plugin>/.mcp.json (#31
+        # hazard): stale portable / Claude derivative decoys, and host
+        # manifests pointing at them, must not hijack derivation or
+        # the OpenCode translation.
+        self.make_named_plugin('sample')
+        self.put('sample/.mcp.json',
+                 {'mcpServers': self.derivation_servers()})
+        self.put('sample/mcp.json', {'mcpServers': {'decoy_portable': {
+            'type': 'stdio', 'command': 'decoy', 'args': []}}})
+        self.put('sample/.mcp.claude.json', {'mcpServers': {
+            'decoy_claude': {
+                'command': 'decoy',
+                'args': ['${CLAUDE_PLUGIN_ROOT}/decoy.py']}}})
+        manifest = {'name': 'sample', 'version': '0.1.0'}
+        self.put('sample/.codex-plugin/plugin.json',
+                 {**manifest, 'mcpServers': './mcp.json'})
+        self.put('sample/.claude-plugin/plugin.json',
+                 {**manifest, 'mcpServers': './.mcp.claude.json'})
+        self.make_catalogs([self.make_codex_entry('sample')],
+                           [self.make_claude_entry('sample')])
+
+        result = self.run_generator()
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+
+        portable = json.loads((self.repo / 'sample/mcp.json').read_text(
+            encoding='utf-8'))
+        self.assertEqual(portable, {
+            '$schema': MCP_SCHEMA,
+            'mcpServers': self.expected_portable_servers()})
+        claude = json.loads((self.repo / 'sample/.mcp.claude.json')
+                            .read_text(encoding='utf-8'))
+        self.assertEqual(claude, {
+            'mcpServers': self.expected_claude_servers()})
+        self.assertNotIn('${PLUGIN_ROOT}', json.dumps(claude))
+        for server in claude['mcpServers'].values():
+            self.assertNotIn('cwd', server)
+
+        generated = json.loads((self.repo / 'sample/opencode.json')
+                               .read_text(encoding='utf-8'))
+        servers = generated['mcp']['servers']
+        self.assertEqual(set(servers), {
+            'sample_local', 'sample_remote', 'sample_bare'})
+        self.assertEqual(servers['sample_local']['command'],
+                         ['python3', './scripts/entrypoint.py', '--flag'])
+        self.assertEqual(servers['sample_local']['cwd'], '.')
+        # Canonical `env` is emitted as OpenCode `environment` with the
+        # same ${PLUGIN_ROOT} translation as args (never dropped).
+        self.assertEqual(servers['sample_local']['environment'],
+                         {'PLUGIN_DIR': '.'})
+        self.assertNotIn('environment', servers['sample_remote'])
+        self.assertNotIn('CLAUDE_PLUGIN_ROOT', json.dumps(generated))
+        self.assertNotIn('decoy', json.dumps(generated))
+
+        root_generated = json.loads((self.repo / 'opencode.json')
+                                    .read_text(encoding='utf-8'))
+        self.assertEqual(
+            root_generated['mcp']['servers']['sample_local']['environment'],
+            {'PLUGIN_DIR': './sample'})
+
+        clean = self.run_generator('--check')
+        self.assertEqual(clean.returncode, 0,
+                         clean.stderr.decode('utf-8', errors='replace'))
+
+    def test_partial_run_derives_mcp_dialects_for_named_plugin(self):
+        # Mirrors google-play-console: canonical .mcp.json only, no
+        # portable file yet; a named (partial) run creates both
+        # derivatives next to the per-plugin OpenCode config.
+        self.make_sample_plugin()
+        self.put('sample/.mcp.json', {'mcpServers': {
+            'sample_mcp': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py'],
+                'cwd': '${PLUGIN_ROOT}'}}})
+        result = self.run_generator('sample')
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+        self.assertEqual(
+            json.loads((self.repo / 'sample/mcp.json').read_text(
+                encoding='utf-8')),
+            {'$schema': MCP_SCHEMA, 'mcpServers': {'sample_mcp': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py'],
+                'cwd': '${PLUGIN_ROOT}'}}})
+        self.assertEqual(
+            json.loads((self.repo / 'sample/.mcp.claude.json').read_text(
+                encoding='utf-8')),
+            {'mcpServers': {'sample_mcp': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${CLAUDE_PLUGIN_ROOT}/scripts/entrypoint.py']}}})
+
+    def test_claude_excluded_plugin_gets_portable_mcp_without_claude(self):
+        # Office-shaped exclusion on Claude only: portable derivation
+        # is host-independent, the Claude derivative follows the
+        # declaration.
+        self.make_named_plugin('sample', hosts={
+            'claude': {'selected': False,
+                       'reason': 'Sample is not provided for Claude.'}})
+        self.put('sample/.mcp.json', {'mcpServers': {
+            'sample_mcp': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py'],
+                'cwd': '${PLUGIN_ROOT}'}}})
+        result = self.run_generator('sample')
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+        self.assertTrue((self.repo / 'sample/mcp.json').is_file())
+        self.assertFalse((self.repo / 'sample/.mcp.claude.json').exists())
+
+    def test_scan_derives_portable_for_opencode_excluded_mcp_plugin(self):
+        # microsoft-office-addin shape: excluded from both Claude and
+        # OpenCode, so scan mode emits no opencode.json and no Claude
+        # derivative for it, but its portable mcp.json (Codex) is
+        # still generated from the canonical file.
+        self.make_named_plugin('keeper')
+        self.make_named_plugin('sample', hosts={
+            'claude': {'selected': False,
+                       'reason': 'Sample is not provided for Claude.'},
+            'opencode': {'selected': False,
+                         'reason': 'Sample is not provided for OpenCode.'}})
+        self.put('sample/.mcp.json', {'mcpServers': {
+            'sample_mcp': {
+                'type': 'stdio', 'command': 'node',
+                'args': ['${PLUGIN_ROOT}/bootstrap.mjs'],
+                'cwd': '${PLUGIN_ROOT}'}}})
+        self.make_catalogs(
+            [self.make_codex_entry('keeper'),
+             self.make_codex_entry('sample')],
+            [self.make_claude_entry('keeper')])
+        result = self.run_generator()
+        self.assertEqual(result.returncode, 0,
+                         result.stderr.decode('utf-8', errors='replace'))
+        self.assertEqual(
+            json.loads((self.repo / 'sample/mcp.json').read_text(
+                encoding='utf-8')),
+            {'$schema': MCP_SCHEMA, 'mcpServers': {'sample_mcp': {
+                'type': 'stdio', 'command': 'node',
+                'args': ['${PLUGIN_ROOT}/bootstrap.mjs'],
+                'cwd': '${PLUGIN_ROOT}'}}})
+        self.assertFalse((self.repo / 'sample/.mcp.claude.json').exists())
+        self.assertFalse((self.repo / 'sample/opencode.json').exists())
+        self.assertTrue((self.repo / 'keeper/opencode.json').is_file())
+
+    def test_mcp_derivation_fails_loud_on_unmappable_shapes(self):
+        # Each shape below must fail non-zero naming the plugin and
+        # the server, and must write no generated artifact (#31 /
+        # notes §4). Headers fail in any form (credential-bearing or
+        # expansion-dependent alike) -- the accepted strictness,
+        # since no in-repo server needs them.
+        cases = {
+            'placeholder in portable command': {
+                'type': 'stdio', 'command': '${PLUGIN_ROOT}/server.py',
+                'args': []},
+            'unknown placeholder in command': {
+                'type': 'stdio', 'command': '${ELSEWHERE}/server.py',
+                'args': []},
+            'ws server': {
+                'type': 'ws', 'url': 'wss://example.com/mcp'},
+            'oauth field': {
+                'type': 'http', 'url': 'https://example.com/mcp',
+                'oauth': {'authorizationServer': 'https://example.com'}},
+            'headersHelper field': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/server.py'],
+                'headersHelper': 'python3 ${PLUGIN_ROOT}/headers.py'},
+            'credential-bearing headers': {
+                'type': 'http', 'url': 'https://example.com/mcp',
+                'headers': {'Authorization': 'Bearer secret'}},
+            'expansion-dependent headers': {
+                'type': 'http', 'url': 'https://example.com/mcp',
+                'headers': {'X-Token': '${PLUGIN_ROOT}/token'}},
+            'bearerToken field': {
+                'type': 'stdio', 'command': 'npx',
+                'args': ['-y', 'sample-mcp@1.0.0'],
+                'bearerToken': 'secret'},
+            'env_vars field': {
+                'type': 'stdio', 'command': 'npx',
+                'args': ['-y', 'sample-mcp@1.0.0'],
+                'env_vars': {'TOKEN': 'secret'}},
+            'unknown placeholder in args': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${ELSEWHERE}/server.py']},
+            'unknown placeholder in env': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/server.py'],
+                'env': {'TOKEN_FILE': '${ELSEWHERE}/token'}},
+            'unknown placeholder in cwd': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/server.py'],
+                'cwd': '${ELSEWHERE}'},
+            'placeholder in url': {
+                'type': 'http', 'url': 'https://${ELSEWHERE}/mcp'},
+            'malformed placeholder in args': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT/server.py']},
+            'relative args with subdir cwd': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['./server.py'], 'cwd': 'subdir'},
+            'relative args with plugin subdir cwd': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['scripts/server.py'],
+                'cwd': '${PLUGIN_ROOT}/subdir'},
+            'bare relative arg with subdir cwd': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['server.py'], 'cwd': 'subdir'},
+        }
+        self.make_sample_plugin()
+        for label, server in cases.items():
+            with self.subTest(case=label):
+                for stale in ('sample/mcp.json',
+                              'sample/.mcp.claude.json',
+                              'sample/opencode.json'):
+                    path = self.repo / stale
+                    if path.exists():
+                        path.unlink()
+                self.put('sample/.mcp.json',
+                         {'mcpServers': {'sample_mcp': server}})
+                result = self.run_generator('sample')
+                self.assertNotEqual(result.returncode, 0, label)
+                stderr = result.stderr.decode('utf-8', errors='replace')
+                self.assertIn('sample', stderr, label)
+                self.assertIn('sample_mcp', stderr, label)
+                self.assertFalse(
+                    (self.repo / 'sample/opencode.json').exists(), label)
+                self.assertFalse(
+                    (self.repo / 'sample/mcp.json').exists(), label)
+                self.assertFalse(
+                    (self.repo / 'sample/.mcp.claude.json').exists(),
+                    label)
+
+    def test_stale_claude_mcp_for_claude_excluded_plugin(self):
+        # Scan mode owns .mcp.claude.json: a leftover for a
+        # Claude-excluded MCP plugin is stale drift, and generation
+        # removes it (the portable derivative stays).
+        self.make_named_plugin('sample', hosts={
+            'claude': {'selected': False,
+                       'reason': 'Sample is not provided for Claude.'}})
+        self.put('sample/.mcp.json', {'mcpServers': {
+            'sample_mcp': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py'],
+                'cwd': '${PLUGIN_ROOT}'}}})
+        self.make_catalogs([self.make_codex_entry('sample')], [])
+        stale = self.repo / 'sample/.mcp.claude.json'
+        stale.write_text('{}\n', encoding='utf-8')
+
+        drifted = self.run_generator('--check')
+        self.assertNotEqual(drifted.returncode, 0)
+        stderr = drifted.stderr.decode('utf-8', errors='replace')
+        self.assertIn('sample/.mcp.claude.json', stderr)
+        self.assertIn('stale', stderr)
+        self.assertIn('sample/plugin.json', stderr)
+        self.assertIn('python3 scripts/generate_opencode_config.py',
+                      stderr)
+        self.assertTrue(stale.is_file())
+
+        generated = self.run_generator()
+        self.assertEqual(generated.returncode, 0,
+                         generated.stderr.decode('utf-8',
+                                                 errors='replace'))
+        self.assertFalse(stale.exists())
+        self.assertTrue((self.repo / 'sample/mcp.json').is_file())
+        clean = self.run_generator('--check')
+        self.assertEqual(clean.returncode, 0,
+                         clean.stderr.decode('utf-8', errors='replace'))
+
+    def test_stale_mcp_derivatives_when_canonical_disappears(self):
+        # Leftover portable/Claude derivatives whose canonical
+        # .mcp.json was removed are stale in scan mode; generation
+        # removes them and converges in one run (the OpenCode config
+        # is re-rendered without the portable fallback source).
+        self.make_named_plugin('sample')
+        self.put('sample/.mcp.json', {'mcpServers': {
+            'sample_mcp': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py'],
+                'cwd': '${PLUGIN_ROOT}'}}})
+        self.make_catalogs([self.make_codex_entry('sample')],
+                           [self.make_claude_entry('sample')])
+        generated = self.run_generator()
+        self.assertEqual(generated.returncode, 0,
+                         generated.stderr.decode('utf-8',
+                                                 errors='replace'))
+        self.assertTrue((self.repo / 'sample/mcp.json').is_file())
+        self.assertTrue((self.repo / 'sample/.mcp.claude.json').is_file())
+        (self.repo / 'sample/.mcp.json').unlink()
+
+        drifted = self.run_generator('--check')
+        self.assertNotEqual(drifted.returncode, 0)
+        stderr = drifted.stderr.decode('utf-8', errors='replace')
+        self.assertIn('sample/mcp.json', stderr)
+        self.assertIn('sample/.mcp.claude.json', stderr)
+        self.assertIn('stale', stderr)
+        self.assertTrue((self.repo / 'sample/mcp.json').is_file())
+
+        regenerated = self.run_generator()
+        self.assertEqual(regenerated.returncode, 0,
+                         regenerated.stderr.decode(
+                             'utf-8', errors='replace'))
+        self.assertFalse((self.repo / 'sample/mcp.json').exists())
+        self.assertFalse((self.repo / 'sample/.mcp.claude.json').exists())
+        clean = self.run_generator('--check')
+        self.assertEqual(clean.returncode, 0,
+                         clean.stderr.decode('utf-8', errors='replace'))
+        config = json.loads((self.repo / 'sample/opencode.json')
+                            .read_text(encoding='utf-8'))
+        self.assertEqual(config, {
+            '$schema': OPENCODE_SCHEMA, 'skills': ['./skills']})
+
+    def test_committed_mcp_derivatives_match_canonical_sources(self):
+        # Committed generated dialects for the 5 MCP plugins (#31):
+        # portable mcp.json for all five (google-play-console gains
+        # the file it lacked), .mcp.claude.json for the four
+        # Claude-selected plugins and none for the Claude-excluded
+        # microsoft-office-addin. Expected documents are literals
+        # from the #28 mapping rules; the previously hand-maintained
+        # portable files must regenerate semantically unchanged
+        # (microsoft-office-addin's reformat is formatting only).
+        expected_portable = {
+            'figma-ui': {'figma_ui_mcp': {
+                'type': 'stdio', 'command': 'npx',
+                'args': ['-y', 'figma-ui-mcp@2.5.26']}},
+            'google-play-console': {'google_play_console': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${PLUGIN_ROOT}/scripts/entrypoint.py'],
+                'cwd': '${PLUGIN_ROOT}'}},
+            'mattermost-jala': {'mattermost_jala': {
+                'type': 'streamable-http',
+                'url': 'https://mattermost.jala.tech/plugins/'
+                       'mattermost-ai/mcp-server/mcp'}},
+            'metabase-jala': {'metabase_jala': {
+                'type': 'streamable-http',
+                'url': 'https://metabase.jala.tech/api/metabase-mcp'}},
+            'microsoft-office-addin': {'microsoft_office_addin': {
+                'type': 'stdio', 'command': 'node',
+                'args': ['${PLUGIN_ROOT}/bootstrap.mjs'],
+                'cwd': '${PLUGIN_ROOT}'}},
+        }
+        expected_claude = {
+            'figma-ui': {'figma_ui_mcp': {
+                'command': 'npx',
+                'args': ['-y', 'figma-ui-mcp@2.5.26']}},
+            'google-play-console': {'google_play_console': {
+                'type': 'stdio', 'command': 'python3',
+                'args': ['${CLAUDE_PLUGIN_ROOT}/scripts/entrypoint.py']}},
+            'mattermost-jala': {'mattermost_jala': {
+                'type': 'http',
+                'url': 'https://mattermost.jala.tech/plugins/'
+                       'mattermost-ai/mcp-server/mcp'}},
+            'metabase-jala': {'metabase_jala': {
+                'type': 'http',
+                'url': 'https://metabase.jala.tech/api/metabase-mcp'}},
+        }
+        for name, servers in expected_portable.items():
+            with self.subTest(portable=name):
+                generated = json.loads(
+                    (REPO_ROOT / name / 'mcp.json').read_text(
+                        encoding='utf-8'))
+                self.assertEqual(generated, {
+                    '$schema': MCP_SCHEMA, 'mcpServers': servers})
+        for name, servers in expected_claude.items():
+            with self.subTest(claude=name):
+                path = REPO_ROOT / name / '.mcp.claude.json'
+                self.assertTrue(path.is_file(), name)
+                text = path.read_text(encoding='utf-8')
+                generated = json.loads(text)
+                self.assertEqual(generated, {'mcpServers': servers})
+                # Redeclare-all invariant, checked against the
+                # canonical file parsed independently here.
+                canonical = json.loads(
+                    (REPO_ROOT / name / '.mcp.json').read_text(
+                        encoding='utf-8'))
+                self.assertEqual(set(servers),
+                                 set(canonical['mcpServers']))
+                self.assertNotIn('${PLUGIN_ROOT}', text)
+                for server in servers.values():
+                    self.assertNotIn('cwd', server)
+        self.assertFalse(
+            (REPO_ROOT / 'microsoft-office-addin'
+             / '.mcp.claude.json').exists())
+        result = subprocess.run([sys.executable, str(SCRIPT), '--check'],
+                                capture_output=True, cwd=REPO_ROOT)
         self.assertEqual(result.returncode, 0,
                          result.stderr.decode('utf-8', errors='replace'))
 

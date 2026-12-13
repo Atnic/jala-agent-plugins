@@ -1,6 +1,6 @@
 # Metabase JALA
 
-Connect Codex and Claude Code to the shared JALA Metabase instance at
+Connect to the shared JALA Metabase instance at
 `https://metabase.jala.tech` through Metabase’s built-in remote MCP server.
 This connection-only package uses the built-in server and ships without
 additional JALA workflow instructions.

@@ -1,8 +1,9 @@
 {
   "name": "google-play-console",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "displayName": "Google Play Console",
-  "description": "Manage Google Play Console through named, typed API actions and guided workflows.",
+  "description": "Manage Google Play Console through named, typed actions for every published Android Publisher and Play Developer Reporting API operation.",
   "author": { "name": "JALA" },
-  "repository": "https://github.com/Atnic/jala-agent-plugins"
+  "repository": "https://github.com/Atnic/jala-agent-plugins",
+  "mcpServers": "./.mcp.claude.json"
 }

@@ -1,9 +1,11 @@
 {
   "name": "figma-ui",
+  "version": "0.1.4",
   "displayName": "Figma UI",
-  "description": "Create, edit, inspect, and maintain Figma designs through the local figma-ui-mcp bridge.",
+  "description": "Create and refine Figma screens, components, diagrams, and prototypes, then use selected designs as implementation context for code.",
   "author": {
     "name": "JALA"
   },
-  "repository": "https://github.com/Atnic/jala-agent-plugins"
+  "repository": "https://github.com/Atnic/jala-agent-plugins",
+  "mcpServers": "./.mcp.claude.json"
 }

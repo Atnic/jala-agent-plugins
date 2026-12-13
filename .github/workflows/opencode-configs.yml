@@ -13,6 +13,10 @@ on:
       - '*/.claude-plugin/plugin.json'
       - '*/.mcp.json'
       - '*/mcp.json'
+      - '*/.mcp.claude.json'
+      - '.agents/plugins/marketplace.json'
+      - '.claude-plugin/marketplace.json'
+      - '.agents/skills/create-plugin/**'
       - '.github/workflows/opencode-configs.yml'
   pull_request:
     paths:
@@ -26,6 +30,10 @@ on:
       - '*/.claude-plugin/plugin.json'
       - '*/.mcp.json'
       - '*/mcp.json'
+      - '*/.mcp.claude.json'
+      - '.agents/plugins/marketplace.json'
+      - '.claude-plugin/marketplace.json'
+      - '.agents/skills/create-plugin/**'
       - '.github/workflows/opencode-configs.yml'
   workflow_dispatch:
 
@@ -42,8 +50,16 @@ jobs:
           python-version: '3.12'
       - name: Root unit tests
         run: python -m unittest discover -s tests
-      - name: Generated OpenCode configs are in sync
+      - name: Generated OpenCode configs and catalogs are in sync
         run: python scripts/generate_opencode_config.py --check
+      - name: Validate every plugin against its hosts declaration
+        run: |
+          failure=0
+          for manifest in */plugin.json; do
+            plugin="${manifest%/plugin.json}"
+            python .agents/skills/create-plugin/scripts/validate_plugin.py "$plugin" || failure=1
+          done
+          exit "$failure"
       - name: Validate generated configs against the published schema
         # Full-schema validation runs only here (CI has network); the
         # offline unit tests stay deterministic and network-free.

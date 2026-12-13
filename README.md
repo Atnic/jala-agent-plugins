@@ -125,8 +125,7 @@ for the included skills, upstream attribution, and installation.
 
 ### `metabase-jala`
 
-Connect Codex and Claude Code to JALA’s shared Metabase instance through its
-built-in MCP server. OAuth calls run as the signed-in Metabase user and follow
+Connect to JALA’s shared Metabase instance through its built-in MCP server. OAuth calls run as the signed-in Metabase user and follow
 that account’s permissions. The plugin exposes content and query tools,
 including SQL where the account and database connection allow it; user, group,
 and permission administration are outside its scope.
@@ -205,8 +204,9 @@ for server administrator prerequisites.
 9Router JALA needs Python 3.9+, `keyring`, and a per-user API key; see its README for setup.
 Odoo JALA XML-RPC needs Python 3.9+ and local Odoo connection setup; its helper installs native credential-store dependencies. See its README for setup and fallback storage details.
 
-Some older Claude manifests omit fixed versions so Git commits provide plugin
-updates; newer packages declare a version matching their portable manifest.
+Every Claude manifest declares a version matching its portable (root)
+manifest; the validator rejects drift in those copied fields (see
+[Generated files: do not edit](#generated-files-do-not-edit) below).
 
 ## Install in Codex
 
@@ -561,23 +561,58 @@ deferred with it instead of being exposed on their own. Its Codex install is
 unchanged; see the Codex section above and
 [`microsoft-office-addin/README.md`](microsoft-office-addin/README.md).
 
-### Regenerating the OpenCode configuration
+### Generated files: do not edit
 
-The per-plugin `opencode.json` files and the root convenience `opencode.json`
-are generated from the Agent Plugins manifests (skill directories, MCP
-declarations, plugin identity) by `scripts/generate_opencode_config.py`; do
-not hand-edit them. After changing a manifest, regenerate and commit the
-artifacts with the change:
+Each plugin declares its Selected hosts once, in its root `plugin.json`
+under `extensions.tech.jala.hosts` (`codex`/`claude`/`opencode`, each
+`{"selected": true}` or `{"selected": false, "reason": "..."}`; missing
+means selected). The effective matrix is Codex 16/16, Claude Code 13/16
+(`microsoft-office-addin` and `mattpocock-skills-*` excluded), and OpenCode
+15/16 (`microsoft-office-addin` excluded). `scripts/generate_opencode_config.py`
+owns the following generated artifacts — **do not hand-edit them**; edit the
+canonical sources instead and regenerate:
+
+| Generated file | Count | Derived from |
+| --- | --- | --- |
+| `opencode.json` (repository root) | 1 | All OpenCode-selected plugins (scan/full-set runs only) |
+| `<plugin>/opencode.json` | 15 | That plugin's manifests (skills, MCP, identity); not for `microsoft-office-addin` |
+| `.agents/plugins/marketplace.json` | 1 catalog, 16 entries | Hosts declarations (membership), Codex `policy` template, root interface `category`; existing entry text/order preserved |
+| `.claude-plugin/marketplace.json` | 1 catalog, 13 entries | Hosts declarations (membership); existing entry text/order preserved |
+| `<plugin>/mcp.json` | 5 (`figma-ui`, `google-play-console`, `mattermost-jala`, `metabase-jala`, `microsoft-office-addin`) | Canonical `<plugin>/.mcp.json` (portable dialect: `$schema`, explicit stdio `type`, `http` → `streamable-http`) |
+| `<plugin>/.mcp.claude.json` | 4 (`figma-ui`, `google-play-console`, `mattermost-jala`, `metabase-jala`) | Canonical `<plugin>/.mcp.json` for Claude-selected MCP plugins (`${PLUGIN_ROOT}` → `${CLAUDE_PLUGIN_ROOT}`, no `cwd`); none for `microsoft-office-addin` |
+
+Hand-owned (edit these): each root `plugin.json` including its
+`extensions.tech.jala.hosts` declaration, each
+`.codex-plugin/plugin.json` / `.claude-plugin/plugin.json` host manifest
+(its `name`/`version`/`description`/`author`/`repository` must match the
+root manifest), and each canonical `.mcp.json`.
+
+The authoring loop is: declare hosts in the root manifest, edit canonical
+sources and hand-manifest scalar fields, run the generator, run the
+validator. After changing a manifest or a canonical `.mcp.json`,
+regenerate and commit the artifacts with the change:
 
 ```bash
 python3 scripts/generate_opencode_config.py
 python3 scripts/generate_opencode_config.py --check
 python3 -m unittest discover -s tests
+for manifest in */plugin.json; do
+  plugin="${manifest%/plugin.json}"
+  python3 .agents/skills/create-plugin/scripts/validate_plugin.py "$plugin" || exit 1
+done
 ```
 
-`--check` regenerates in memory and exits non-zero when a committed config is
-missing or stale, so drift between the manifests and the generated OpenCode
-configuration fails loudly.
+For a single plugin, `python3
+.agents/skills/create-plugin/scripts/validate_plugin.py <plugin>` runs the
+same check. Naming plugins on the generator command line
+(`python3 scripts/generate_opencode_config.py <plugin>`) regenerates only
+those plugins' OpenCode configs and MCP derivatives and leaves the root
+config and catalogs alone; `--check` regenerates in memory and exits
+non-zero when a committed artifact is missing or stale (including a stale
+file left behind by an exclusion), so drift fails loudly. Generator and
+validator failures name the canonical file to edit and the command to run.
+See [`docs/adr/0008-multi-host-packaging.md`](docs/adr/0008-multi-host-packaging.md)
+for the decision and its accepted unverified runtime surfaces.
 
 ## Repository layout
 

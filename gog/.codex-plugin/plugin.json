@@ -1,10 +1,11 @@
 {
   "name": "gog",
-  "version": "0.1.8",
-  "description": "Use the local gog CLI to work with Google Workspace accounts through agent skills.",
+  "version": "0.1.9",
+  "description": "Search and manage Google Workspace email, calendars, files, documents, spreadsheets, contacts, and tasks with ready-to-use workflows.",
   "author": {
     "name": "JALA"
   },
+  "repository": "https://github.com/Atnic/jala-agent-plugins",
   "skills": "./skills/",
   "interface": {
     "displayName": "Gog",

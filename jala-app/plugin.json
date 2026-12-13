@@ -22,6 +22,13 @@
         "composerIcon": "./assets/jala-app-icon.png",
         "logo": "./assets/jala-app-icon.png"
       }
+    },
+    "tech.jala": {
+      "hosts": {
+        "codex": {"selected": true},
+        "claude": {"selected": true},
+        "opencode": {"selected": true}
+      }
     }
   }
 }
