@@ -9,11 +9,12 @@ Use this skill when the user wants to add or update models in the Codex catalog 
 
 ## Sync only ("Update model catalog")
 
-When the user only asks to update or sync the catalog — for example, "Update model catalog" — with no models to add or change, do not use the add-model procedure below and do not run `setup-codex` or any key flow. Run, with the plugin root resolved as in step 1:
+When the user only asks to update or sync the catalog — for example, "Update model catalog" — with no models to add or change, edit the installed catalog yourself from the bundled source; do not run `setup-codex`, contact the gateway, or read credentials.
 
-`python3 "<plugin-root>/scripts/gateway.py" update-codex-catalog`
-
-It rewrites the installed catalog from the latest bundled plugin catalog: bundled entries win per slug, installed-only entries are preserved (with `supports_search_tool: true` enforced), and the output reports added, updated, and preserved models. It never edits `config.toml` or credentials, needs no network or saved key, and refuses (leaving files unchanged) when `model_catalog_json` points elsewhere or a catalog is invalid. Report its output, and tell the user to restart Codex if it changed.
+1. Resolve the plugin root and Codex home as in steps 1–2 below. Read `config.toml` without displaying credential values and confirm `model_catalog_json` points to the installed catalog; if setup is absent or points elsewhere, explain where the active catalog is and ask before changing Codex configuration.
+2. Read the bundled source catalog and the installed catalog. If the installed catalog is missing, write the bundled content (with step 3 applied). If it is not valid JSON, stop and report that instead of overwriting it.
+3. Merge the installed catalog up to the bundled form: each bundled entry replaces the installed entry with the same `slug`; installed-only entries are preserved. Set `"supports_search_tool": true` on every entry, matching the bundled `9router-jala` entry (this enables client-side `tool_search` for deferred tools in Codex; it does not affect hosted `web_search`).
+4. Validate the result as JSON, check each `slug` appears once and every entry sets `supports_search_tool` to `true`, then write the installed catalog only. Report which models were added, updated, or preserved, and tell the user to restart Codex to reload the catalog.
 
 ## Procedure
 
@@ -28,6 +29,5 @@ It rewrites the installed catalog from the latest bundled plugin catalog: bundle
 
 - Update the bundled source and the active Codex-home copy together so later setup runs retain the change.
 - Preserve unrelated catalog entries and formatting conventions; replace an existing entry with the same slug instead of adding a duplicate.
-- Do not edit `config.toml`, profiles, provider credentials, or `~/.codex/models_cache.json` in this workflow.
-- The sync command (`update-codex-catalog`) must not run setup, contact the gateway, or read credentials. If it refuses because `model_catalog_json` points elsewhere, explain that and ask before changing Codex configuration.
+- Do not edit `config.toml`, profiles, provider credentials, or `~/.codex/models_cache.json` in this workflow. For a sync-only update, edit the installed catalog directly as above; do not run setup-codex or contact the gateway for it.
 - Never read, print, log, or report the value of `experimental_bearer_token` or the saved 9Router API key.

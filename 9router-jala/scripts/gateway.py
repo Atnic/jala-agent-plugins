@@ -242,7 +242,9 @@ def merge_codex_config(existing, catalog_path, key):
     return merged
 
 
-def load_bundled_codex_catalog():
+def prepare_codex_config(key):
+    root = codex_home()
+    catalog_path = root / "models_9router_jala.json"
     asset_path = Path(__file__).parents[1] / "skills" / "9router-setup" / "assets" / "models_9router_jala.json"
     try:
         catalog = json.loads(asset_path.read_text(encoding="utf-8"))
@@ -255,13 +257,6 @@ def load_bundled_codex_catalog():
                 item["supports_search_tool"] = True
     except (OSError, ValueError, TypeError):
         raise ValueError("The bundled Codex model catalog is missing or invalid.") from None
-    return catalog
-
-
-def prepare_codex_config(key):
-    root = codex_home()
-    catalog_path = root / "models_9router_jala.json"
-    catalog = load_bundled_codex_catalog()
     catalog_text = json.dumps(catalog, ensure_ascii=True, indent=2) + "\n"
     config_path = root / "config.toml"
     if root.is_symlink():
@@ -293,63 +288,6 @@ def configure_codex(key):
     except (OSError, ValueError, subprocess.CalledProcessError):
         raise CodexSetupError("Model catalog updated. Codex configuration unchanged.") from None
     return config_path
-
-
-def update_codex_catalog():
-    """Sync the installed Codex catalog from the bundled plugin catalog.
-
-    Bundled entries win per slug; installed-only entries are preserved.
-    Configuration and credentials are never changed.
-    """
-    root = codex_home()
-    catalog_path = root / "models_9router_jala.json"
-    if catalog_path.is_symlink():
-        raise ValueError("The installed Codex model catalog cannot be a symlink for this update.")
-    config_path = root / "config.toml"
-    if config_path.is_symlink():
-        raise ValueError("Codex config.toml cannot be a symlink for this update.")
-    bundled = load_bundled_codex_catalog()
-    if config_path.exists():
-        if tomllib is None:
-            raise ValueError("Could not read Codex config.toml; model catalog unchanged.")
-        try:
-            document = tomllib.loads(config_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, ValueError):
-            raise ValueError("Could not read Codex config.toml; model catalog unchanged.") from None
-        configured = document.get("model_catalog_json") if isinstance(document, dict) else None
-        if configured is not None and not codex_catalog_matches(configured, catalog_path):
-            raise ValueError("model_catalog_json in config.toml points elsewhere; model catalog unchanged. Run setup-codex to repoint Codex at the bundled catalog.")
-    existing = None
-    if catalog_path.exists():
-        try:
-            existing = json.loads(catalog_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, ValueError):
-            raise ValueError("The installed Codex model catalog is invalid; it was left unchanged.") from None
-        if (not isinstance(existing, dict) or not isinstance(existing.get("models"), list)
-                or not all(isinstance(item, dict) for item in existing["models"])):
-            raise ValueError("The installed Codex model catalog is invalid; it was left unchanged.")
-    bundled_models = bundled.get("models", [])
-    bundled_slugs = {item.get("slug") for item in bundled_models if isinstance(item, dict)}
-    existing_models = existing["models"] if existing else []
-    existing_by_slug = {item.get("slug"): item for item in existing_models}
-    preserved = [item for item in existing_models if item.get("slug") not in bundled_slugs]
-    for item in preserved:
-        item["supports_search_tool"] = True
-    merged = {**bundled, "models": [*bundled_models, *preserved]}
-    summary = {
-        "catalog_path": str(catalog_path),
-        "changed": merged != existing,
-        "added_models": [item.get("slug") for item in bundled_models if item.get("slug") not in existing_by_slug],
-        "updated_models": [item.get("slug") for item in bundled_models
-                           if item.get("slug") in existing_by_slug and existing_by_slug[item.get("slug")] != item],
-        "preserved_models": [item.get("slug") for item in preserved],
-    }
-    if summary["changed"]:
-        try:
-            atomic_private_write(catalog_path, json.dumps(merged, ensure_ascii=True, indent=2) + "\n")
-        except (OSError, ValueError, subprocess.CalledProcessError):
-            raise CodexSetupError("Model catalog unchanged.") from None
-    return summary
 
 
 def _preserve_provider_key(key):
@@ -1387,7 +1325,6 @@ def main():
     codex.add_argument("--reuse-saved-key", action="store_true", help="Verify and reuse the locally saved key without opening the form")
     commands.add_parser("backup-codex-key", help="Save the Codex provider key to the OS credential store before reverting setup")
     commands.add_parser("revert-codex", help="Remove JALA 9Router Codex settings, preserving the saved plugin key")
-    commands.add_parser("update-codex-catalog", help="Update the installed Codex model catalog from the bundled plugin catalog, preserving installed-only models")
     for host in ("opencode", "claude"):
         setup_host_parser = commands.add_parser(f"setup-{host}", help=f"Configure {HOST_DISPLAY[host]} to use the JALA 9Router provider")
         setup_host_parser.add_argument("--no-open", action="store_true", help="Print the local URL without opening a browser")
@@ -1421,7 +1358,7 @@ def main():
     run.add_argument("--audio-file", type=Path, help="Audio input for transcription")
     args = parser.parse_args()
     _command_host = {
-        "setup-codex": "codex", "revert-codex": "codex", "backup-codex-key": "codex", "update-codex-catalog": "codex",
+        "setup-codex": "codex", "revert-codex": "codex", "backup-codex-key": "codex",
         "setup-opencode": "opencode", "revert-opencode": "opencode", "backup-opencode-key": "opencode",
         "setup-claude": "claude", "revert-claude": "claude", "backup-claude-key": "claude",
     }.get(args.command)
@@ -1458,20 +1395,6 @@ def main():
             print("Codex API key saved in the OS credential store for later setup.")
         elif args.command == "revert-codex":
             run_host_revert("codex")
-        elif args.command == "update-codex-catalog":
-            result = update_codex_catalog()
-            if result["changed"]:
-                print("Codex model catalog updated: " + result["catalog_path"])
-            else:
-                print("Codex model catalog already up to date: " + result["catalog_path"])
-            if result["added_models"]:
-                print("Added models: " + json.dumps(result["added_models"]))
-            if result["updated_models"]:
-                print("Updated models: " + json.dumps(result["updated_models"]))
-            if result["preserved_models"]:
-                print("Preserved installed-only models: " + json.dumps(result["preserved_models"]))
-            if result["changed"]:
-                print("Restart Codex to reload the model catalog.")
         elif args.command in ("setup-opencode", "setup-claude"):
             run_host_setup(args.command.split("-", 1)[1], args.reuse_saved_key, args.no_open, args.add_models)
         elif args.command in ("backup-opencode-key", "backup-claude-key"):
