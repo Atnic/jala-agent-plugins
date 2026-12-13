@@ -223,7 +223,7 @@ def _selected_hosts(manifest, manifest_path):
             if selected}
 
 
-def selected_hosts(plugin_dir):
+def _selected_hosts_for_dir(plugin_dir):
     """Selected hosts declared by the plugin in ``plugin_dir``."""
     plugin_dir = Path(plugin_dir)
     manifest_path = plugin_dir / 'plugin.json'
@@ -412,6 +412,18 @@ def _translate_mcp_server(name, declaration, prefix='./'):
                         part = f'./{remainder}' if remainder else '.'
                     rebased.append(part)
                 entry['command'] = rebased
+        env = declaration.get('env')
+        if env is not None:
+            if not isinstance(env, dict) or any(
+                    not isinstance(key, str) or not key or
+                    not isinstance(value, str)
+                    for key, value in env.items()):
+                raise ValueError(
+                    f'mcp.servers.{name}.env must be a '
+                    'string-to-string object')
+            entry['environment'] = {
+                key: _translate_plugin_root(value, prefix)
+                for key, value in env.items()}
         # Every local server gets the same generous startup budget: a
         # first launch may have to download/install the server (npx) or
         # bootstrap a private runtime (a pip install can take minutes),
@@ -422,6 +434,11 @@ def _translate_mcp_server(name, declaration, prefix='./'):
             raise ValueError(
                 f'mcp.servers.{name}: untranslatable host placeholder '
                 'in command or cwd')
+        if any('${' in value
+               for value in entry.get('environment', {}).values()):
+            raise ValueError(
+                f'mcp.servers.{name}: untranslatable host placeholder '
+                'in environment')
         return entry
     raise ValueError(f'mcp.servers.{name}: expected a command or url')
 
@@ -434,8 +451,13 @@ def _mcp_servers(plugin_dir, manifests, prefix='./'):
         return {}
     if not isinstance(servers, dict):
         raise ValueError(f'{plugin_dir}: mcpServers must be an object')
-    return {name: _translate_mcp_server(name, server, prefix)
-            for name, server in servers.items()}
+    translated = {}
+    for name, server in servers.items():
+        try:
+            translated[name] = _translate_mcp_server(name, server, prefix)
+        except ValueError as exc:
+            raise ValueError(f'{plugin_dir}: {exc}') from exc
+    return translated
 
 
 _PLACEHOLDER = re.compile(r'\$\{([^}]*)\}')
@@ -689,7 +711,7 @@ def _plugin_entries(plugin_dir, manifests, prefix='./'):
 _GENERATED_KEYS = frozenset({'$schema', 'skills', 'mcp', 'plugins'})
 # Permitted keys are exactly what _translate_mcp_server emits: local
 # entries carry type/command, an optional cwd, an optional environment
-# (validated when present; no included plugin emits one today), and the
+# (translated from canonical env; no included plugin emits one today), and the
 # timeout _translate_mcp_server always sets; remote entries carry only
 # type/url. Anything else is a generator bug, not a config feature.
 _LOCAL_MCP_KEYS = frozenset({
@@ -1063,14 +1085,6 @@ def _stale_generated_files(repo_root, discovered, selections):
                     'Claude-excluded plugin',
                     manifest_path))
     return stale
-
-
-def _stale_opencode_configs(repo_root, discovered, selections):
-    """Per-plugin opencode.json files left behind for plugins that are
-    no longer OpenCode-selected (scan mode only owns these)."""
-    return [path for path, _reason, _hint in _stale_generated_files(
-        repo_root, discovered, selections)
-        if path.name == OUTPUT_FILENAME]
 
 
 def _includes_root(plugin_names, include_root):
