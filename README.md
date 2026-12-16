@@ -18,8 +18,18 @@ A collection of portable Agent Plugins for JALA workflows.
 - [Odoo JALA Web](odoo-jala-web/README.md)
 - [Odoo JALA XML-RPC](odoo-jala-xmlrpc/README.md)
 - [Scheduler](scheduler/README.md)
+- [Tableu Site Plugin](tableu-site-plugin/README.md)
 
 ## Plugins
+
+### `tableu-site-plugin`
+
+Use a Tableau Cloud browser login, verified once and saved in the native OS
+secret store, then operate through scripts. Includes project/flow discovery,
+verified site reads, bounded datasource queries, Prep SQL previews and explicit
+SQL saves/publication or full workflow runs. Requires Python 3.9+, shell
+execution and browser network inspection for setup. See the
+[local package and setup guide](tableu-site-plugin/README.md).
 
 ### `9router-jala`
 
@@ -193,6 +203,7 @@ claude plugin install metabase-jala@jala-agent-plugins
 claude plugin install odoo-jala-web@jala-agent-plugins
 claude plugin install odoo-jala-xmlrpc@jala-agent-plugins
 claude plugin install scheduler@jala-agent-plugins
+claude plugin install tableu-site-plugin@jala-agent-plugins
 ```
 
 For a local checkout, use `claude plugin marketplace add /absolute/path/to/jala-agent-plugins`
@@ -239,6 +250,7 @@ codex plugin add 9router-jala@jala-agent-plugins
 codex plugin add app-store-connect@jala-agent-plugins
 codex plugin add jala-app@jala-agent-plugins
 codex plugin add crisp-jala@jala-agent-plugins
+codex plugin add tableu-site-plugin@jala-agent-plugins
 codex plugin add felix-agent@jala-agent-plugins
 codex plugin add figma-ui@jala-agent-plugins
 codex plugin add gog@jala-agent-plugins
@@ -296,6 +308,7 @@ Complete the selected plugin's requirements:
 | `jala-app` | Python 3.9+, an OS credential store, and the JALA-hosted sign-in service. See [setup](jala-app/README.md). |
 | `app-store-connect` | Python 3.9+, `pip` and network access for the first runtime install, App Store Connect API access and a team or individual `.p8` key; individual transaction reads additionally require an In-App Purchase key with matching issuer and app identifiers, plus Keychain, Windows Credential Manager, or Linux Secret Service; see [setup](app-store-connect/README.md). |
 | `crisp-jala` | Python 3.9+, native OS secret store, and browser network inspection for login-session capture; see [setup](crisp-jala/README.md). |
+| `tableu-site-plugin` | Python 3.9+, native OS secret store, shell execution and browser network inspection for session capture; see [setup](tableu-site-plugin/README.md). |
 | `felix-agent` | API: Python 3.9+, browser setup, and native OS credential store. Local deployment: also Docker Compose v2 and Git. See [setup](felix-agent/README.md). |
 | `figma-ui` | Figma Desktop and the local bridge; see [setup](figma-ui/README.md). |
 | `gog` | Local `gog` CLI and Google account authorization; see [setup](gog/README.md). |
@@ -367,10 +380,9 @@ marketplaces sync daily, and administrators can also trigger a manual sync.
 
 ## Install in OpenCode
 
-Fifteen of the sixteen plugins in this repository are supported in OpenCode.
-Fourteen are **OpenCode-compatible plugins** (see `GLOSSARY.md`): Agent Plugins
-usable from OpenCode through their skills and MCP servers, with no TypeScript
-package. `scheduler` is exposed the same way for its skill and additionally
+The supported packages below are **OpenCode-compatible plugins** (see
+`GLOSSARY.md`): Agent Plugins usable from OpenCode through their skills and MCP
+servers, with no TypeScript package. `scheduler` is exposed the same way for its skill and additionally
 ships the repository's one genuine **OpenCode plugin**, a TypeScript package
 described below. "OpenCode-compatible" certifies the exposure mechanism —
 skills discoverable, MCP servers connectable, CLIs invocable — not that every
@@ -398,6 +410,7 @@ configuration (`opencode.json` or `opencode.jsonc`, global or per-project).
 | `odoo-jala-web` | Skills only | `odoo-jala-web/opencode.json` |
 | `odoo-jala-xmlrpc` | Skills only | `odoo-jala-xmlrpc/opencode.json` |
 | `scheduler` | Skills + OpenCode plugin (TypeScript package over the Python core) | `scheduler/opencode.json` |
+| `tableu-site-plugin` | Skills only | `tableu-site-plugin/opencode.json` |
 
 ### Install one plugin
 
@@ -639,5 +652,6 @@ jala-agent-plugins/
 ├── microsoft-office-addin/
 ├── odoo-jala-web/
 ├── odoo-jala-xmlrpc/
-└── scheduler/
+├── scheduler/
+└── tableu-site-plugin/
 ```

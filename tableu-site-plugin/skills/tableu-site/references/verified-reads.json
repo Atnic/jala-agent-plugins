@@ -1,0 +1,6422 @@
+{
+  "snapshot": "2026-12-16",
+  "note": "Reviewed browser-session reads. Observed failures are retained; presence is not availability. Writes, viewer sessions and unverified source-only routes are excluded.",
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/api/-/featureflagservice/featureflags:batchGet",
+      "request_content_type": "application/vnd.tableau.featureflagservice.v1.BatchGetVariationsByPostRequest+json",
+      "observed_statuses": [
+        201
+      ],
+      "examples": [
+        {
+          "body": {
+            "feature_flag_keys": [
+              "NTBUE_AI_ENHANCED_LANGUAGE",
+              "NTBUE_ALLOW_MSTEAMS_NOTIFICATIONS",
+              "NTBUE_CURRENT_COMPLETE_PERIOD",
+              "NTBUE_DARK_MODE",
+              "NTBUE_Demo_Mode",
+              "NTBUE_DISCOVER_STREAMING",
+              "NTBUE_DISCOVER_TRY_IT",
+              "NTBUE_ENABLE_GAI_ENTITLEMENT_CHECK",
+              "NTBUE_GET_DATASOURCE_FIELD_VALUES_WITH_OPTIONAL_FILTER",
+              "NTBUE_INSIGHT_DIMENSION_LINKS",
+              "NTBUE_METRIC_DEFINITION_TAGS",
+              "NTBUE_POINT_IN_TIME_METRICS",
+              "NTBUE_RECOVERY_BANNER",
+              "NTBUE_SKIP_ALERT_DEDUP",
+              "NTBUE_USE_GET_FEATURE_STATUS"
+            ]
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-225",
+        "checked_at": "2026-12-16T03:17:01.261Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 201,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/integrations/siteIntegrations",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "siteLuid",
+              "value": "{siteLuid}"
+            },
+            {
+              "key": "type",
+              "value": "SLACK"
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-125",
+        "checked_at": "2026-12-16T03:05:22.121Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/alerts",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-229",
+        "checked_at": "2026-12-16T03:17:01.262Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/datasources/{datasourceLuid}",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-238",
+        "checked_at": "2026-12-16T03:17:02.127Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/-/pulse/datasources/{datasourceLuid}:getDatasourceFieldOptions",
+      "observed_statuses": [
+        201
+      ],
+      "examples": [
+        {
+          "body": {
+            "datasource_id": "{resourceLuid}",
+            "field_id": "date",
+            "field_purpose": "FIELD_PURPOSE_TIME_DIMENSION"
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-263",
+        "checked_at": "2026-12-16T03:17:26.928Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 201,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/definitions",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "view",
+              "value": "DEFINITION_VIEW_UNSPECIFIED"
+            },
+            {
+              "key": "page_size",
+              "value": "1"
+            },
+            {
+              "key": "exclude_metrics_without_followers",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "query": [
+            {
+              "key": "page_token",
+              "value": "<redacted>"
+            },
+            {
+              "key": "view",
+              "value": "DEFINITION_VIEW_DEFAULT"
+            },
+            {
+              "key": "order_by",
+              "value": "name:asc"
+            },
+            {
+              "key": "page_size",
+              "value": "20"
+            },
+            {
+              "key": "exclude_metrics_without_followers",
+              "value": "true"
+            }
+          ]
+        }
+      ],
+      "example_count": 2,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-234",
+        "checked_at": "2026-12-16T03:17:01.815Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/definitions/tags",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "page_size",
+              "value": "1000"
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-236",
+        "checked_at": "2026-12-16T03:17:02.125Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/definitions/{definitionLuid}",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "view",
+              "value": "DEFINITION_VIEW_UNSPECIFIED"
+            }
+          ]
+        },
+        {
+          "query": [
+            {
+              "key": "view",
+              "value": "DEFINITION_VIEW_DEFAULT"
+            }
+          ]
+        }
+      ],
+      "example_count": 2,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-246",
+        "checked_at": "2026-12-16T03:17:03.312Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/definitions/{definitionLuid}/metrics",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "page_size",
+              "value": "30"
+            },
+            {
+              "key": "exclude_metrics_without_followers",
+              "value": "true"
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-241",
+        "checked_at": "2026-12-16T03:17:02.624Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/definitions/{definitionLuid}/permissions:hasEffectivePermissions",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "permissions",
+              "value": "EditDefinition"
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-240",
+        "checked_at": "2026-12-16T03:17:02.582Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/entitlements",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-226",
+        "checked_at": "2026-12-16T03:17:01.298Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/featureStatus",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "feature_names",
+              "value": "FEATURE_NAME_DISCOVER"
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-227",
+        "checked_at": "2026-12-16T03:17:01.423Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/-/pulse/insights/ban",
+      "observed_statuses": [
+        201
+      ],
+      "examples": [
+        {
+          "body": {
+            "bundle_request": {
+              "version": 1,
+              "options": {
+                "output_format": "OUTPUT_FORMAT_HTML",
+                "time_zone": "UTC",
+                "language": "LANGUAGE_EN_US",
+                "locale": "LOCALE_EN_US"
+              },
+              "input": {
+                "metadata": {
+                  "name": "Gross Profit",
+                  "metric_id": "{resourceLuid}",
+                  "definition_id": "{resourceLuid}"
+                },
+                "metric": {
+                  "definition": {
+                    "datasource": {
+                      "id": "{resourceLuid}"
+                    },
+                    "basic_specification": {
+                      "measure": {
+                        "field": "balance_percent_idr2",
+                        "aggregation": "AGGREGATION_SUM"
+                      },
+                      "time_dimension": {
+                        "field": "date"
+                      },
+                      "filters": [
+                        {
+                          "field": "Group 3",
+                          "operator": "OPERATOR_EQUAL",
+                          "categorical_values": [
+                            {
+                              "string_value": "Gross Profit"
+                            }
+                          ]
+                        },
+                        {
+                          "field": "bu2",
+                          "operator": "OPERATOR_NOT_EQUAL",
+                          "categorical_values": [
+                            {
+                              "string_value": ""
+                            },
+                            {
+                              "string_value": "CEO Office"
+                            },
+                            {
+                              "string_value": "ESG"
+                            },
+                            {
+                              "string_value": "Finance"
+                            },
+                            {
+                              "string_value": "HR"
+                            },
+                            {
+                              "string_value": "Legal"
+                            },
+                            {
+                              "string_value": "Marketing"
+                            },
+                            {
+                              "string_value": "Supply Chain"
+                            },
+                            {
+                              "string_value": "Sustain"
+                            },
+                            {
+                              "string_value": "untagged"
+                            }
+                          ]
+                        },
+                        {
+                          "field": "item",
+                          "operator": "OPERATOR_NOT_EQUAL",
+                          "categorical_values": [
+                            {
+                              "string_value": "target 2026"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "is_running_total": true,
+                    "temporality": "TEMPORALITY_OVER_TIME"
+                  },
+                  "metric_specification": {
+                    "filters": [],
+                    "measurement_period": {
+                      "granularity": "GRANULARITY_BY_MONTH",
+                      "range": "RANGE_CURRENT_PARTIAL"
+                    },
+                    "comparison": {
+                      "comparison": "TIME_COMPARISON_PREVIOUS_PERIOD",
+                      "comparison_period_override": [
+                        {
+                          "reference_time": {
+                            "field": "date"
+                          },
+                          "comparison_time": {
+                            "field": "current_date"
+                          },
+                          "granularity": "GRANULARITY_BY_DAY"
+                        }
+                      ]
+                    }
+                  },
+                  "extension_options": {
+                    "allowed_dimensions": [
+                      "bu2",
+                      "product_name",
+                      "category_name"
+                    ],
+                    "allowed_granularities": [
+                      "GRANULARITY_BY_DAY",
+                      "GRANULARITY_BY_WEEK",
+                      "GRANULARITY_BY_MONTH",
+                      "GRANULARITY_BY_QUARTER",
+                      "GRANULARITY_BY_YEAR"
+                    ],
+                    "offset_from_today": 0,
+                    "use_dynamic_offset": true,
+                    "dimension_links": []
+                  },
+                  "representation_options": {
+                    "type": "NUMBER_FORMAT_TYPE_CURRENCY",
+                    "sentiment_type": "SENTIMENT_TYPE_UP_IS_GOOD",
+                    "row_level_id_field": {
+                      "identifier_col": "key",
+                      "identifier_label": ""
+                    },
+                    "row_level_entity_names": {
+                      "entity_name_singular": "",
+                      "entity_name_plural": ""
+                    },
+                    "row_level_name_field": {
+                      "name_col": "account_name"
+                    },
+                    "currency_code": "CURRENCY_CODE_IDR",
+                    "decimal_places": 2
+                  },
+                  "insights_options": {
+                    "show_insights": true,
+                    "settings": [
+                      {
+                        "type": "INSIGHT_TYPE_BENCHMARK_BREAKDOWN",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_RISKY_MONOPOLY",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_TOP_DRIVERS",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_TOP_DETRACTORS",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_UNUSUAL_CHANGE",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_CURRENT_TREND",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_NEW_TREND",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_BOTTOM_CONTRIBUTORS",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_RECORD_LEVEL_OUTLIERS",
+                        "disabled": false
+                      }
+                    ]
+                  },
+                  "goals": {
+                    "datasource_goals": [
+                      {
+                        "threshold_viz_state_specification": {
+                          "viz_state_string": "{\"vizState\":{\"rows\":[{\"fieldOnShelf\":{\"component\":[\"sum:balance_percent_idr2:qk\"]},\"fieldCaption\":\"balance_percent_idr2\"}],\"columns\":[{\"fieldOnShelf\":{\"component\":[\"tmn:date:qk\"]},\"fieldCaption\":\"date\"}],\"filters\":[{\"fieldOnShelf\":{\"component\":[\"none:item:nk\"]},\"fieldCaption\":\"item\"}],\"defaultEncoding\":{}},\"dataModel\":{\"dataSource\":[{\"columnsToAdd\":[{\"name\":{\"component\":[\"none:item:nk\"]},\"fieldType\":\"FIELD_TYPE_NOMINAL\",\"vtagg\":\"VISUAL_TOTAL_AGGREGATION_VTAGG_DEFAULT\",\"pivotStrategy\":\"FIELD_PIVOT_STRATEGY_PIVOT_ON_KEY\",\"role\":\"FIELD_ROLE_DIMENSION\",\"dataType\":\"DATA_TYPE_STRING_TYPE\",\"instance\":{\"baseColumn\":{\"component\":[\"item\"]},\"agg\":\"AGG_TYPE_NONE\"}},{\"name\":{\"component\":[\"sum:balance_percent_idr2:qk\"]},\"fieldType\":\"FIELD_TYPE_CONTINUOUS\",\"vtagg\":\"VISUAL_TOTAL_AGGREGATION_VTAGG_DEFAULT\",\"pivotStrategy\":\"FIELD_PIVOT_STRATEGY_PIVOT_ON_KEY\",\"role\":\"FIELD_ROLE_MEASURE\",\"dataType\":\"DATA_TYPE_REAL_TYPE\",\"instance\":{\"baseColumn\":{\"component\":[\"balance_percent_idr2\"]},\"agg\":\"AGG_TYPE_SUM\"}},{\"name\":{\"component\":[\"tmn:date:qk\"]},\"fieldType\":\"FIELD_TYPE_CONTINUOUS\",\"vtagg\":\"VISUAL_TOTAL_AGGREGATION_VTAGG_DEFAULT\",\"pivotStrategy\":\"FIELD_PIVOT_STRATEGY_PIVOT_ON_KEY\",\"role\":\"FIELD_ROLE_DIMENSION\",\"dataType\":\"DATA_TYPE_DATETIME_TYPE\",\"instance\":{\"baseColumn\":{\"component\":[\"date\"]},\"agg\":\"AGG_TYPE_TRUNC_MONTH\"}}],\"contextSpecification\":{\"sampleCount\":-1,\"sampleUnits\":\"SORT_UNITS_RECORDS\",\"normalization\":\"EXTRACT_NORMALIZATION_DENORMALIZED\"},\"name\":\"sqlproxy.0u9pq8z0nziyw1162xqaa0564ay3\",\"displayMemberAliases\":true}],\"filters\":[{\"fieldToFilter\":{\"component\":[\"sqlproxy.0u9pq8z0nziyw1162xqaa0564ay3\",\"none:item:nk\"]},\"arbitraryFilter\":{\"setFunction\":{\"type\":\"SET_FUNCTION_TYPE_MEMBER_SET_FUNCTION\",\"userAttributes\":{\"ui-marker\":\"enumerate\",\"ui-domain\":\"database\",\"ui-enumeration\":\"inclusive\"},\"indexedMemberProperties\":{}}}}],\"levelsAndMembers\":[{\"level\":{\"component\":[\"none:item:nk\"]},\"members\":[{\"special\":{\"dataType\":\"DATA_TYPE_STRING_TYPE\",\"specialType\":\"SPECIAL_TYPE_NULL\"}}]}]}}"
+                        },
+                        "minimum_granularity": "GRANULARITY_BY_DAY",
+                        "benchmark_sentiment_type": "BENCHMARK_SENTIMENT_TYPE_NONE",
+                        "name": ""
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-260",
+        "checked_at": "2026-12-16T03:17:25.183Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 201,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/-/pulse/insights/breakdown",
+      "observed_statuses": [
+        201
+      ],
+      "examples": [
+        {
+          "body": {
+            "bundle_request": {
+              "version": 1,
+              "options": {
+                "output_format": "OUTPUT_FORMAT_HTML",
+                "time_zone": "UTC",
+                "language": "LANGUAGE_EN_US",
+                "locale": "LOCALE_EN_US"
+              },
+              "input": {
+                "metadata": {
+                  "name": "Gross Profit",
+                  "metric_id": "{resourceLuid}",
+                  "definition_id": "{resourceLuid}"
+                },
+                "metric": {
+                  "definition": {
+                    "datasource": {
+                      "id": "{resourceLuid}"
+                    },
+                    "basic_specification": {
+                      "measure": {
+                        "field": "balance_percent_idr2",
+                        "aggregation": "AGGREGATION_SUM"
+                      },
+                      "time_dimension": {
+                        "field": "date"
+                      },
+                      "filters": [
+                        {
+                          "field": "Group 3",
+                          "operator": "OPERATOR_EQUAL",
+                          "categorical_values": [
+                            {
+                              "string_value": "Gross Profit"
+                            }
+                          ]
+                        },
+                        {
+                          "field": "bu2",
+                          "operator": "OPERATOR_NOT_EQUAL",
+                          "categorical_values": [
+                            {
+                              "string_value": ""
+                            },
+                            {
+                              "string_value": "CEO Office"
+                            },
+                            {
+                              "string_value": "ESG"
+                            },
+                            {
+                              "string_value": "Finance"
+                            },
+                            {
+                              "string_value": "HR"
+                            },
+                            {
+                              "string_value": "Legal"
+                            },
+                            {
+                              "string_value": "Marketing"
+                            },
+                            {
+                              "string_value": "Supply Chain"
+                            },
+                            {
+                              "string_value": "Sustain"
+                            },
+                            {
+                              "string_value": "untagged"
+                            }
+                          ]
+                        },
+                        {
+                          "field": "item",
+                          "operator": "OPERATOR_NOT_EQUAL",
+                          "categorical_values": [
+                            {
+                              "string_value": "target 2026"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "is_running_total": true,
+                    "temporality": "TEMPORALITY_OVER_TIME"
+                  },
+                  "metric_specification": {
+                    "filters": [],
+                    "measurement_period": {
+                      "granularity": "GRANULARITY_BY_MONTH",
+                      "range": "RANGE_CURRENT_PARTIAL"
+                    },
+                    "comparison": {
+                      "comparison": "TIME_COMPARISON_PREVIOUS_PERIOD",
+                      "comparison_period_override": [
+                        {
+                          "reference_time": {
+                            "field": "date"
+                          },
+                          "comparison_time": {
+                            "field": "current_date"
+                          },
+                          "granularity": "GRANULARITY_BY_DAY"
+                        }
+                      ]
+                    }
+                  },
+                  "extension_options": {
+                    "allowed_dimensions": [
+                      "bu2",
+                      "product_name",
+                      "category_name"
+                    ],
+                    "allowed_granularities": [
+                      "GRANULARITY_BY_DAY",
+                      "GRANULARITY_BY_WEEK",
+                      "GRANULARITY_BY_MONTH",
+                      "GRANULARITY_BY_QUARTER",
+                      "GRANULARITY_BY_YEAR"
+                    ],
+                    "offset_from_today": 0,
+                    "use_dynamic_offset": true,
+                    "dimension_links": []
+                  },
+                  "representation_options": {
+                    "type": "NUMBER_FORMAT_TYPE_CURRENCY",
+                    "sentiment_type": "SENTIMENT_TYPE_UP_IS_GOOD",
+                    "row_level_id_field": {
+                      "identifier_col": "key",
+                      "identifier_label": ""
+                    },
+                    "row_level_entity_names": {
+                      "entity_name_singular": "",
+                      "entity_name_plural": ""
+                    },
+                    "row_level_name_field": {
+                      "name_col": "account_name"
+                    },
+                    "currency_code": "CURRENCY_CODE_IDR",
+                    "decimal_places": 2
+                  },
+                  "insights_options": {
+                    "show_insights": true,
+                    "settings": [
+                      {
+                        "type": "INSIGHT_TYPE_BENCHMARK_BREAKDOWN",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_RISKY_MONOPOLY",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_TOP_DRIVERS",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_TOP_DETRACTORS",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_UNUSUAL_CHANGE",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_CURRENT_TREND",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_NEW_TREND",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_BOTTOM_CONTRIBUTORS",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_RECORD_LEVEL_OUTLIERS",
+                        "disabled": false
+                      }
+                    ]
+                  },
+                  "goals": {
+                    "datasource_goals": [
+                      {
+                        "threshold_viz_state_specification": {
+                          "viz_state_string": "{\"vizState\":{\"rows\":[{\"fieldOnShelf\":{\"component\":[\"sum:balance_percent_idr2:qk\"]},\"fieldCaption\":\"balance_percent_idr2\"}],\"columns\":[{\"fieldOnShelf\":{\"component\":[\"tmn:date:qk\"]},\"fieldCaption\":\"date\"}],\"filters\":[{\"fieldOnShelf\":{\"component\":[\"none:item:nk\"]},\"fieldCaption\":\"item\"}],\"defaultEncoding\":{}},\"dataModel\":{\"dataSource\":[{\"columnsToAdd\":[{\"name\":{\"component\":[\"none:item:nk\"]},\"fieldType\":\"FIELD_TYPE_NOMINAL\",\"vtagg\":\"VISUAL_TOTAL_AGGREGATION_VTAGG_DEFAULT\",\"pivotStrategy\":\"FIELD_PIVOT_STRATEGY_PIVOT_ON_KEY\",\"role\":\"FIELD_ROLE_DIMENSION\",\"dataType\":\"DATA_TYPE_STRING_TYPE\",\"instance\":{\"baseColumn\":{\"component\":[\"item\"]},\"agg\":\"AGG_TYPE_NONE\"}},{\"name\":{\"component\":[\"sum:balance_percent_idr2:qk\"]},\"fieldType\":\"FIELD_TYPE_CONTINUOUS\",\"vtagg\":\"VISUAL_TOTAL_AGGREGATION_VTAGG_DEFAULT\",\"pivotStrategy\":\"FIELD_PIVOT_STRATEGY_PIVOT_ON_KEY\",\"role\":\"FIELD_ROLE_MEASURE\",\"dataType\":\"DATA_TYPE_REAL_TYPE\",\"instance\":{\"baseColumn\":{\"component\":[\"balance_percent_idr2\"]},\"agg\":\"AGG_TYPE_SUM\"}},{\"name\":{\"component\":[\"tmn:date:qk\"]},\"fieldType\":\"FIELD_TYPE_CONTINUOUS\",\"vtagg\":\"VISUAL_TOTAL_AGGREGATION_VTAGG_DEFAULT\",\"pivotStrategy\":\"FIELD_PIVOT_STRATEGY_PIVOT_ON_KEY\",\"role\":\"FIELD_ROLE_DIMENSION\",\"dataType\":\"DATA_TYPE_DATETIME_TYPE\",\"instance\":{\"baseColumn\":{\"component\":[\"date\"]},\"agg\":\"AGG_TYPE_TRUNC_MONTH\"}}],\"contextSpecification\":{\"sampleCount\":-1,\"sampleUnits\":\"SORT_UNITS_RECORDS\",\"normalization\":\"EXTRACT_NORMALIZATION_DENORMALIZED\"},\"name\":\"sqlproxy.0u9pq8z0nziyw1162xqaa0564ay3\",\"displayMemberAliases\":true}],\"filters\":[{\"fieldToFilter\":{\"component\":[\"sqlproxy.0u9pq8z0nziyw1162xqaa0564ay3\",\"none:item:nk\"]},\"arbitraryFilter\":{\"setFunction\":{\"type\":\"SET_FUNCTION_TYPE_MEMBER_SET_FUNCTION\",\"userAttributes\":{\"ui-marker\":\"enumerate\",\"ui-domain\":\"database\",\"ui-enumeration\":\"inclusive\"},\"indexedMemberProperties\":{}}}}],\"levelsAndMembers\":[{\"level\":{\"component\":[\"none:item:nk\"]},\"members\":[{\"special\":{\"dataType\":\"DATA_TYPE_STRING_TYPE\",\"specialType\":\"SPECIAL_TYPE_NULL\"}}]}]}}"
+                        },
+                        "minimum_granularity": "GRANULARITY_BY_DAY",
+                        "benchmark_sentiment_type": "BENCHMARK_SENTIMENT_TYPE_NONE",
+                        "name": ""
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-264",
+        "checked_at": "2026-12-16T03:17:27.660Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 201,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/-/pulse/insights/exploration",
+      "observed_statuses": [
+        201
+      ],
+      "examples": [
+        {
+          "body": {
+            "bundle_request": {
+              "version": 1,
+              "options": {
+                "output_format": "OUTPUT_FORMAT_HTML",
+                "time_zone": "UTC",
+                "language": "LANGUAGE_EN_US",
+                "locale": "LOCALE_EN_US"
+              },
+              "input": {
+                "metadata": {
+                  "name": "Gross Profit",
+                  "metric_id": "{resourceLuid}",
+                  "definition_id": "{resourceLuid}"
+                },
+                "metric": {
+                  "definition": {
+                    "datasource": {
+                      "id": "{resourceLuid}"
+                    },
+                    "basic_specification": {
+                      "measure": {
+                        "field": "balance_percent_idr2",
+                        "aggregation": "AGGREGATION_SUM"
+                      },
+                      "time_dimension": {
+                        "field": "date"
+                      },
+                      "filters": [
+                        {
+                          "field": "Group 3",
+                          "operator": "OPERATOR_EQUAL",
+                          "categorical_values": [
+                            {
+                              "string_value": "Gross Profit"
+                            }
+                          ]
+                        },
+                        {
+                          "field": "bu2",
+                          "operator": "OPERATOR_NOT_EQUAL",
+                          "categorical_values": [
+                            {
+                              "string_value": ""
+                            },
+                            {
+                              "string_value": "CEO Office"
+                            },
+                            {
+                              "string_value": "ESG"
+                            },
+                            {
+                              "string_value": "Finance"
+                            },
+                            {
+                              "string_value": "HR"
+                            },
+                            {
+                              "string_value": "Legal"
+                            },
+                            {
+                              "string_value": "Marketing"
+                            },
+                            {
+                              "string_value": "Supply Chain"
+                            },
+                            {
+                              "string_value": "Sustain"
+                            },
+                            {
+                              "string_value": "untagged"
+                            }
+                          ]
+                        },
+                        {
+                          "field": "item",
+                          "operator": "OPERATOR_NOT_EQUAL",
+                          "categorical_values": [
+                            {
+                              "string_value": "target 2026"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "is_running_total": true,
+                    "temporality": "TEMPORALITY_OVER_TIME"
+                  },
+                  "metric_specification": {
+                    "filters": [],
+                    "measurement_period": {
+                      "granularity": "GRANULARITY_BY_MONTH",
+                      "range": "RANGE_CURRENT_PARTIAL"
+                    },
+                    "comparison": {
+                      "comparison": "TIME_COMPARISON_PREVIOUS_PERIOD",
+                      "comparison_period_override": [
+                        {
+                          "reference_time": {
+                            "field": "date"
+                          },
+                          "comparison_time": {
+                            "field": "current_date"
+                          },
+                          "granularity": "GRANULARITY_BY_DAY"
+                        }
+                      ]
+                    }
+                  },
+                  "extension_options": {
+                    "allowed_dimensions": [
+                      "bu2",
+                      "product_name",
+                      "category_name"
+                    ],
+                    "allowed_granularities": [
+                      "GRANULARITY_BY_DAY",
+                      "GRANULARITY_BY_WEEK",
+                      "GRANULARITY_BY_MONTH",
+                      "GRANULARITY_BY_QUARTER",
+                      "GRANULARITY_BY_YEAR"
+                    ],
+                    "offset_from_today": 0,
+                    "use_dynamic_offset": true,
+                    "dimension_links": []
+                  },
+                  "representation_options": {
+                    "type": "NUMBER_FORMAT_TYPE_CURRENCY",
+                    "sentiment_type": "SENTIMENT_TYPE_UP_IS_GOOD",
+                    "row_level_id_field": {
+                      "identifier_col": "key",
+                      "identifier_label": ""
+                    },
+                    "row_level_entity_names": {
+                      "entity_name_singular": "",
+                      "entity_name_plural": ""
+                    },
+                    "row_level_name_field": {
+                      "name_col": "account_name"
+                    },
+                    "currency_code": "CURRENCY_CODE_IDR",
+                    "decimal_places": 2
+                  },
+                  "insights_options": {
+                    "show_insights": true,
+                    "settings": [
+                      {
+                        "type": "INSIGHT_TYPE_BENCHMARK_BREAKDOWN",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_RISKY_MONOPOLY",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_TOP_DRIVERS",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_TOP_DETRACTORS",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_UNUSUAL_CHANGE",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_CURRENT_TREND",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_NEW_TREND",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_BOTTOM_CONTRIBUTORS",
+                        "disabled": false
+                      },
+                      {
+                        "type": "INSIGHT_TYPE_RECORD_LEVEL_OUTLIERS",
+                        "disabled": false
+                      }
+                    ]
+                  },
+                  "goals": {
+                    "datasource_goals": [
+                      {
+                        "threshold_viz_state_specification": {
+                          "viz_state_string": "{\"vizState\":{\"rows\":[{\"fieldOnShelf\":{\"component\":[\"sum:balance_percent_idr2:qk\"]},\"fieldCaption\":\"balance_percent_idr2\"}],\"columns\":[{\"fieldOnShelf\":{\"component\":[\"tmn:date:qk\"]},\"fieldCaption\":\"date\"}],\"filters\":[{\"fieldOnShelf\":{\"component\":[\"none:item:nk\"]},\"fieldCaption\":\"item\"}],\"defaultEncoding\":{}},\"dataModel\":{\"dataSource\":[{\"columnsToAdd\":[{\"name\":{\"component\":[\"none:item:nk\"]},\"fieldType\":\"FIELD_TYPE_NOMINAL\",\"vtagg\":\"VISUAL_TOTAL_AGGREGATION_VTAGG_DEFAULT\",\"pivotStrategy\":\"FIELD_PIVOT_STRATEGY_PIVOT_ON_KEY\",\"role\":\"FIELD_ROLE_DIMENSION\",\"dataType\":\"DATA_TYPE_STRING_TYPE\",\"instance\":{\"baseColumn\":{\"component\":[\"item\"]},\"agg\":\"AGG_TYPE_NONE\"}},{\"name\":{\"component\":[\"sum:balance_percent_idr2:qk\"]},\"fieldType\":\"FIELD_TYPE_CONTINUOUS\",\"vtagg\":\"VISUAL_TOTAL_AGGREGATION_VTAGG_DEFAULT\",\"pivotStrategy\":\"FIELD_PIVOT_STRATEGY_PIVOT_ON_KEY\",\"role\":\"FIELD_ROLE_MEASURE\",\"dataType\":\"DATA_TYPE_REAL_TYPE\",\"instance\":{\"baseColumn\":{\"component\":[\"balance_percent_idr2\"]},\"agg\":\"AGG_TYPE_SUM\"}},{\"name\":{\"component\":[\"tmn:date:qk\"]},\"fieldType\":\"FIELD_TYPE_CONTINUOUS\",\"vtagg\":\"VISUAL_TOTAL_AGGREGATION_VTAGG_DEFAULT\",\"pivotStrategy\":\"FIELD_PIVOT_STRATEGY_PIVOT_ON_KEY\",\"role\":\"FIELD_ROLE_DIMENSION\",\"dataType\":\"DATA_TYPE_DATETIME_TYPE\",\"instance\":{\"baseColumn\":{\"component\":[\"date\"]},\"agg\":\"AGG_TYPE_TRUNC_MONTH\"}}],\"contextSpecification\":{\"sampleCount\":-1,\"sampleUnits\":\"SORT_UNITS_RECORDS\",\"normalization\":\"EXTRACT_NORMALIZATION_DENORMALIZED\"},\"name\":\"sqlproxy.0u9pq8z0nziyw1162xqaa0564ay3\",\"displayMemberAliases\":true}],\"filters\":[{\"fieldToFilter\":{\"component\":[\"sqlproxy.0u9pq8z0nziyw1162xqaa0564ay3\",\"none:item:nk\"]},\"arbitraryFilter\":{\"setFunction\":{\"type\":\"SET_FUNCTION_TYPE_MEMBER_SET_FUNCTION\",\"userAttributes\":{\"ui-marker\":\"enumerate\",\"ui-domain\":\"database\",\"ui-enumeration\":\"inclusive\"},\"indexedMemberProperties\":{}}}}],\"levelsAndMembers\":[{\"level\":{\"component\":[\"none:item:nk\"]},\"members\":[{\"special\":{\"dataType\":\"DATA_TYPE_STRING_TYPE\",\"specialType\":\"SPECIAL_TYPE_NULL\"}}]}]}}"
+                        },
+                        "minimum_granularity": "GRANULARITY_BY_DAY",
+                        "benchmark_sentiment_type": "BENCHMARK_SENTIMENT_TYPE_NONE",
+                        "name": ""
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-261",
+        "checked_at": "2026-12-16T03:17:26.256Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 201,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/-/pulse/measurementPeriods",
+      "observed_statuses": [
+        201
+      ],
+      "examples": [
+        {
+          "body": {
+            "input": {
+              "definition": {
+                "datasource": {
+                  "id": "{resourceLuid}"
+                },
+                "basic_specification": {
+                  "measure": {
+                    "field": "balance_percent_idr2",
+                    "aggregation": "AGGREGATION_SUM"
+                  },
+                  "time_dimension": {
+                    "field": "date"
+                  },
+                  "filters": [
+                    {
+                      "field": "Group 3",
+                      "operator": "OPERATOR_EQUAL",
+                      "categorical_values": [
+                        {
+                          "string_value": "Gross Profit"
+                        }
+                      ]
+                    },
+                    {
+                      "field": "bu2",
+                      "operator": "OPERATOR_NOT_EQUAL",
+                      "categorical_values": [
+                        {
+                          "string_value": ""
+                        },
+                        {
+                          "string_value": "CEO Office"
+                        },
+                        {
+                          "string_value": "ESG"
+                        },
+                        {
+                          "string_value": "Finance"
+                        },
+                        {
+                          "string_value": "HR"
+                        },
+                        {
+                          "string_value": "Legal"
+                        },
+                        {
+                          "string_value": "Marketing"
+                        },
+                        {
+                          "string_value": "Supply Chain"
+                        },
+                        {
+                          "string_value": "Sustain"
+                        },
+                        {
+                          "string_value": "untagged"
+                        }
+                      ]
+                    },
+                    {
+                      "field": "item",
+                      "operator": "OPERATOR_NOT_EQUAL",
+                      "categorical_values": [
+                        {
+                          "string_value": "target 2026"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "is_running_total": true,
+                "temporality": "TEMPORALITY_OVER_TIME"
+              },
+              "extension_options": {
+                "allowed_dimensions": [
+                  "bu2",
+                  "product_name",
+                  "category_name"
+                ],
+                "allowed_granularities": [
+                  "GRANULARITY_BY_DAY",
+                  "GRANULARITY_BY_WEEK",
+                  "GRANULARITY_BY_MONTH",
+                  "GRANULARITY_BY_QUARTER",
+                  "GRANULARITY_BY_YEAR"
+                ],
+                "offset_from_today": 0,
+                "use_dynamic_offset": true,
+                "dimension_links": []
+              }
+            },
+            "options": {
+              "time_zone": "UTC",
+              "language": "LANGUAGE_EN_US",
+              "locale": "LOCALE_EN_US"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-262",
+        "checked_at": "2026-12-16T03:17:26.626Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 201,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/metrics/{metricLuid}",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-245",
+        "checked_at": "2026-12-16T03:17:03.151Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/metrics:followedMetricsGroups",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "sort_order",
+              "value": "SORT_ORDER_ASCENDING"
+            },
+            {
+              "key": "group_by",
+              "value": "GROUP_BY_DATASOURCE_LABEL"
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-233",
+        "checked_at": "2026-12-16T03:17:01.731Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/subscriptions",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "page_size",
+              "value": "1000"
+            },
+            {
+              "key": "user_id",
+              "value": "{resourceLuid}"
+            }
+          ]
+        },
+        {
+          "query": [
+            {
+              "key": "metric_id",
+              "value": "{resourceLuid}"
+            },
+            {
+              "key": "user_id",
+              "value": "{resourceLuid}"
+            }
+          ]
+        }
+      ],
+      "example_count": 2,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-243",
+        "checked_at": "2026-12-16T03:17:02.550Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/subscriptions:batchGetMetricFollowerCounts",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "metric_ids",
+              "value": "{resourceLuid}"
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-244",
+        "checked_at": "2026-12-16T03:17:02.567Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/-/pulse/user/preferences",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-230",
+        "checked_at": "2026-12-16T03:17:01.814Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.13/sites/{siteLuid}/locations/datasource/b6f0c30f-0ac1-4540-85b9-4f3579337ab1",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-063",
+        "checked_at": "2026-12-16T03:16:46.865Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.13/sites/{siteLuid}/locations/workbook/40532721-98a8-47a1-a00c-041188aeacc8",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-033",
+        "checked_at": "2026-12-16T03:16:44.746Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.13/sites/{siteLuid}/locations/workbook/f87ac6d0-1a6b-4cc7-ac5f-b6fbb965e893",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-259",
+        "checked_at": "2026-12-16T03:17:04.017Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.13/sites/{siteLuid}/personalSpace",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-031",
+        "checked_at": "2026-12-16T03:05:12.073Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/3.16/sites/{siteLuid}/labels",
+      "observed_statuses": [
+        403
+      ],
+      "examples": [
+        {
+          "body": {
+            "contentList": {
+              "content": [
+                {
+                  "id": "{resourceLuid}",
+                  "contentType": "workbook"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "body": {
+            "contentList": {
+              "content": [
+                {
+                  "id": "{resourceLuid}",
+                  "contentType": "datasource"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "body": {
+            "contentList": {
+              "content": [
+                {
+                  "id": "{resourceLuid}",
+                  "contentType": "flow"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "example_count": 3,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-081",
+        "checked_at": "2026-12-16T03:16:48.939Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 403,
+        "application_error_code": "403157"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.16/sites/{siteLuid}/users/{userLuid}",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-258",
+        "checked_at": "2026-12-16T03:17:04.017Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.16/sites/{siteLuid}/workbooks/{workbookLuid}",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-253",
+        "checked_at": "2026-12-16T03:17:03.686Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.20/sites/{siteLuid}/labelValues",
+      "observed_statuses": [
+        403
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-043",
+        "checked_at": "2026-12-16T03:16:45.480Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 403,
+        "application_error_code": "403157"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.22/sites/{siteLuid}/labelCategories",
+      "observed_statuses": [
+        403
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-044",
+        "checked_at": "2026-12-16T03:16:45.481Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 403,
+        "application_error_code": "403157"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/3.22/sites/{siteLuid}/labels",
+      "observed_statuses": [
+        403
+      ],
+      "examples": [
+        {
+          "body": {
+            "contentList": {
+              "content": [
+                {
+                  "id": "{resourceLuid}",
+                  "contentType": "datasource"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-237",
+        "checked_at": "2026-12-16T03:17:02.067Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 403,
+        "application_error_code": "403157"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.24/sites/{siteLuid}/gai/registration",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-205",
+        "checked_at": "2026-12-16T03:16:59.905Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.26/sites/{siteLuid}/scimConfigurations",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-219",
+        "checked_at": "2026-12-16T03:17:00.472Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.9/sites/{siteLuid}/workbookdrafts",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "draftReferenceType",
+              "value": "PUBLISHED_WORKBOOK"
+            }
+          ]
+        },
+        {
+          "query": [
+            {
+              "key": "containerType",
+              "value": "PERSONAL_SPACE"
+            }
+          ]
+        },
+        {
+          "query": [
+            {
+              "key": "containerLuid",
+              "value": "{resourceLuid}"
+            }
+          ]
+        }
+      ],
+      "example_count": 3,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-249",
+        "checked_at": "2026-12-16T03:17:03.115Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.9/sites/{siteLuid}/workbookdrafts/count",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-126",
+        "checked_at": "2026-12-16T03:16:53.673Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/3.9/sites/{siteLuid}/workbookdrafts/findDraftByReferenceId/{referenceLuid}",
+      "observed_statuses": [
+        404
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-035",
+        "checked_at": "2026-12-16T03:16:45.130Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 404,
+        "application_error_code": "404062"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/exp/metadata/graphql",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "query": "query { customSQLTablesConnection(first: 1) { nodes { id query } pageInfo { hasNextPage } } }"
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "initial-read-006",
+        "checked_at": "2026-12-16T02:50:38.206Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/exp/sites/{siteLuid}/extensions",
+      "observed_statuses": [
+        403
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "type",
+              "value": "workspace"
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-196",
+        "checked_at": "2026-12-16T03:16:59.205Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 403,
+        "application_error_code": "403157"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/exp/sites/{siteLuid}/packages",
+      "observed_statuses": [
+        403
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-163",
+        "checked_at": "2026-12-16T03:16:56.285Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 403,
+        "application_error_code": "403157"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/exp/sites/{siteLuid}/packages/rest-allowlist",
+      "observed_statuses": [
+        403
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-197",
+        "checked_at": "2026-12-16T03:16:59.130Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 403,
+        "application_error_code": "403157"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/exp/sites/{siteLuid}/settings",
+      "observed_statuses": [
+        404
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "settings",
+              "value": "collectionsEnabled"
+            }
+          ]
+        },
+        {
+          "query": [
+            {
+              "key": "settings",
+              "value": "progressDialogEnabled"
+            }
+          ]
+        },
+        {
+          "query": [
+            {
+              "key": "settings",
+              "value": "requestAccessForAIEnabled"
+            }
+          ]
+        }
+      ],
+      "example_count": 9,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-216",
+        "checked_at": "2026-12-16T03:17:00.471Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 404,
+        "application_error_code": "404003"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/exp/sites/{siteLuid}/settings/metadata",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "sections",
+              "value": "collections,recycleBin,namedSharingEnabled,dataAlertsEnabled,groupSetsEnabled,commenting,subscriptionAndDDAEmailLinksEnabled,progressDialog,requestAccessForAIEnabled"
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-207",
+        "checked_at": "2026-12-16T03:16:59.914Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metadata/graphql",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "query": "query { customSQLTablesConnection(first: 1) { nodes { id query } pageInfo { hasNextPage } } }"
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-targeted-001",
+        "checked_at": null,
+        "checked_on": "2026-12-16",
+        "time_precision": "day",
+        "http_status": 200,
+        "application_error_code": null,
+        "recorded_at": "2026-12-16T03:20:07.471Z"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/vizql-data-service/read-metadata",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "datasource": {
+              "datasourceLuid": "{datasourceLuid}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-targeted-000",
+        "checked_at": null,
+        "checked_on": "2026-12-16",
+        "time_precision": "day",
+        "http_status": 200,
+        "application_error_code": null,
+        "recorded_at": "2026-12-16T03:20:07.471Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/collections/collections",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "sort",
+              "value": "name asc"
+            },
+            {
+              "key": "start_index",
+              "value": "0"
+            },
+            {
+              "key": "max_items",
+              "value": "100"
+            }
+          ]
+        },
+        {
+          "query": [
+            {
+              "key": "sort",
+              "value": "name asc"
+            },
+            {
+              "key": "filter",
+              "value": "ownerId:\"{resourceId}\""
+            },
+            {
+              "key": "start_index",
+              "value": "0"
+            },
+            {
+              "key": "max_items",
+              "value": "100"
+            }
+          ]
+        },
+        {
+          "query": [
+            {
+              "key": "filter",
+              "value": "ownerId:\"{resourceId}\""
+            },
+            {
+              "key": "start_index",
+              "value": "0"
+            },
+            {
+              "key": "max_items",
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "example_count": 3,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-131",
+        "checked_at": "2026-12-16T03:16:53.981Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/collections/collections/{collectionLuid}",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {}
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-002",
+        "checked_at": "2026-12-16T03:16:41.670Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/collections/collections/{collectionLuid}/items",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "filter",
+              "value": "type:\"project\",\"workbook\",\"datasource\",\"view\",\"flow\""
+            },
+            {
+              "key": "sort",
+              "value": "position asc"
+            },
+            {
+              "key": "start_index",
+              "value": "0"
+            },
+            {
+              "key": "max_items",
+              "value": "100"
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-004",
+        "checked_at": "2026-12-16T03:16:41.644Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/content-exploration/search",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "limit",
+              "value": "20"
+            },
+            {
+              "key": "filter",
+              "value": "type:in:[view,unifieddatasource,workbook,collection,project,flow,datarole,virtualconnection]"
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-201",
+        "checked_at": "2026-12-16T03:16:59.643Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/services/rpc/analyticsextensions/getAnalyticsExtensionsConnections",
+      "observed_statuses": [
+        201
+      ],
+      "examples": [
+        {
+          "body": {}
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-123",
+        "checked_at": "2026-12-16T03:05:21.569Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 201,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/services/rpc/analyticsextensions/getAnalyticsExtensionsServerSettings",
+      "observed_statuses": [
+        201
+      ],
+      "examples": [
+        {
+          "body": {}
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-121",
+        "checked_at": "2026-12-16T03:05:21.371Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 201,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/services/rpc/analyticsextensions/getAnalyticsExtensionsSiteSettings",
+      "observed_statuses": [
+        201
+      ],
+      "examples": [
+        {
+          "body": {}
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-122",
+        "checked_at": "2026-12-16T03:05:21.802Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 201,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/services/rpc/custom_domains_service/getSiteCustomDomainSettings",
+      "observed_statuses": [
+        404
+      ],
+      "examples": [
+        {
+          "body": {
+            "site_luid": "{siteLuid}"
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-203",
+        "checked_at": "2026-12-16T03:16:59.483Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 404,
+        "application_error_code": 404
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/vizportal/api/rest/v1/flows/{flowId}/thumbnail",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "{cacheBuster}",
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-138",
+        "checked_at": "2026-12-16T03:16:54.332Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/vizportal/api/rest/v1/views/{viewId}/thumbnail",
+      "observed_statuses": [
+        200,
+        404
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "{cacheBuster}",
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-051",
+        "checked_at": "2026-12-16T03:16:46.087Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 404,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/vizportal/api/rest/v1/workbooks/{workbookId}/thumbnail",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "query": [
+            {
+              "key": "{cacheBuster}",
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-074",
+        "checked_at": "2026-12-16T03:16:47.920Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/actorVisibleResourceTypes",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "actorVisibleResourceTypes",
+            "params": null
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-134",
+        "checked_at": "2026-12-16T03:16:53.972Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/checkPersonalAccessTokenCreationIsAllowed",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "checkPersonalAccessTokenCreationIsAllowed",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-151",
+        "checked_at": "2026-12-16T03:16:55.570Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/exploreContent",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "exploreContent",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "in",
+                    "field": "contentType",
+                    "values": [
+                      "project",
+                      "workbook",
+                      "datasource",
+                      "flow"
+                    ]
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "contentTypeOrder",
+                  "ascending": true
+                },
+                {
+                  "field": "tableType",
+                  "ascending": true
+                },
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              },
+              "project": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-014",
+        "checked_at": "2026-12-16T03:16:42.778Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/exploreFavoriteContentForUser",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "exploreFavoriteContentForUser",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "in",
+                    "field": "contentType",
+                    "values": [
+                      "project",
+                      "workbook",
+                      "datasource",
+                      "view",
+                      "flow",
+                      "collection"
+                    ]
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "position",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "exploreFavoriteContentForUser",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "in",
+                    "field": "contentType",
+                    "values": [
+                      "project",
+                      "workbook",
+                      "datasource",
+                      "view",
+                      "flow",
+                      "collection"
+                    ]
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1000
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "exploreFavoriteContentForUser",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "in",
+                    "field": "contentType",
+                    "values": [
+                      "workbook",
+                      "datasource",
+                      "project",
+                      "view",
+                      "dataRole",
+                      "flow",
+                      "lens",
+                      "collection"
+                    ]
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1000
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 3,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-targeted-005",
+        "checked_at": null,
+        "checked_on": "2026-12-16",
+        "time_precision": "day",
+        "http_status": 200,
+        "application_error_code": null,
+        "recorded_at": "2026-12-16T03:20:07.471Z"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getActionableObjects",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getActionableObjects",
+            "params": {
+              "authorizables": {
+                "type": "project",
+                "ids": [
+                  "{resourceId}"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-023",
+        "checked_at": "2026-12-16T03:16:43.719Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getAdminInsightsConfiguration",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getAdminInsightsConfiguration",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-187",
+        "checked_at": "2026-12-16T03:16:58.194Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getAdminInsightsProjectId",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getAdminInsightsProjectId",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-036",
+        "checked_at": "2026-12-16T03:16:45.123Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getAllOIDCConfigurations",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getAllOIDCConfigurations",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-105",
+        "checked_at": "2026-12-16T03:16:51.312Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getAllSAMLConfigurations",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getAllSAMLConfigurations",
+            "params": null
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-106",
+        "checked_at": "2026-12-16T03:16:51.312Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getAllWorkbookTemplates",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getAllWorkbookTemplates",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-000",
+        "checked_at": "2026-12-16T03:05:08.624Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getAllowedResourceActionsForActor",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getAllowedResourceActionsForActor",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-108",
+        "checked_at": "2026-12-16T03:16:51.305Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getArchivedContentForUser",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getArchivedContentForUser",
+            "params": {
+              "order": [
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              },
+              "contentType": "workbook"
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getArchivedContentForUser",
+            "params": {
+              "order": [
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              },
+              "contentType": "project"
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getArchivedContentForUser",
+            "params": {
+              "order": [
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              },
+              "contentType": "datasource"
+            }
+          }
+        }
+      ],
+      "example_count": 5,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-221",
+        "checked_at": "2026-12-16T03:17:00.802Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getArchivedFieldValues",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getArchivedFieldValues",
+            "params": {
+              "field": "ownerId",
+              "labelMatchText": "",
+              "page": {
+                "startIndex": 0,
+                "maxItems": 50
+              },
+              "contentType": "workbook"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-222",
+        "checked_at": "2026-12-16T03:17:00.802Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getBackgroundJobExtendedInfo",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getBackgroundJobExtendedInfo",
+            "params": {
+              "backgroundJobId": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-180",
+        "checked_at": "2026-12-16T03:16:57.906Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getBackgroundJobStatistics",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getBackgroundJobStatistics",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "siteId",
+                    "value": "{siteId}"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-178",
+        "checked_at": "2026-12-16T03:16:57.582Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getBackgroundJobs",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getBackgroundJobs",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "in",
+                    "field": "taskType",
+                    "values": [
+                      "Extract",
+                      "Flow",
+                      "Subscription",
+                      "Encryption",
+                      "Bridge"
+                    ]
+                  },
+                  {
+                    "operator": "eq",
+                    "field": "siteId",
+                    "value": "{siteId}"
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "jobRequestedTime",
+                  "ascending": false
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-179",
+        "checked_at": "2026-12-16T03:16:57.627Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getConnectedAppsOnSite",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getConnectedAppsOnSite",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-127",
+        "checked_at": "2026-12-16T03:05:22.056Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getContentForUser",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getContentForUser",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "in",
+                    "field": "contentType",
+                    "values": [
+                      "project",
+                      "workbook",
+                      "datasource",
+                      "flow"
+                    ]
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              },
+              "userId": "{resourceId}"
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getContentForUser",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "in",
+                    "field": "contentType",
+                    "values": [
+                      "project",
+                      "workbook",
+                      "datasource",
+                      "flow"
+                    ]
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 600
+              },
+              "userId": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 2,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-137",
+        "checked_at": "2026-12-16T03:16:54.442Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getCustomizedViews",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getCustomizedViews",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "workbookId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              },
+              "statFields": [
+                "hitsTotal",
+                "hitsLastOneMonthTotal",
+                "hitsLastThreeMonthsTotal",
+                "hitsLastTwelveMonthsTotal"
+              ]
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getCustomizedViews",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "workbookId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              },
+              "statFields": [
+                "hitsTotal",
+                "hitsLastOneMonthTotal",
+                "hitsLastThreeMonthsTotal",
+                "hitsLastTwelveMonthsTotal"
+              ]
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getCustomizedViews",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "ownerId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              },
+              "statFields": [
+                "hitsTotal",
+                "hitsLastOneMonthTotal",
+                "hitsLastThreeMonthsTotal",
+                "hitsLastTwelveMonthsTotal"
+              ]
+            }
+          }
+        }
+      ],
+      "example_count": 4,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-140",
+        "checked_at": "2026-12-16T03:16:54.725Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getDataAlerts",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getDataAlerts",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "siteId",
+                    "value": "{siteId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getDataAlerts",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "siteId",
+                    "value": "{siteId}"
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "title",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getDataAlerts",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "userId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 4,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-184",
+        "checked_at": "2026-12-16T03:16:57.896Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getDataConnections",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getDataConnections",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "workbookId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getDataConnections",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "datasourceId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "connectionTypeDisplayName",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getDataConnections",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "datasourceId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 4,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-099",
+        "checked_at": "2026-12-16T03:16:50.723Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getDatasource",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getDatasource",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-098",
+        "checked_at": "2026-12-16T03:16:50.723Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getDatasourceActions",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getDatasourceActions",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-061",
+        "checked_at": "2026-12-16T03:16:47.193Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getDatasources",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getDatasources",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "workbookId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              },
+              "statFields": [
+                "hitsTotal",
+                "hitsLastOneMonthTotal",
+                "hitsLastThreeMonthsTotal",
+                "hitsLastTwelveMonthsTotal",
+                "connectedWorkbooksCount"
+              ]
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getDatasources",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "workbookId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              },
+              "statFields": [
+                "hitsTotal",
+                "hitsLastOneMonthTotal",
+                "hitsLastThreeMonthsTotal",
+                "hitsLastTwelveMonthsTotal",
+                "connectedWorkbooksCount"
+              ]
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getDatasources",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "id",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 6,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-143",
+        "checked_at": "2026-12-16T03:16:54.970Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getDatasourcesWithCaps",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getDatasourcesWithCaps",
+            "params": {
+              "page": {
+                "startIndex": 0,
+                "maxItems": 50
+              },
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "isPublished",
+                    "value": true
+                  },
+                  {
+                    "operator": "matches",
+                    "value": ""
+                  },
+                  {
+                    "operator": "eq",
+                    "field": "repositoryUrl",
+                    "value": "Test"
+                  }
+                ]
+              },
+              "order": [],
+              "statFields": [],
+              "caps": [
+                26,
+                49,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-242",
+        "checked_at": "2026-12-16T03:17:02.797Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getDependentDataSources",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getDependentDataSources",
+            "params": {
+              "dataSourceId": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-070",
+        "checked_at": "2026-12-16T03:16:47.897Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getDestinationProjects",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getDestinationProjects",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "matches",
+                    "value": ""
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1000
+              },
+              "contentType": "project",
+              "sourceIds": []
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-009",
+        "checked_at": "2026-12-16T03:16:42.357Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getDetailedRecents",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getDetailedRecents",
+            "params": {
+              "order": [
+                {
+                  "field": "lastAccessedAt",
+                  "ascending": false
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              },
+              "objectTypes": [
+                "view",
+                "flow"
+              ]
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-targeted-007",
+        "checked_at": null,
+        "checked_on": "2026-12-16",
+        "time_precision": "day",
+        "http_status": 200,
+        "application_error_code": null,
+        "recorded_at": "2026-12-16T03:20:07.471Z"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getEdgePools",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getEdgePools",
+            "params": {
+              "siteId": "{siteId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-118",
+        "checked_at": "2026-12-16T03:05:21.102Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getEffectivePermissions",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getEffectivePermissions",
+            "params": {
+              "userIds": [
+                "{resourceId}",
+                "{resourceId}",
+                "{resourceId}",
+                "{resourceId}",
+                "{resourceId}",
+                "{resourceId}",
+                "{resourceId}",
+                "{resourceId}"
+              ],
+              "authorizables": {
+                "type": "project",
+                "ids": [
+                  "{resourceId}"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-027",
+        "checked_at": "2026-12-16T03:16:44.469Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getExistingMaskedContentMigrationInfo",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getExistingMaskedContentMigrationInfo",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-208",
+        "checked_at": "2026-12-16T03:16:59.974Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getExplicitPermissions",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getExplicitPermissions",
+            "params": {
+              "authorizables": {
+                "type": "project",
+                "ids": [
+                  "{resourceId}"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-025",
+        "checked_at": "2026-12-16T03:16:44.324Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getExtensionsServerSettings",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getExtensionsServerSettings",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-119",
+        "checked_at": "2026-12-16T03:05:20.965Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getExtensionsSiteSettings",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getExtensionsSiteSettings",
+            "params": {
+              "path": ""
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-120",
+        "checked_at": "2026-12-16T03:05:21.359Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getExtractEncryptionStats",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getExtractEncryptionStats",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-218",
+        "checked_at": "2026-12-16T03:17:00.528Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getExtractRefreshSchedulingForDatasource",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getExtractRefreshSchedulingForDatasource",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-062",
+        "checked_at": "2026-12-16T03:16:46.905Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getExtractTasks",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getExtractTasks",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "siteId",
+                    "value": "{siteId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getExtractTasks",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "siteId",
+                    "value": "{siteId}"
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "targetName",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getExtractTasks",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "workbookId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 4,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-186",
+        "checked_at": "2026-12-16T03:16:58.210Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getFlow",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getFlow",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-076",
+        "checked_at": "2026-12-16T03:16:48.428Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getFlowActions",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getFlowActions",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-075",
+        "checked_at": "2026-12-16T03:16:48.629Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getFlowInputSteps",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getFlowInputSteps",
+            "params": {
+              "flowId": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-100",
+        "checked_at": "2026-12-16T03:16:50.970Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getFlowOutputSteps",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getFlowOutputSteps",
+            "params": {
+              "flowId": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-079",
+        "checked_at": "2026-12-16T03:16:48.458Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getFlows",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getFlows",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "datasourceId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1000
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getFlows",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "id",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getFlows",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "ownerId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 3,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-129",
+        "checked_at": "2026-12-16T03:16:53.576Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getGroup",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getGroup",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-166",
+        "checked_at": "2026-12-16T03:16:56.900Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getGroups",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getGroups",
+            "params": {
+              "order": [
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getGroups",
+            "params": {
+              "page": {
+                "startIndex": 0,
+                "maxItems": 600
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getGroups",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "id",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1
+              },
+              "includeUserCount": false
+            }
+          }
+        }
+      ],
+      "example_count": 3,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-204",
+        "checked_at": "2026-12-16T03:16:59.463Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getIpAllowList",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getIpAllowList",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-132",
+        "checked_at": "2026-12-16T03:05:23.465Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getLandingPageSiteMetadata",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getLandingPageSiteMetadata"
+          }
+        },
+        {
+          "body": {
+            "method": "getLandingPageSiteMetadata",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 2,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-224",
+        "checked_at": "2026-12-16T03:17:00.813Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getLanguages",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getLanguages",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-159",
+        "checked_at": "2026-12-16T03:16:55.817Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getLocalAuthenticationConfiguration",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getLocalAuthenticationConfiguration",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-147",
+        "checked_at": "2026-12-16T03:16:55.258Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getLocales",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getLocales",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-160",
+        "checked_at": "2026-12-16T03:16:56.285Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getMarkAnimationEnabledSetting",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getMarkAnimationEnabledSetting",
+            "params": {
+              "user": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-158",
+        "checked_at": "2026-12-16T03:16:55.997Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getMobileSecuritySettingsForServer",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getMobileSecuritySettingsForServer",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-129",
+        "checked_at": "2026-12-16T03:05:22.582Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getMobileSecuritySettingsForSite",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getMobileSecuritySettingsForSite",
+            "params": {
+              "siteId": "{siteId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-128",
+        "checked_at": "2026-12-16T03:05:22.448Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getMostRecentFlowOutputStepRun",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getMostRecentFlowOutputStepRun",
+            "params": {
+              "flowId": "{resourceId}",
+              "completedRunsOnly": false
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getMostRecentFlowOutputStepRun",
+            "params": {
+              "flowId": "{resourceId}",
+              "completedRunsOnly": true
+            }
+          }
+        }
+      ],
+      "example_count": 2,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-101",
+        "checked_at": "2026-12-16T03:16:51.063Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getNotificationEnabledSettingsForSite",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getNotificationEnabledSettingsForSite",
+            "params": {
+              "siteId": "{siteId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-202",
+        "checked_at": "2026-12-16T03:16:59.494Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getNotificationEnabledSettingsForUser",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getNotificationEnabledSettingsForUser",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-146",
+        "checked_at": "2026-12-16T03:16:55.313Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getOAuthClients",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getOAuthClients",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-148",
+        "checked_at": "2026-12-16T03:16:55.236Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getOAuthCredentials",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getOAuthCredentials",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "type",
+                    "value": "salesforce"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1000
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getOAuthCredentials",
+            "params": {
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1000
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 2,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-162",
+        "checked_at": "2026-12-16T03:16:56.619Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getPersonalAccessTokenNames",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getPersonalAccessTokenNames",
+            "params": {
+              "userId": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-150",
+        "checked_at": "2026-12-16T03:16:55.570Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getPrivateConnections",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getPrivateConnections",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-200",
+        "checked_at": "2026-12-16T03:16:59.486Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getProject",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getProject",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-011",
+        "checked_at": "2026-12-16T03:16:42.661Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getProjectActions",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getProjectActions",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-012",
+        "checked_at": "2026-12-16T03:16:42.664Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getProjectAncestors",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getProjectAncestors",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-257",
+        "checked_at": "2026-12-16T03:17:04.017Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getProjectExplicitPermissions",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getProjectExplicitPermissions",
+            "params": {
+              "authorizables": {
+                "type": "project",
+                "ids": [
+                  "{resourceId}"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-024",
+        "checked_at": "2026-12-16T03:16:43.732Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getProjects",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getProjects",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "topLevelProject",
+                    "value": true
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getProjects",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "id",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getProjects",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "in",
+                    "field": "id",
+                    "values": [
+                      "{resourceId}"
+                    ]
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 4,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-124",
+        "checked_at": "2026-12-16T03:16:52.857Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getRecommendations",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getRecommendations",
+            "params": {
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-targeted-008",
+        "checked_at": null,
+        "checked_on": "2026-12-16",
+        "time_precision": "day",
+        "http_status": 200,
+        "application_error_code": null,
+        "recorded_at": "2026-12-16T03:20:07.471Z"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getRemoteRefreshSchedules",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getRemoteRefreshSchedules",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "datasourceId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-068",
+        "checked_at": "2026-12-16T03:16:47.605Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getRunFlowTasks",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getRunFlowTasks",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "siteId",
+                    "value": "{siteId}"
+                  },
+                  {
+                    "operator": "eq",
+                    "field": "taskType",
+                    "value": "FlowTask"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getRunFlowTasks",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "siteId",
+                    "value": "{siteId}"
+                  },
+                  {
+                    "operator": "eq",
+                    "field": "taskType",
+                    "value": "LinkedTask"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getRunFlowTasks",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "flowId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1000
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 4,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-targeted-011",
+        "checked_at": null,
+        "checked_on": "2026-12-16",
+        "time_precision": "day",
+        "http_status": 200,
+        "application_error_code": null,
+        "recorded_at": "2026-12-16T03:20:07.471Z"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getServerSettingsUnauthenticated",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getServerSettingsUnauthenticated",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-247",
+        "checked_at": "2026-12-16T03:17:03.062Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getServerUsersWithToken",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getServerUsersWithToken",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "username",
+                    "value": "<redacted-email>"
+                  },
+                  {
+                    "operator": "eq",
+                    "field": "domainName",
+                    "value": "{resourceLuid}"
+                  }
+                ]
+              },
+              "pageWithToken": "<redacted>"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-144",
+        "checked_at": "2026-12-16T03:16:54.724Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getServerWelcomeChannelInfo",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getServerWelcomeChannelInfo",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-003",
+        "checked_at": "2026-12-16T03:05:08.571Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSessionInfo",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSessionInfo"
+          }
+        },
+        {
+          "body": {
+            "method": "getSessionInfo",
+            "params": {}
+          }
+        },
+        {
+          "body": {
+            "method": "getSessionInfo",
+            "params": null
+          }
+        }
+      ],
+      "example_count": 3,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-223",
+        "checked_at": "2026-12-16T03:17:00.956Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSharedWithMe",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSharedWithMe",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "in",
+                    "field": "contentType",
+                    "values": [
+                      "project",
+                      "workbook",
+                      "datasource",
+                      "view",
+                      "flow",
+                      "collection"
+                    ]
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-targeted-006",
+        "checked_at": null,
+        "checked_on": "2026-12-16",
+        "time_precision": "day",
+        "http_status": 200,
+        "application_error_code": null,
+        "recorded_at": "2026-12-16T03:20:07.471Z"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSiteBridgeSettingsForSiteAdmin",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSiteBridgeSettingsForSiteAdmin",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-116",
+        "checked_at": "2026-12-16T03:05:20.830Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSiteCEPPStatus",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSiteCEPPStatus",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-126",
+        "checked_at": "2026-12-16T03:05:22.211Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSiteEncryptionDataKey",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSiteEncryptionDataKey",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-131",
+        "checked_at": "2026-12-16T03:05:22.449Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSiteEncryptionKey",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSiteEncryptionKey",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-130",
+        "checked_at": "2026-12-16T03:05:22.460Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSiteLicensingConsumptionInfo",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSiteLicensingConsumptionInfo",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-119",
+        "checked_at": "2026-12-16T03:16:52.486Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSiteRemoteAgentsConnectionStatus",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSiteRemoteAgentsConnectionStatus",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "menu-read-117",
+        "checked_at": "2026-12-16T03:05:20.857Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSiteSAMLAuthSettingForEmbeddedViews",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSiteSAMLAuthSettingForEmbeddedViews",
+            "params": null
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-220",
+        "checked_at": "2026-12-16T03:17:00.802Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSiteSettingsForSiteAdmin",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSiteSettingsForSiteAdmin",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-157",
+        "checked_at": "2026-12-16T03:16:55.851Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSiteUsers",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSiteUsers",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "siteRole",
+                    "value": "ServerAdministrator"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getSiteUsers",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "siteRole",
+                    "value": "SiteAdministratorCreator"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getSiteUsers",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "siteRole",
+                    "value": "SiteAdministratorExplorer"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 23,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-175",
+        "checked_at": "2026-12-16T03:16:57.573Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSiteUsersWithToken",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSiteUsersWithToken",
+            "params": {
+              "order": [
+                {
+                  "field": "displayName",
+                  "ascending": true
+                }
+              ],
+              "pageWithToken": "<redacted>"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-104",
+        "checked_at": "2026-12-16T03:16:51.063Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSitesAndTenantsAcrossAllPods",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSitesAndTenantsAcrossAllPods",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-136",
+        "checked_at": "2026-12-16T03:16:54.441Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSubscriptions",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSubscriptions",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "siteId",
+                    "value": "{siteId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getSubscriptions",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "siteId",
+                    "value": "{siteId}"
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "subject",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getSubscriptions",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "workbookId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 6,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-183",
+        "checked_at": "2026-12-16T03:16:57.930Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSuspendedDataAlertNotificationSetting",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSuspendedDataAlertNotificationSetting",
+            "params": {
+              "user": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-153",
+        "checked_at": "2026-12-16T03:16:55.570Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSuspendedSubscriptionNotificationSetting",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSuspendedSubscriptionNotificationSetting",
+            "params": {
+              "user": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-152",
+        "checked_at": "2026-12-16T03:16:55.579Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getSystemBannersForUser",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getSystemBannersForUser",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-228",
+        "checked_at": "2026-12-16T03:17:01.252Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getToastAutoDismissSetting",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getToastAutoDismissSetting",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-154",
+        "checked_at": "2026-12-16T03:16:55.579Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getTrials",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getTrials",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-206",
+        "checked_at": "2026-12-16T03:16:59.936Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getUserConnectedDevices",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getUserConnectedDevices",
+            "params": {
+              "userId": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-149",
+        "checked_at": "2026-12-16T03:16:55.258Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getUserRefreshTokenCount",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getUserRefreshTokenCount",
+            "params": {
+              "username": "<redacted>",
+              "domainName": "<redacted>"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-145",
+        "checked_at": "2026-12-16T03:16:55.269Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getUserSelectableTimeZones",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getUserSelectableTimeZones",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-161",
+        "checked_at": "2026-12-16T03:16:56.286Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getUserSettings",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getUserSettings",
+            "params": {
+              "username": "<redacted>",
+              "domainName": "<redacted>"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-121",
+        "checked_at": "2026-12-16T03:16:52.858Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getUsers",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getUsers",
+            "params": {
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1
+              },
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "in",
+                    "field": "luid",
+                    "values": [
+                      "{resourceLuid}"
+                    ]
+                  }
+                ]
+              },
+              "order": [],
+              "statFields": []
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-235",
+        "checked_at": "2026-12-16T03:17:02.123Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getUsersGroupMembership",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getUsersGroupMembership",
+            "params": {
+              "userIds": [
+                "{resourceId}",
+                "{resourceId}",
+                "{resourceId}",
+                "{resourceId}",
+                "{resourceId}",
+                "{resourceId}",
+                "{resourceId}",
+                "{resourceId}"
+              ]
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-028",
+        "checked_at": "2026-12-16T03:16:44.300Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getView",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getView",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-248",
+        "checked_at": "2026-12-16T03:17:03.107Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getViewByPath",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getViewByPath",
+            "params": {
+              "path": "operationaldashboard/Sheet1"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-250",
+        "checked_at": "2026-12-16T03:17:03.596Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getViewerControlledTheme",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getViewerControlledTheme",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-155",
+        "checked_at": "2026-12-16T03:16:55.817Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getViewerControlledVizTheme",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getViewerControlledVizTheme",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-156",
+        "checked_at": "2026-12-16T03:16:55.850Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getViews",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getViews",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "workbookId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "index",
+                  "ascending": true
+                },
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              },
+              "statFields": [
+                "hitsTotal",
+                "hitsLastOneMonthTotal",
+                "hitsLastThreeMonthsTotal",
+                "hitsLastTwelveMonthsTotal",
+                "favoritesTotal"
+              ]
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getViews",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "workbookId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              },
+              "statFields": [
+                "hitsTotal",
+                "hitsLastOneMonthTotal",
+                "hitsLastThreeMonthsTotal",
+                "hitsLastTwelveMonthsTotal",
+                "favoritesTotal"
+              ]
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getViews",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "ownerId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              },
+              "statFields": [
+                "hitsTotal",
+                "hitsLastOneMonthTotal",
+                "hitsLastThreeMonthsTotal",
+                "hitsLastTwelveMonthsTotal",
+                "favoritesTotal"
+              ]
+            }
+          }
+        }
+      ],
+      "example_count": 3,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-127",
+        "checked_at": "2026-12-16T03:16:53.604Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getWorkbook",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getWorkbook",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-030",
+        "checked_at": "2026-12-16T03:16:44.791Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getWorkbookActions",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getWorkbookActions",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-256",
+        "checked_at": "2026-12-16T03:17:04.172Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getWorkbookDataFreshnessPolicy",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getWorkbookDataFreshnessPolicy",
+            "params": {
+              "id": "{resourceId}"
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-031",
+        "checked_at": "2026-12-16T03:16:44.733Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getWorkbookVersions",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getWorkbookVersions",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "workbookId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "versionNumber",
+                  "ascending": false
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1000
+              }
+            }
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-058",
+        "checked_at": "2026-12-16T03:16:46.394Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/getWorkbooks",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "getWorkbooks",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "ownerId",
+                    "value": "{resourceId}"
+                  },
+                  {
+                    "operator": "eq",
+                    "field": "containerType",
+                    "value": "PERSONAL_SPACE"
+                  }
+                ]
+              },
+              "order": [
+                {
+                  "field": "hitsTotal",
+                  "ascending": false
+                },
+                {
+                  "field": "name",
+                  "ascending": true
+                }
+              ],
+              "page": {
+                "startIndex": 0,
+                "maxItems": 100
+              },
+              "statFields": [
+                "hitsTotal",
+                "favoritesTotal",
+                "hitsLastOneMonthTotal",
+                "hitsLastThreeMonthsTotal",
+                "hitsLastTwelveMonthsTotal",
+                "subscriptionsTotal"
+              ]
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getWorkbooks",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "id",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 1
+              }
+            }
+          }
+        },
+        {
+          "body": {
+            "method": "getWorkbooks",
+            "params": {
+              "filter": {
+                "operator": "and",
+                "clauses": [
+                  {
+                    "operator": "eq",
+                    "field": "datasourceId",
+                    "value": "{resourceId}"
+                  }
+                ]
+              },
+              "page": {
+                "startIndex": 0,
+                "maxItems": 0
+              },
+              "statFields": [
+                "hitsTotal",
+                "favoritesTotal",
+                "hitsLastOneMonthTotal",
+                "hitsLastThreeMonthsTotal",
+                "hitsLastTwelveMonthsTotal",
+                "subscriptionsTotal"
+              ]
+            }
+          }
+        }
+      ],
+      "example_count": 5,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-125",
+        "checked_at": "2026-12-16T03:16:53.596Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/hasSiteLicensingConsumptionInfo",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "hasSiteLicensingConsumptionInfo",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-107",
+        "checked_at": "2026-12-16T03:16:51.325Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/hasUnseenNotifications",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "hasUnseenNotifications",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-021",
+        "checked_at": "2026-12-16T03:16:43.719Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/vizportal/api/web/v1/isMfaEnforcedOnThisSite",
+      "observed_statuses": [
+        200
+      ],
+      "examples": [
+        {
+          "body": {
+            "method": "isMfaEnforcedOnThisSite",
+            "params": {}
+          }
+        }
+      ],
+      "example_count": 1,
+      "first_recorded_on": "2026-12-16",
+      "last_check": {
+        "check_id": "nested-read-199",
+        "checked_at": "2026-12-16T03:16:59.130Z",
+        "checked_on": "2026-12-16",
+        "time_precision": "instant",
+        "http_status": 200,
+        "application_error_code": null
+      }
+    }
+  ],
+  "example_note": "Examples are sanitized observed request shapes, not defaults or a complete schema. Replace resource placeholders and preserve pagination. Empty examples means use a dedicated command or verify the contract before calling. Up to three variants are packaged per route.",
+  "provenance": "docs/research/tableau-cloud-endpoint-inventory.md: sanitized observed menu/nested request variants and extra live Metadata/VDS read proofs.",
+  "inventory_updated_at": "2026-12-16T05:21:34Z",
+  "timestamp_note": "inventory_updated_at dates the documentation update, not a live recheck. last_check comes from retained historical evidence; checked_at is null when only the day was retained. HTTP status alone does not establish application success. All instant timestamps are UTC; source first_recorded_on uses the research snapshot day in Asia/Jakarta.",
+  "check_history": "docs/research/tableau-endpoint-checks.jsonl (source repository; historical evidence, not an execution allowlist)"
+}

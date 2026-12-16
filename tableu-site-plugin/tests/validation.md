@@ -1,0 +1,58 @@
+# Implementation validation — December 16, 2026
+
+Package: `tableu-site-plugin` 0.1.0. Branch: `codex/tableau-jala-plugin`.
+Validation ran in the isolated worktree without installing the plugin or changing
+Tableau content. The implementation checks preceded PR preparation.
+
+| Check | Result |
+| --- | --- |
+| Plugin offline tests, Python 3.9.6 | 41 passed after structure review; all original 39 retained |
+| Repository generator/catalog tests | 52 passed; includes local OpenCode config loading |
+| Full generation followed by `--check` | In sync; only new package registration/config membership changed |
+| `validate_plugin.py tableu-site-plugin` | Passed |
+| Skill creator `quick_validate.py`, both skills | Passed |
+| Skill UI YAML constraints | Passed |
+| Published OpenCode JSON schema, root and plugin configs | Passed |
+| `claude plugin validate tableu-site-plugin` | Passed local validation; two skills detected |
+| Tracked diff and new package whitespace | Passed |
+
+Read-only live check used the existing Chrome Support Jala site session:
+
+| Packaged CLI command | Result |
+| --- | --- |
+| `status --verify` | Site verified |
+| `projects --limit 1` | One returned, total count 16 |
+| `flows --limit 1` | One returned, total count 16 |
+
+The smoke used actual session import verification, CLI dispatch and HTTPS
+transport. It replaced only credential storage/loading with process memory.
+The captured cURL was transferred on stdin, clipboard cleared, and runtime
+bindings reset afterward. No session was persisted. No SQL/editor operations,
+publication, workflow execution or connection changes were made during this
+implementation check. See [repeat procedure](README.md).
+
+The prior research inventory was initially copied from the original checkout at
+SHA-256 `ce8ba074dfb1b8536f94e0d4035781dd9c2ee422fd76086f4a32eb65d24b76e9`.
+This worktree's copy now adds retention/timestamp guidance; its original discovery
+tables and historical observations remain. The original checkout's copy is unchanged.
+The original checkout retained its `feat/supports-search-tool-true` branch and
+`ba7c068e6ed83dd29cada82e131ab57378cd7c4e` HEAD, with only the pre-existing
+untracked research directory.
+
+Limits: packaged native-store persistence and installed-host setup are untested;
+SQL and run command behavior has offline coverage backed by prior endpoint
+research, not new production mutations. Async preview polling, additional
+tenants and fully quitting Chrome remain unverified. CI includes Python 3.9 and
+3.12; only 3.9.6 ran locally. Claude's separate public-directory profile reports
+missing license metadata and artwork; local plugin validation passes. No license
+or artwork has been invented.
+
+Structure review separated content, output execution and SQL authoring into
+modules with corresponding test files. CLI dispatch keeps argument/input/result
+handling; native draft response handling moved into the SQL module. The main
+skill now routes by user intent and states completion criteria. Local `contracts`
+discovery shares the execution registry and packages sanitized request examples
+for all 163 recorded method/path pairs, so installed agents can look up a request
+without loading the source repository's research inventory. The two added tests
+exercise discovery without credentials/network and preserve the read-only scope.
+No live mutations or new live login capture were made for this structure review.

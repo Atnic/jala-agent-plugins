@@ -8,6 +8,29 @@ Codex, Claude Code, or OpenCode — one of the three agent harnesses this reposi
 **Selected host**:
 A host for which an Agent Plugin is intentionally provided. An Agent Plugin need not select every host; a host it does not select is an explicit exclusion, not missing packaging.
 
+## Tableu Site Plugin
+
+**Tableau project**:
+A folder organizing site content such as flows, workbooks and datasources. The
+initial request's “catalogs” refers to these folders; database/table Catalog
+metadata is a separate capability.
+
+**Prep flow**:
+A Tableau workflow with input, transformation and output steps. Reading or
+previewing a flow does not imply running its published output steps.
+
+**Native draft**:
+The editor's versioned flow document, including its Loom graph and display
+metadata. Saving a draft and publishing a flow are separate actions.
+
+**Browser-session connection**:
+A verified origin/site binding and expiring session/XSRF pair captured after
+browser login, saved in the native OS secret store for script requests.
+
+**Numeric Tableau ID and LUID**:
+Separate identifier namespaces: internal RPCs often use numeric IDs; public REST,
+data and editor routes often use UUID LUIDs. They are not interchangeable.
+
 ## JALA App
 
 **JALA App plugin**:
