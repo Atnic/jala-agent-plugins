@@ -15,14 +15,14 @@ establish equivalence before attaching a result to another route pattern.
 
 | Field | Meaning |
 | --- | --- |
-| `check_id` | Stable unique ID for one retained observation; never reuse it for a recheck. |
-| `kind` | HTTP response, packaged CLI result, prior live observation or authorized workflow submission. |
-| `method`, `path` | Tested method and sanitized route; preserve identifier namespaces. |
 | `checked_at` | Retained exact check timestamp in UTC ISO 8601, or null if unknown. |
 | `checked_on`, `time_precision` | Known day and `day`/`instant` precision; a known day does not establish an exact time. |
-| `recorded_at` | Optional audit snapshot time; it is not a substitute for an unknown request time. |
-| `http_status`, `application_error_code` | Observed transport/application result when retained; null means unspecified, not success. |
+| `check_id` | Stable unique ID for one retained observation; never reuse it for a recheck. |
 | `command_exit_code`, `time_basis`, `cli_args` | Optional CLI result and its timing basis; only nonsecret arguments are retained. A CLI success does not supply an otherwise unknown HTTP code. |
+| `http_status`, `application_error_code` | Observed transport/application result when retained; null means unspecified, not success. |
+| `kind` | HTTP response, packaged CLI result, prior live observation or authorized workflow submission. |
+| `method`, `path` | Tested method and sanitized route; preserve identifier namespaces. |
+| `recorded_at` | Optional audit snapshot time; it is not a substitute for an unknown request time. |
 | `request_variant_sha256` | Optional fingerprint of the sanitized query/body shape from that source record. Hashes from differently normalized records need not match. |
 | `source_audit`, `source_record_index` | Original audit and record index for provenance; see the inventory's durable request variants and result summaries. |
 | `terminal_status`, `terminal_completed_at` | Optional workflow outcome, distinct from submission acceptance. |

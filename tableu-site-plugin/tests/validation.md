@@ -6,23 +6,23 @@ Tableau content. The implementation checks preceded PR preparation.
 
 | Check | Result |
 | --- | --- |
-| Plugin offline tests, Python 3.9.6 | 52 passed after multi-site support; all original 39 retained |
-| Repository generator/catalog tests | 52 passed; includes local OpenCode config loading |
+| `claude plugin validate tableu-site-plugin` | Passed local validation; two skills detected |
 | Full generation followed by `--check` | In sync; only new package registration/config membership changed |
-| `validate_plugin.py tableu-site-plugin` | Passed |
+| Plugin offline tests, Python 3.9.6 | 52 passed after multi-site support; all original 39 retained |
+| Published OpenCode JSON schema, root and plugin configs | Passed |
+| Repository generator/catalog tests | 52 passed; includes local OpenCode config loading |
 | Skill creator `quick_validate.py`, both skills | Passed |
 | Skill UI YAML constraints | Passed |
-| Published OpenCode JSON schema, root and plugin configs | Passed |
-| `claude plugin validate tableu-site-plugin` | Passed local validation; two skills detected |
 | Tracked diff and new package whitespace | Passed |
+| `validate_plugin.py tableu-site-plugin` | Passed |
 
 Read-only live check used the existing Chrome Support Jala site session:
 
 | Packaged CLI command | Result |
 | --- | --- |
-| `status --verify` | Site verified |
-| `projects --limit 1` | One returned, total count 16 |
 | `flows --limit 1` | One returned, total count 16 |
+| `projects --limit 1` | One returned, total count 16 |
+| `status --verify` | Site verified |
 
 The smoke used actual session import verification, CLI dispatch and HTTPS
 transport. It replaced only credential storage/loading with process memory.

@@ -19,6 +19,8 @@ changing implementation. Agent operation starts at
   summary. Metadata maintenance is not a live verification timestamp.
 - Keep operational instructions in workflow references, historical evidence in
   the research inventory, and module ownership in the architecture map.
+  Alphabetize documentation indexes, reference tables and file listings; retain
+  workflow steps and append-only evidence in their required sequence.
 - For behavior changes, use the corresponding offline test file and the
   [validation instructions](tests/README.md). An offline pass does not establish
   live endpoint support. Use read-only smoke for session/transport changes;

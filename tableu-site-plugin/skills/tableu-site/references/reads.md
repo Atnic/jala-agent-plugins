@@ -22,6 +22,35 @@ connection secrets. Export SQL may be obfuscated differently from editor SQL;
 read a native draft before editing. Never decode or normalize SQL operators by
 guesswork.
 
+## Export
+
+```bash
+<PY> <API> --site <SITE> flow-download --flow-id 373165 --output /chosen/private/directory/flow.tfl
+```
+
+The original published flow bytes are preserved. Choose an existing destination
+directory; an existing file is not overwritten unless `--overwrite` is supplied.
+The file may contain SQL/embedded business data. POSIX files are created with
+mode 0600; use a private destination on every OS. Spreadsheet/PDF/image/CSV
+exports and private VizQL bootstrap commands are not implemented.
+
+## Metadata GraphQL
+
+```bash
+<PY> <API> --site <SITE> metadata-query --body metadata-query.json
+```
+
+```json
+{"query":"query { flowsConnection(first: 5) { nodes { id name } pageInfo { hasNextPage endCursor } } }"}
+```
+
+The helper parses the whole GraphQL document and permits queries only, including
+when multiple operations/fragments exist. Use connection pagination; selections
+are not extra HTTP endpoints. Introspection was disabled in the tested site, so
+use published schemas and tested selections. Metadata GraphQL reads can work
+while Data Labels separately reports Catalog disabled; do not change licensing
+or settings to make a blocked route succeed.
+
 ## Other menu/detail reads
 
 `verified-reads.json` contains the snapshot's reviewed read method/path pairs,
@@ -94,32 +123,3 @@ The helper supplies the datasource and `options.rowLimit`; default 5, maximum
 10000. A row cap bounds returned rows, not necessarily all source computation.
 VDS queries use Tableau's model; they do not execute arbitrary SQL or edit Prep.
 [VDS reference](https://help.tableau.com/current/api/vizql-data-service/en-us/).
-
-## Metadata GraphQL
-
-```bash
-<PY> <API> --site <SITE> metadata-query --body metadata-query.json
-```
-
-```json
-{"query":"query { flowsConnection(first: 5) { nodes { id name } pageInfo { hasNextPage endCursor } } }"}
-```
-
-The helper parses the whole GraphQL document and permits queries only, including
-when multiple operations/fragments exist. Use connection pagination; selections
-are not extra HTTP endpoints. Introspection was disabled in the tested site, so
-use published schemas and tested selections. Metadata GraphQL reads can work
-while Data Labels separately reports Catalog disabled; do not change licensing
-or settings to make a blocked route succeed.
-
-## Export
-
-```bash
-<PY> <API> --site <SITE> flow-download --flow-id 373165 --output /chosen/private/directory/flow.tfl
-```
-
-The original published flow bytes are preserved. Choose an existing destination
-directory; an existing file is not overwritten unless `--overwrite` is supplied.
-The file may contain SQL/embedded business data. POSIX files are created with
-mode 0600; use a private destination on every OS. Spreadsheet/PDF/image/CSV
-exports and private VizQL bootstrap commands are not implemented.

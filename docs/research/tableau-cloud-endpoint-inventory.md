@@ -4,6 +4,27 @@ Research snapshot: **16 December 2026, Asia/Jakarta**. This discovery inventory 
 
 Inventory metadata updated: **2026-12-16T06:20:05Z** (UTC). The latest authorized live check below used the packaged CLI with macOS Keychain.
 
+## Contents
+
+- [Authentication and version boundaries](#authentication-and-version-boundaries)
+- [Cloud Manager: separate tenant administration](#cloud-manager-separate-tenant-administration)
+- [Collection method and reproducibility](#collection-method-and-reproducibility)
+- [Controlled workflow execution test: Test flow](#controlled-workflow-execution-test-test-flow)
+- [Live verification already completed](#live-verification-already-completed)
+- [Menu audit: Home through Recycle Bin](#menu-audit-home-through-recycle-bin)
+- [Metadata GraphQL](#metadata-graphql)
+- [Nested detail audit and remaining read checks](#nested-detail-audit-and-remaining-read-checks)
+- [Official endpoint families](#official-endpoint-families)
+- [Retention, timestamps and future checks](#retention-timestamps-and-future-checks)
+- [SCIM: separate provisioning service](#scim-separate-provisioning-service)
+- [Scope and evidence](#scope-and-evidence)
+- [Subsequent read-only verification: 16 December 2026](#subsequent-read-only-verification-16-december-2026)
+- [Supported REST inventory](#supported-rest-inventory)
+- [Tenant web-application source inventory](#tenant-web-application-source-inventory)
+- [Verification rules for a future plugin](#verification-rules-for-a-future-plugin)
+- [VizQL Data Service (VDS)](#vizql-data-service-vds)
+- [What the desired plugin can use](#what-the-desired-plugin-can-use)
+
 ## Retention, timestamps and future checks
 
 All originally listed candidates remain below, including the 700 private RPC/Prep
@@ -60,8 +81,8 @@ Target: [Jala Tableau Cloud site](https://prod-apsoutheast-a.online.tableau.com/
 | Pod origin | `https://prod-apsoutheast-a.online.tableau.com` |
 | Site content URL | `dwiwahyu-dc8998a770` |
 | Site LUID observed in the authenticated session | `4be9901a-8846-40d1-931c-872f68698ac0` |
-| Tier 3 flow numeric ID | `404396` |
 | Tier 3 flow LUID | `7d25696b-4c0a-4ad9-98ff-2422958f75d6` |
+| Tier 3 flow numeric ID | `404396` |
 
 The identifiers and live results in this document are first-party observations from the user's authorized investigation of this site. They are not claims made by Tableau's public documentation. Cookie values, token values, account credentials, row values, and complete SQL are deliberately absent.
 
@@ -70,9 +91,9 @@ Use the evidence levels separately:
 | Evidence level | Meaning |
 | --- | --- |
 | **Live verified** | A script received the stated response from this site using the user's session in this investigation. Verification applies to that method, payload, permission, and time only. |
-| **Tenant asset discovered** | A route or RPC method occurs in JavaScript served by this pod. Shared bundles can contain Server-only, administrator, disabled, retired, or unlicensed functionality. Presence does not prove backend availability. |
 | **Officially documented** | An official Tableau reference or schema advertises it. It has not necessarily been exercised on Jala's tenant. |
 | **Separate service** | An official Tableau API on another host with its own role, token, configuration, or license requirements. It is not granted by a Jala browser login automatically. |
+| **Tenant asset discovered** | A route or RPC method occurs in JavaScript served by this pod. Shared bundles can contain Server-only, administrator, disabled, retired, or unlicensed functionality. Presence does not prove backend availability. |
 | **Unresolved** | There is insufficient evidence to claim support or access. |
 
 “All possible endpoints” cannot be proven from a browser bundle or public reference alone. Lazy-loaded chunks, feature flags, backend-only routes, connector services, per-version schemas, permissions, and product entitlements change the exposed surface. This inventory makes the discovered surface explicit and records the limits; it is not a list of endpoints that the account can safely call indiscriminately. [Tableau REST API requirements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_requ.htm), [REST API/resource versions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_concepts_versions.htm).
@@ -87,14 +108,14 @@ The [nested detail audit](#nested-detail-audit-and-remaining-read-checks) adds 2
 
 | User capability | Best evidenced surface | Current evidence |
 | --- | --- | --- |
-| List catalogs/projects and flows | Browser-session VizPortal and classic REST project/flow reads | Both surfaces verified. REST reads required the session cookie plus the XSRF cookie/header pair; no REST sign-in token was obtained. |
-| Inspect Tier 3 steps, connections, and SQL | Downloaded Prep `.tflx` and Prep editor draft document | Live verified; node IDs identify SQL steps reliably. |
-| Validate modified custom SQL and show columns/sample rows | Prep flow operations and cache analyzer | Live verified in a draft without publishing; errors can be embedded in an HTTP 200 response. |
-| Execute a selected workflow | Browser-session runFlowOnOutputSteps | One authorized Test flow submission and terminal error tracking verified; execution failed on saved Odoo credentials and produced 0 rows. Successful processing remains unverified. |
-| Save SQL only when requested | Prep draft save and publish | Earlier authorized harmless `WHERE TRUE` round trip was restored. This endpoint inventory performs no further save or output execution. |
-| Read published datasource results | VizQL Data Service | Metadata and a bounded aggregate query verified with browser session/XSRF. Full row-query variants and other datasources remain unverified; this does not edit Prep SQL. |
-| Explore table/column lineage and custom-SQL metadata | Metadata GraphQL | Bounded Catalog asset listings verified on public and browser routes using the session. Targeted lineage, column metadata and bounded SQL-text metadata reads now work; complete enumeration remains unverified. Data Labels separately reported Catalog disabled. |
 | Automate user/group or tenant administration | REST, SCIM, Cloud Manager as appropriate | Publicly documented, but separate permissions and sometimes separate service credentials; not established by the Tier 3 flow proof. |
+| Execute a selected workflow | Browser-session runFlowOnOutputSteps | One authorized Test flow submission and terminal error tracking verified; execution failed on saved Odoo credentials and produced 0 rows. Successful processing remains unverified. |
+| Explore table/column lineage and custom-SQL metadata | Metadata GraphQL | Bounded Catalog asset listings verified on public and browser routes using the session. Targeted lineage, column metadata and bounded SQL-text metadata reads now work; complete enumeration remains unverified. Data Labels separately reported Catalog disabled. |
+| Inspect Tier 3 steps, connections, and SQL | Downloaded Prep `.tflx` and Prep editor draft document | Live verified; node IDs identify SQL steps reliably. |
+| List catalogs/projects and flows | Browser-session VizPortal and classic REST project/flow reads | Both surfaces verified. REST reads required the session cookie plus the XSRF cookie/header pair; no REST sign-in token was obtained. |
+| Read published datasource results | VizQL Data Service | Metadata and a bounded aggregate query verified with browser session/XSRF. Full row-query variants and other datasources remain unverified; this does not edit Prep SQL. |
+| Save SQL only when requested | Prep draft save and publish | Earlier authorized harmless `WHERE TRUE` round trip was restored. This endpoint inventory performs no further save or output execution. |
+| Validate modified custom SQL and show columns/sample rows | Prep flow operations and cache analyzer | Live verified in a draft without publishing; errors can be embedded in an HTTP 200 response. |
 
 The supported REST and VDS options are sourced below; the Prep/VizPortal behavior is first-party session evidence, documented in the next section. [VDS configuration](https://help.tableau.com/current/api/vizql-data-service/en-us/docs/vds_configuration.html), [Metadata API start guide](https://help.tableau.com/current/api/metadata_api/en-us/docs/meta_api_start.html).
 
@@ -104,14 +125,14 @@ This section records the earlier authorized experiments in this conversation. It
 
 | Method and route pattern | Result observed | Scope or caution |
 | --- | --- | --- |
-| `POST /vizportal/api/web/v1/getProjects`, `POST /vizportal/api/web/v1/getFlows` | 16 projects: 13 top-level and 3 nested; 16 flows | Names, filters, pagination, and all endpoint variants still need individual verification. |
-| `GET /t/{site-content-url}/flows/{flow-luid}.tflx` | Tier 3 ZIP downloaded using the session cookie; its `flow` member contains the graph | 44 nodes: 20 `LoadSql`, 4 `SuperJoin`, 18 `PublishExtract`, 1 `LoadExcel`, 1 `LoadSqlProxy`. SQL is `nodes[nodeId].relation.query`. |
 | `GET /flow-editor/api/drafts/{draftLuid}?draftLuid={draftLuid}` | Draft metadata and document obtained | The wrapper contains `doc.loomDoc`; the draft LUID is ephemeral. |
-| `POST /flow-editor/api/flowOperations?draftLuid={draftLuid}` | Draft SQL preview/schema execution succeeded | Document plus `runToSpecifiers` targeted a particular node; no flow outputs were run. |
+| `GET /t/{site-content-url}/flows/{flow-luid}.tflx` | Tier 3 ZIP downloaded using the session cookie; its `flow` member contains the graph | 44 nodes: 20 `LoadSql`, 4 `SuperJoin`, 18 `PublishExtract`, 1 `LoadExcel`, 1 `LoadSqlProxy`. SQL is `nodes[nodeId].relation.query`. |
 | `POST /flow-editor/api/cacheOperations/runAnalyzerOnCacheRequest?draftLuid={draftLuid}` | Sample response contained 3 rows and 14 user columns | Uses a cache descriptor, flow hash, analyzer descriptor, and row limit. This executes a source query for preview. |
-| Same preview path with deliberately invalid SQL | PostgreSQL syntax error was returned inside `flowState`, including a failing node ID | HTTP 200 alone does not mean validation succeeded; inspect execution state and errors. |
-| `POST /flow-editor/api/drafts/{draftLuid}?draftLuid={draftLuid}` | Harmless modified draft saved | Requires the current optimistic `draftVersion`; stale versions returned HTTP 409. |
 | `POST /flow-editor/api/drafts/{draftLuid}/publish?draftLuid={draftLuid}` | Harmless `WHERE TRUE` published as revision 248, then original SQL restored as revision 249 | All 20 SQL strings compared equal after restoration; output, connection, and credential metadata were unchanged; no output-run calls were made. |
+| `POST /flow-editor/api/drafts/{draftLuid}?draftLuid={draftLuid}` | Harmless modified draft saved | Requires the current optimistic `draftVersion`; stale versions returned HTTP 409. |
+| `POST /flow-editor/api/flowOperations?draftLuid={draftLuid}` | Draft SQL preview/schema execution succeeded | Document plus `runToSpecifiers` targeted a particular node; no flow outputs were run. |
+| `POST /vizportal/api/web/v1/getProjects`, `POST /vizportal/api/web/v1/getFlows` | 16 projects: 13 top-level and 3 nested; 16 flows | Names, filters, pagination, and all endpoint variants still need individual verification. |
+| Same preview path with deliberately invalid SQL | PostgreSQL syntax error was returned inside `flowState`, including a failing node ID | HTTP 200 alone does not mean validation succeeded; inspect execution state and errors. |
 
 The session replay used the `workgroup_session_id` cookie. Mutating/POST browser API requests additionally used the XSRF cookie paired with its request header. These are the **private web application's session mechanism**, not a documented `X-Tableau-Auth` REST token. Do not store session values in repository files or documentation. The evidence supports on-demand scripts while that session remains valid; automatic refresh or background longevity has not been proven.
 
@@ -125,14 +146,14 @@ These are first-party observations from this pod/account/session, not guarantees
 
 | Method / path | Observed result | Verified boundary |
 | --- | --- | --- |
-| `POST /vizportal/api/web/v1/getSessionInfo` | HTTP 200, JSON `result` envelope | Fresh replay session worked |
-| `GET /services/specifications/openapi` | HTTP 500, JSON error envelope | Authentication did not resolve the earlier anonymous 500; no instance schema obtained |
-| `POST /api/metadata/graphql` | HTTP 200; `__typename: Query` and bounded Catalog queries succeeded without GraphQL errors | Public Metadata route accepts the replayed session in this deployment |
-| `POST /api/exp/metadata/graphql` | HTTP 200; the same five bounded listings succeeded without GraphQL errors | Browser Metadata route also works; this does not establish complete schema equivalence |
-| `POST /api/metadata/graphql` with `__type(name: "Query")` | HTTP 200 with GraphQL error `Introspection is disabled` | Published schemas and compiled app queries remain necessary for field discovery |
-| `GET /api/metadata/graphql?query={urlEncodedQuery}` | HTTP 405 for the `__typename` probe | Public documentation describes GET, but this pod rejected the tested GET form; use the verified POST form |
-| `GET /api/3.16/sites/{siteLuid}/projects?pageSize=1` | HTTP 200; one project, `pageNumber: 1`, `pageSize: 1`, `totalAvailable: 16` | Minimal session + XSRF pair verified; browser headers and REST credentials header unnecessary for this read |
 | `GET /api/3.16/sites/{siteLuid}/flows?pageSize=1` | HTTP 200; one flow, `totalAvailable: 16` | Same minimal session + XSRF pair verified |
+| `GET /api/3.16/sites/{siteLuid}/projects?pageSize=1` | HTTP 200; one project, `pageNumber: 1`, `pageSize: 1`, `totalAvailable: 16` | Minimal session + XSRF pair verified; browser headers and REST credentials header unnecessary for this read |
+| `GET /api/metadata/graphql?query={urlEncodedQuery}` | HTTP 405 for the `__typename` probe | Public documentation describes GET, but this pod rejected the tested GET form; use the verified POST form |
+| `GET /services/specifications/openapi` | HTTP 500, JSON error envelope | Authentication did not resolve the earlier anonymous 500; no instance schema obtained |
+| `POST /api/exp/metadata/graphql` | HTTP 200; the same five bounded listings succeeded without GraphQL errors | Browser Metadata route also works; this does not establish complete schema equivalence |
+| `POST /api/metadata/graphql` | HTTP 200; `__typename: Query` and bounded Catalog queries succeeded without GraphQL errors | Public Metadata route accepts the replayed session in this deployment |
+| `POST /api/metadata/graphql` with `__type(name: "Query")` | HTTP 200 with GraphQL error `Introspection is disabled` | Published schemas and compiled app queries remain necessary for field discovery |
+| `POST /vizportal/api/web/v1/getSessionInfo` | HTTP 200, JSON `result` envelope | Fresh replay session worked |
 
 **Minimal REST read authentication observed:** the `workgroup_session_id` cookie **and** `XSRF-TOKEN` cookie, plus a matching `X-XSRF-TOKEN` header. `Accept: application/json` was supplied. No `X-Tableau-Auth` or `Authorization` header was present. Controlled project-list comparisons returned HTTP 401 / error `401000` for an anonymous request, the session cookie alone, all captured cookies without the XSRF header, and the session cookie plus XSRF header without the XSRF cookie. All captured cookies plus XSRF header worked; reducing them to the two named cookies plus the header also worked. Thus “copy the session cookie” alone is insufficient for this verified REST path. This private browser-session behavior does not replace Tableau's documented REST sign-in contract or prove support for REST mutations.
 
@@ -227,6 +248,7 @@ Counts below are distinct captured URL/body combinations, not the number of netw
 
 | Method | Normalized path | Payload variants | Final HTTP statuses | Observed query keys | Observed body / params keys | Error codes |
 | --- | --- | ---: | --- | --- | --- | --- |
+| `POST` | `/api/-/featureflagservice/featureflags:batchGet` | 1 | 201 | None observed | `feature_flag_keys` | None observed |
 | `GET` | `/api/-/integrations/siteIntegrations` | 1 | 200 | `siteLuid`, `type` | None observed | None observed |
 | `GET` | `/api/-/pulse/alerts` | 1 | 200 | None observed | None observed | None observed |
 | `GET` | `/api/-/pulse/datasources/{datasourceLuid}` | 1 | 200 | None observed | None observed | None observed |
@@ -242,30 +264,29 @@ Counts below are distinct captured URL/body combinations, not the number of netw
 | `GET` | `/api/3.16/sites/{siteLuid}/workbooks/{workbookLuid}` | 3 | 200 | None observed | None observed | None observed |
 | `GET` | `/api/3.20/sites/{siteLuid}/labelValues` | 1 | 403 | None observed | None observed | `403157` |
 | `GET` | `/api/3.22/sites/{siteLuid}/labelCategories` | 1 | 403 | None observed | None observed | `403157` |
+| `POST` | `/api/3.22/sites/{siteLuid}/labels` | 1 | 403 | None observed | `contentList` | `403157` |
 | `GET` | `/api/3.24/sites/{siteLuid}/gai/registration` | 1 | 200 | None observed | None observed | None observed |
 | `GET` | `/api/3.9/sites/{siteLuid}/workbookdrafts` | 4 | 200 | `containerType`, `draftReferenceType` | None observed | None observed |
 | `GET` | `/api/exp/sites/{siteLuid}/settings` | 9 | 404 | `settings` | None observed | `404003` |
 | `GET` | `/api/exp/sites/{siteLuid}/settings/metadata` | 1 | 200 | `sections` | None observed | None observed |
 | `GET` | `/collections/collections` | 1 | 200 | `max_items`, `sort`, `start_index` | None observed | None observed |
 | `GET` | `/content-exploration/search` | 1 | 200 | `filter`, `limit`, `page` | None observed | None observed |
-| `GET` | `/vizportal/api/rest/v1/flows/{flowId}/thumbnail` | 3 | 200 | `{cacheBuster}` | None observed | None observed |
-| `GET` | `/vizportal/api/rest/v1/views/{viewId}/thumbnail` | 17 | 200, 404 | `{cacheBuster}` | None observed | None observed |
-| `POST` | `/api/-/featureflagservice/featureflags:batchGet` | 1 | 201 | None observed | `feature_flag_keys` | None observed |
-| `POST` | `/api/3.22/sites/{siteLuid}/labels` | 1 | 403 | None observed | `contentList` | `403157` |
 | `POST` | `/services/rpc/analyticsextensions/getAnalyticsExtensionsConnections` | 1 | 201 | None observed | None observed | None observed |
 | `POST` | `/services/rpc/analyticsextensions/getAnalyticsExtensionsServerSettings` | 1 | 201 | None observed | None observed | None observed |
 | `POST` | `/services/rpc/analyticsextensions/getAnalyticsExtensionsSiteSettings` | 1 | 201 | None observed | None observed | None observed |
 | `POST` | `/services/rpc/custom_domains_service/getSiteCustomDomainSettings` | 1 | 404 | None observed | `site_luid` | `404` |
+| `GET` | `/vizportal/api/rest/v1/flows/{flowId}/thumbnail` | 3 | 200 | `{cacheBuster}` | None observed | None observed |
+| `GET` | `/vizportal/api/rest/v1/views/{viewId}/thumbnail` | 17 | 200, 404 | `{cacheBuster}` | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/actorVisibleResourceTypes` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/exploreFavoriteContentForUser` | 2 | 200 | None observed | `filter`, `order`, `page` | None observed |
 | `POST` | `/vizportal/api/web/v1/getAdminInsightsConfiguration` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getAllOIDCConfigurations` | 1 | 200 | None observed | None observed | None observed |
+| `POST` | `/vizportal/api/web/v1/getAllowedResourceActionsForActor` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getAllSAMLConfigurations` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getAllWorkbookTemplates` | 1 | 200 | None observed | None observed | None observed |
-| `POST` | `/vizportal/api/web/v1/getAllowedResourceActionsForActor` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getArchivedContentForUser` | 4 | 200 | None observed | `contentType`, `order`, `page` | None observed |
-| `POST` | `/vizportal/api/web/v1/getBackgroundJobStatistics` | 1 | 200 | None observed | `filter` | None observed |
 | `POST` | `/vizportal/api/web/v1/getBackgroundJobs` | 1 | 200 | None observed | `filter`, `order`, `page` | None observed |
+| `POST` | `/vizportal/api/web/v1/getBackgroundJobStatistics` | 1 | 200 | None observed | `filter` | None observed |
 | `POST` | `/vizportal/api/web/v1/getConnectedAppsOnSite` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getDataAlerts` | 2 | 200 | None observed | `filter`, `order`, `page` | None observed |
 | `POST` | `/vizportal/api/web/v1/getDestinationProjects` | 1 | 200 | None observed | `contentType`, `filter`, `order`, `page`, `sourceIds` | None observed |
@@ -299,15 +320,15 @@ Counts below are distinct captured URL/body combinations, not the number of netw
 | `POST` | `/vizportal/api/web/v1/getSiteEncryptionKey` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getSiteLicensingConsumptionInfo` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getSiteRemoteAgentsConnectionStatus` | 1 | 200 | None observed | None observed | None observed |
+| `POST` | `/vizportal/api/web/v1/getSitesAndTenantsAcrossAllPods` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getSiteSettingsForSiteAdmin` | 1 | 200 | None observed | `id` | None observed |
 | `POST` | `/vizportal/api/web/v1/getSiteUsers` | 10 | 200 | None observed | `filter`, `page` | None observed |
 | `POST` | `/vizportal/api/web/v1/getSiteUsersWithToken` | 1 | 200 | None observed | `order`, `pageWithToken` | None observed |
-| `POST` | `/vizportal/api/web/v1/getSitesAndTenantsAcrossAllPods` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getSubscriptions` | 2 | 200 | None observed | `filter`, `order`, `page` | None observed |
 | `POST` | `/vizportal/api/web/v1/getSystemBannersForUser` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getTrials` | 1 | 200 | None observed | None observed | None observed |
-| `POST` | `/vizportal/api/web/v1/getUserSelectableTimeZones` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getUsers` | 1 | 200 | None observed | `filter`, `order`, `page`, `statFields` | None observed |
+| `POST` | `/vizportal/api/web/v1/getUserSelectableTimeZones` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getWorkbooks` | 1 | 200 | None observed | `filter`, `order`, `page`, `statFields` | None observed |
 | `POST` | `/vizportal/api/web/v1/hasSiteLicensingConsumptionInfo` | 1 | 200 | None observed | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/hasUnseenNotifications` | 1 | 200 | None observed | None observed | None observed |
@@ -886,6 +907,19 @@ No body or query fields were observed.
 ]
 ```
 
+#### POST /vizportal/api/web/v1/getAllowedResourceActionsForActor
+
+```json
+[
+  {
+    "body": {
+      "method": "getAllowedResourceActionsForActor",
+      "params": {}
+    }
+  }
+]
+```
+
 #### POST /vizportal/api/web/v1/getAllSAMLConfigurations
 
 ```json
@@ -906,19 +940,6 @@ No body or query fields were observed.
   {
     "body": {
       "method": "getAllWorkbookTemplates",
-      "params": {}
-    }
-  }
-]
-```
-
-#### POST /vizportal/api/web/v1/getAllowedResourceActionsForActor
-
-```json
-[
-  {
-    "body": {
-      "method": "getAllowedResourceActionsForActor",
       "params": {}
     }
   }
@@ -1004,30 +1025,6 @@ No body or query fields were observed.
 ]
 ```
 
-#### POST /vizportal/api/web/v1/getBackgroundJobStatistics
-
-```json
-[
-  {
-    "body": {
-      "method": "getBackgroundJobStatistics",
-      "params": {
-        "filter": {
-          "operator": "and",
-          "clauses": [
-            {
-              "operator": "eq",
-              "field": "siteId",
-              "value": "{resourceId}"
-            }
-          ]
-        }
-      }
-    }
-  }
-]
-```
-
 #### POST /vizportal/api/web/v1/getBackgroundJobs
 
 ```json
@@ -1066,6 +1063,30 @@ No body or query fields were observed.
         "page": {
           "startIndex": 0,
           "maxItems": 100
+        }
+      }
+    }
+  }
+]
+```
+
+#### POST /vizportal/api/web/v1/getBackgroundJobStatistics
+
+```json
+[
+  {
+    "body": {
+      "method": "getBackgroundJobStatistics",
+      "params": {
+        "filter": {
+          "operator": "and",
+          "clauses": [
+            {
+              "operator": "eq",
+              "field": "siteId",
+              "value": "{resourceId}"
+            }
+          ]
         }
       }
     }
@@ -1776,6 +1797,19 @@ No body or query fields were observed.
 ]
 ```
 
+#### POST /vizportal/api/web/v1/getSitesAndTenantsAcrossAllPods
+
+```json
+[
+  {
+    "body": {
+      "method": "getSitesAndTenantsAcrossAllPods",
+      "params": {}
+    }
+  }
+]
+```
+
 #### POST /vizportal/api/web/v1/getSiteSettingsForSiteAdmin
 
 ```json
@@ -2019,19 +2053,6 @@ No body or query fields were observed.
 ]
 ```
 
-#### POST /vizportal/api/web/v1/getSitesAndTenantsAcrossAllPods
-
-```json
-[
-  {
-    "body": {
-      "method": "getSitesAndTenantsAcrossAllPods",
-      "params": {}
-    }
-  }
-]
-```
-
 #### POST /vizportal/api/web/v1/getSubscriptions
 
 ```json
@@ -2113,19 +2134,6 @@ No body or query fields were observed.
 ]
 ```
 
-#### POST /vizportal/api/web/v1/getUserSelectableTimeZones
-
-```json
-[
-  {
-    "body": {
-      "method": "getUserSelectableTimeZones",
-      "params": {}
-    }
-  }
-]
-```
-
 #### POST /vizportal/api/web/v1/getUsers
 
 ```json
@@ -2153,6 +2161,19 @@ No body or query fields were observed.
         "order": [],
         "statFields": []
       }
+    }
+  }
+]
+```
+
+#### POST /vizportal/api/web/v1/getUserSelectableTimeZones
+
+```json
+[
+  {
+    "body": {
+      "method": "getUserSelectableTimeZones",
+      "params": {}
     }
   }
 ]
@@ -2256,10 +2277,10 @@ The Pulse assets below were fetched without authentication from exact browser-ob
 
 | Source | Bytes | SHA-256 |
 | --- | ---: | --- |
-| [pulse-index-CeckggxB.js](https://prod-apsoutheast-a.online.tableau.com/pulse/assets/index-CeckggxB.js) | 2664123 | `b54ac1f3309abfe9d92495747d3e3fb10045df71d662a6726f86502a148e50b4` |
 | [pulse-App-CDpgEKj3.js](https://prod-apsoutheast-a.online.tableau.com/pulse/assets/App-CDpgEKj3.js) | 2672383 | `a61ef2d4a26525a9d037719b6f4cbe876ed283672e7cefe4e5dfc92f5a92d11d` |
-| [pulse-store-BpYVlv09.js](https://prod-apsoutheast-a.online.tableau.com/pulse/assets/store-BpYVlv09.js) | 2706 | `e51fc24fc71d3d31acfdc59898379c45c3890148670aa993894c1c726ef8e05f` |
+| [pulse-index-CeckggxB.js](https://prod-apsoutheast-a.online.tableau.com/pulse/assets/index-CeckggxB.js) | 2664123 | `b54ac1f3309abfe9d92495747d3e3fb10045df71d662a6726f86502a148e50b4` |
 | [pulse-rtkQueryObserver-CG0eQgkY.js](https://prod-apsoutheast-a.online.tableau.com/pulse/assets/rtkQueryObserver-CG0eQgkY.js) | 1195055 | `2b140a87963d2a0c5ce6f4fe36b0dcc44741ea3002c279cd06c1816194d22226` |
+| [pulse-store-BpYVlv09.js](https://prod-apsoutheast-a.online.tableau.com/pulse/assets/store-BpYVlv09.js) | 2706 | `e51fc24fc71d3d31acfdc59898379c45c3890148670aa993894c1c726ef8e05f` |
 
 ## Nested detail audit and remaining read checks
 
@@ -2296,12 +2317,12 @@ Evidence snapshot: `2026-12-16T03:20:07.471Z` UTC. Durable summaries and sanitiz
 
 | Script read | Result | Meaning and limit |
 | --- | --- | --- |
-| `POST /api/v1/vizql-data-service/read-metadata` | HTTP 200; 66 field metadata records for the selected published datasource | Browser-session cookie/XSRF transport worked here; no separate REST sign-in token was created. Names and returned metadata values are omitted. |
-| `POST /api/v1/vizql-data-service/query-datasource` | HTTP 200; one aggregate result row | A COUNT field with `options.rowLimit: 1` tested actual data reading. No grouping dimensions, raw business rows or result count value were exported. This does not establish unrestricted or arbitrary SQL querying. |
-| `POST /api/metadata/graphql`: selected datasource lineage | HTTP 200; one datasource, 3 upstream tables, 1 downstream workbook; table column counts 16, 64, 16 | ID/relationship/column-metadata selections worked. Counts concern this target only; Catalog UI feature gating can differ. |
-| `POST /api/metadata/graphql`: bounded custom-SQL metadata | HTTP 200; one CustomSQLTable node with nonempty query text | SQL text could be read through Metadata, not only from a Prep archive. The text was not persisted; this is not SQL execution or editing. |
-| `getFlowVersions`, `getDatasourceVersions` | HTTP 200; 5 versions returned for each bounded list | Same list-envelope pattern as captured workbook history, with flowId/datasourceId selection filters. Revision restoration was not called. |
 | `getFlowOutputStepRuns` targeted history probe | HTTP 200 with `result.errors: [{code: 280022}]` | **Failed read contract**, not verified history rows. Adding the source-defined startedAt descending order returned the same 280022 error. Its meaning is absent from the available first-party error enum; no license/permission cause is inferred. The captured Overview last-run getter succeeded. |
+| `getFlowVersions`, `getDatasourceVersions` | HTTP 200; 5 versions returned for each bounded list | Same list-envelope pattern as captured workbook history, with flowId/datasourceId selection filters. Revision restoration was not called. |
+| `POST /api/metadata/graphql`: bounded custom-SQL metadata | HTTP 200; one CustomSQLTable node with nonempty query text | SQL text could be read through Metadata, not only from a Prep archive. The text was not persisted; this is not SQL execution or editing. |
+| `POST /api/metadata/graphql`: selected datasource lineage | HTTP 200; one datasource, 3 upstream tables, 1 downstream workbook; table column counts 16, 64, 16 | ID/relationship/column-metadata selections worked. Counts concern this target only; Catalog UI feature gating can differ. |
+| `POST /api/v1/vizql-data-service/query-datasource` | HTTP 200; one aggregate result row | A COUNT field with `options.rowLimit: 1` tested actual data reading. No grouping dimensions, raw business rows or result count value were exported. This does not establish unrestricted or arbitrary SQL querying. |
+| `POST /api/v1/vizql-data-service/read-metadata` | HTTP 200; 66 field metadata records for the selected published datasource | Browser-session cookie/XSRF transport worked here; no separate REST sign-in token was created. Names and returned metadata values are omitted. |
 
 The VDS and GraphQL requests used the current session cookies, matching XSRF header, JSON content type and JSON Accept header. These are first-party observations for the tested datasource/account, not a new general authentication guarantee. Supported Tableau documentation still describes its REST credentials-token integration. Current VDS schemas include `QueryDatasourceOptions.rowLimit`; do not put that option into the unrelated `QueryOptions` schema. [Pinned VDS schema](https://github.com/tableau/VizQL-Data-Service/blob/a739ce90dcee59c134aac531f3aa8d978d829eea/VizQLDataServiceOpenAPISchema.json), [VDS configuration](https://help.tableau.com/current/api/vizql-data-service/en-us/docs/vds_configuration.html).
 
@@ -2433,24 +2454,24 @@ The [official VizQL process description](https://help.tableau.com/current/server
 
 | Method | Path pattern | Script status |
 | --- | --- | --- |
-| `POST` | `/vizql/w/tabbed_site_views/v/TraffictoBridgeconnectedDatasources/startSession/showAdminView` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/w/tabbed_site_views/v/BackgroundTasksforExtracts/startSession/showAdminView` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/t/{siteContentUrl}/w/tabbed_site_views/v/BackgroundTasksforExtracts/bootstrapSession/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/t/{siteContentUrl}/w/tabbed_site_views/v/BackgroundTasksforExtracts/clear/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/w/tabbed_site_views/v/BridgeTasksforExtracts/startSession/showAdminView` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/t/{siteContentUrl}/w/tabbed_site_views/v/BridgeTasksforExtracts/bootstrapSession/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/t/{siteContentUrl}/w/tabbed_site_views/v/BridgeTasksforExtracts/clear/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/w/tabbed_site_views/v/BackgroundTasksforNonExtracts/startSession/showAdminView` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/w/tabbed_site_views/v/PerformanceofFlowRuns/startSession/showAdminView` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/w/tabbed_site_views/v/LoginBasedLicenseUsage/startSession/showAdminView` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/t/{siteContentUrl}/w/tabbed_site_views/v/LoginBasedLicenseUsage/bootstrapSession/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/t/{siteContentUrl}/w/tabbed_site_views/v/LoginBasedLicenseUsage/clear/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/w/dqw_audit_dashboard_site/v/AuditDqwDashboard/startSession/showAdminView` | Not replayed; viewer contract unclassified |
 | `POST` | `/vizql/t/{siteContentUrl}/w/dqw_audit_dashboard_site/v/AuditDqwDashboard/bootstrapSession/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
 | `POST` | `/vizql/t/{siteContentUrl}/w/dqw_audit_dashboard_site/v/AuditDqwDashboard/clear/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
-| `POST` | `/vizql/t/{siteContentUrl}/w/{workbookName}/v/{viewName}/startSession/viewing` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/t/{siteContentUrl}/w/tabbed_site_views/v/BackgroundTasksforExtracts/bootstrapSession/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/t/{siteContentUrl}/w/tabbed_site_views/v/BackgroundTasksforExtracts/clear/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/t/{siteContentUrl}/w/tabbed_site_views/v/BridgeTasksforExtracts/bootstrapSession/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/t/{siteContentUrl}/w/tabbed_site_views/v/BridgeTasksforExtracts/clear/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/t/{siteContentUrl}/w/tabbed_site_views/v/LoginBasedLicenseUsage/bootstrapSession/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/t/{siteContentUrl}/w/tabbed_site_views/v/LoginBasedLicenseUsage/clear/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
 | `POST` | `/vizql/t/{siteContentUrl}/w/{workbookName}/v/{viewName}/bootstrapSession/sessions/{sessionId}` | Not replayed; viewer contract unclassified |
 | `POST` | `/vizql/t/{siteContentUrl}/w/{workbookName}/v/{viewName}/sessions/{sessionId}/commands/tabdoc/notify-first-client-render-occurred` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/t/{siteContentUrl}/w/{workbookName}/v/{viewName}/startSession/viewing` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/w/dqw_audit_dashboard_site/v/AuditDqwDashboard/startSession/showAdminView` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/w/tabbed_site_views/v/BackgroundTasksforExtracts/startSession/showAdminView` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/w/tabbed_site_views/v/BackgroundTasksforNonExtracts/startSession/showAdminView` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/w/tabbed_site_views/v/BridgeTasksforExtracts/startSession/showAdminView` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/w/tabbed_site_views/v/LoginBasedLicenseUsage/startSession/showAdminView` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/w/tabbed_site_views/v/PerformanceofFlowRuns/startSession/showAdminView` | Not replayed; viewer contract unclassified |
+| `POST` | `/vizql/w/tabbed_site_views/v/TraffictoBridgeconnectedDatasources/startSession/showAdminView` | Not replayed; viewer contract unclassified |
 
 </details>
 
@@ -2460,11 +2481,11 @@ The new insight/period/options POSTs were replayed only after their read/query r
 
 | POST suffix | Query registration / caller, UTF-16 offsets in query bundle |
 | --- | --- |
+| `/datasources/{datasourceLuid}:getDatasourceFieldOptions` | Aggregation query `1156878`, time-group query `1157161`; purpose-specific callers `1155371`, `1155740` |
 | `/insights/ban` | RTK query `1189302`; caller `1181627` |
 | `/insights/breakdown` | RTK query `1189437`; caller `1187477` |
 | `/insights/exploration` | RTK query `1189509`; caller `1187851` |
 | `/measurementPeriods` | RTK query `1190291`; caller `1187295` |
-| `/datasources/{datasourceLuid}:getDatasourceFieldOptions` | Aggregation query `1156878`, time-group query `1157161`; purpose-specific callers `1155371`, `1155740` |
 
 Fingerprints are the Pulse query bundle `2b140a87963d2a0c5ce6f4fe36b0dcc44741ea3002c279cd06c1816194d22226` and generated client `b54ac1f3309abfe9d92495747d3e3fb10045df71d662a6726f86502a148e50b4`, already listed in the preceding audit. Source contracts for generic detail IDs, permissions wrappers and list filters were traced in the [VizPortal bundle](https://prod-apsoutheast-a.online.tableau.com/vizportal.js?6cddd6c179d2127e14f6): generic detail module `562626` offset `3096788`, permissions module `592711` offsets `3507839`/`3508347`, job detail module `339421` offset `390375`, archive filter module `242715` offset `3826672`. HTTP method names alone were not used to infer write safety.
 
@@ -2477,8 +2498,10 @@ The table includes both new patterns and contextual rechecks. Query/body counts 
 
 | Method | Path pattern | Captured variants | HTTP statuses | Query keys | Body / params keys |
 | --- | --- | ---: | --- | --- | --- |
+| `POST` | `/api/-/featureflagservice/featureflags:batchGet` | 1 | 201 | None observed | `feature_flag_keys` |
 | `GET` | `/api/-/pulse/alerts` | 1 | 200 | None observed | None observed |
 | `GET` | `/api/-/pulse/datasources/{datasourceLuid}` | 1 | 200 | None observed | None observed |
+| `POST` | `/api/-/pulse/datasources/{datasourceLuid}:getDatasourceFieldOptions` | 1 | 201 | None observed | `datasource_id`, `field_id`, `field_purpose` |
 | `GET` | `/api/-/pulse/definitions` | 2 | 200 | `exclude_metrics_without_followers`, `order_by`, `page_size`, `page_token`, `view` | None observed |
 | `GET` | `/api/-/pulse/definitions/tags` | 1 | 200 | `page_size` | None observed |
 | `GET` | `/api/-/pulse/definitions/{definitionLuid}` | 2 | 200 | `view` | None observed |
@@ -2486,6 +2509,10 @@ The table includes both new patterns and contextual rechecks. Query/body counts 
 | `GET` | `/api/-/pulse/definitions/{definitionLuid}/permissions:hasEffectivePermissions` | 1 | 200 | `permissions` | None observed |
 | `GET` | `/api/-/pulse/entitlements` | 1 | 200 | None observed | None observed |
 | `GET` | `/api/-/pulse/featureStatus` | 1 | 200 | `feature_names` | None observed |
+| `POST` | `/api/-/pulse/insights/ban` | 1 | 201 | None observed | `bundle_request` |
+| `POST` | `/api/-/pulse/insights/breakdown` | 1 | 201 | None observed | `bundle_request` |
+| `POST` | `/api/-/pulse/insights/exploration` | 1 | 201 | None observed | `bundle_request` |
+| `POST` | `/api/-/pulse/measurementPeriods` | 1 | 201 | None observed | `input`, `options` |
 | `GET` | `/api/-/pulse/metrics/{metricLuid}` | 1 | 200 | None observed | None observed |
 | `GET` | `/api/-/pulse/metrics:followedMetricsGroups` | 1 | 200 | `group_by`, `sort_order` | None observed |
 | `GET` | `/api/-/pulse/subscriptions` | 2 | 200 | `metric_id`, `page_size`, `user_id` | None observed |
@@ -2494,10 +2521,12 @@ The table includes both new patterns and contextual rechecks. Query/body counts 
 | `GET` | `/api/3.13/sites/{siteLuid}/locations/datasource/b6f0c30f-0ac1-4540-85b9-4f3579337ab1` | 1 | 200 | None observed | None observed |
 | `GET` | `/api/3.13/sites/{siteLuid}/locations/workbook/40532721-98a8-47a1-a00c-041188aeacc8` | 1 | 200 | None observed | None observed |
 | `GET` | `/api/3.13/sites/{siteLuid}/locations/workbook/f87ac6d0-1a6b-4cc7-ac5f-b6fbb965e893` | 1 | 200 | None observed | None observed |
+| `POST` | `/api/3.16/sites/{siteLuid}/labels` | 3 | 403 | None observed | `contentList` |
 | `GET` | `/api/3.16/sites/{siteLuid}/users/{userLuid}` | 2 | 200 | None observed | None observed |
 | `GET` | `/api/3.16/sites/{siteLuid}/workbooks/{workbookLuid}` | 3 | 200 | None observed | None observed |
 | `GET` | `/api/3.20/sites/{siteLuid}/labelValues` | 1 | 403 | None observed | None observed |
 | `GET` | `/api/3.22/sites/{siteLuid}/labelCategories` | 1 | 403 | None observed | None observed |
+| `POST` | `/api/3.22/sites/{siteLuid}/labels` | 1 | 403 | None observed | `contentList` |
 | `GET` | `/api/3.24/sites/{siteLuid}/gai/registration` | 1 | 200 | None observed | None observed |
 | `GET` | `/api/3.26/sites/{siteLuid}/scimConfigurations` | 1 | 200 | None observed | None observed |
 | `GET` | `/api/3.9/sites/{siteLuid}/workbookdrafts` | 4 | 200 | `containerLuid`, `draftReferenceType` | None observed |
@@ -2512,27 +2541,11 @@ The table includes both new patterns and contextual rechecks. Query/body counts 
 | `GET` | `/collections/collections/{collectionLuid}` | 1 | 200 | None observed | None observed |
 | `GET` | `/collections/collections/{collectionLuid}/items` | 1 | 200 | `filter`, `max_items`, `sort`, `start_index` | None observed |
 | `GET` | `/content-exploration/search` | 1 | 200 | `filter`, `limit`, `page` | None observed |
+| `POST` | `/services/rpc/custom_domains_service/getSiteCustomDomainSettings` | 1 | 404 | None observed | `site_luid` |
 | `GET` | `/t/{siteContentUrl}/views/{workbookName}/{viewName}` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
 | `GET` | `/vizportal/api/rest/v1/flows/{flowId}/thumbnail` | 1 | 200 | `{cacheBuster}` | None observed |
 | `GET` | `/vizportal/api/rest/v1/views/{viewId}/thumbnail` | 10 | 200, 404 | `{cacheBuster}` | None observed |
 | `GET` | `/vizportal/api/rest/v1/workbooks/{workbookId}/thumbnail` | 6 | 200 | `{cacheBuster}` | None observed |
-| `GET` | `/vizql/showadminview/dqw_audit_dashboard_site/AuditDqwDashboard` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
-| `GET` | `/vizql/showadminview/tabbed_site_views/BackgroundTasksforExtracts` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
-| `GET` | `/vizql/showadminview/tabbed_site_views/BackgroundTasksforNonExtracts` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
-| `GET` | `/vizql/showadminview/tabbed_site_views/BridgeTasksforExtracts` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
-| `GET` | `/vizql/showadminview/tabbed_site_views/LoginBasedLicenseUsage` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
-| `GET` | `/vizql/showadminview/tabbed_site_views/PerformanceofFlowRuns` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
-| `GET` | `/vizql/showadminview/tabbed_site_views/TraffictoBridgeconnectedDatasources` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
-| `GET` | `/vizql/t/{siteContentUrl}/w/dqw_audit_dashboard_site/v/AuditDqwDashboard/tempfile/sessions/{sessionId}/layouts/{layoutId}/` | 1 | 410 | `keepfile`, `key` | None observed |
-| `POST` | `/api/-/featureflagservice/featureflags:batchGet` | 1 | 201 | None observed | `feature_flag_keys` |
-| `POST` | `/api/-/pulse/datasources/{datasourceLuid}:getDatasourceFieldOptions` | 1 | 201 | None observed | `datasource_id`, `field_id`, `field_purpose` |
-| `POST` | `/api/-/pulse/insights/ban` | 1 | 201 | None observed | `bundle_request` |
-| `POST` | `/api/-/pulse/insights/breakdown` | 1 | 201 | None observed | `bundle_request` |
-| `POST` | `/api/-/pulse/insights/exploration` | 1 | 201 | None observed | `bundle_request` |
-| `POST` | `/api/-/pulse/measurementPeriods` | 1 | 201 | None observed | `input`, `options` |
-| `POST` | `/api/3.16/sites/{siteLuid}/labels` | 3 | 403 | None observed | `contentList` |
-| `POST` | `/api/3.22/sites/{siteLuid}/labels` | 1 | 403 | None observed | `contentList` |
-| `POST` | `/services/rpc/custom_domains_service/getSiteCustomDomainSettings` | 1 | 404 | None observed | `site_luid` |
 | `POST` | `/vizportal/api/web/v1/actorVisibleResourceTypes` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/checkPersonalAccessTokenCreationIsAllowed` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/exploreContent` | 1 | 200 | None observed | `filter`, `order`, `page`, `project` |
@@ -2541,13 +2554,13 @@ The table includes both new patterns and contextual rechecks. Query/body counts 
 | `POST` | `/vizportal/api/web/v1/getAdminInsightsConfiguration` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getAdminInsightsProjectId` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getAllOIDCConfigurations` | 1 | 200 | None observed | None observed |
-| `POST` | `/vizportal/api/web/v1/getAllSAMLConfigurations` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getAllowedResourceActionsForActor` | 1 | 200 | None observed | None observed |
+| `POST` | `/vizportal/api/web/v1/getAllSAMLConfigurations` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getArchivedContentForUser` | 2 | 200 | None observed | `contentType`, `filter`, `order`, `page` |
 | `POST` | `/vizportal/api/web/v1/getArchivedFieldValues` | 1 | 200 | None observed | `contentType`, `field`, `labelMatchText`, `page` |
 | `POST` | `/vizportal/api/web/v1/getBackgroundJobExtendedInfo` | 1 | 200 | None observed | `backgroundJobId` |
-| `POST` | `/vizportal/api/web/v1/getBackgroundJobStatistics` | 1 | 200 | None observed | `filter` |
 | `POST` | `/vizportal/api/web/v1/getBackgroundJobs` | 1 | 200 | None observed | `filter`, `order`, `page` |
+| `POST` | `/vizportal/api/web/v1/getBackgroundJobStatistics` | 1 | 200 | None observed | `filter` |
 | `POST` | `/vizportal/api/web/v1/getContentForUser` | 2 | 200 | None observed | `filter`, `order`, `page`, `userId` |
 | `POST` | `/vizportal/api/web/v1/getCustomizedViews` | 4 | 200 | None observed | `filter`, `order`, `page`, `statFields` |
 | `POST` | `/vizportal/api/web/v1/getDataAlerts` | 3 | 200 | None observed | `filter`, `order`, `page` |
@@ -2595,10 +2608,10 @@ The table includes both new patterns and contextual rechecks. Query/body counts 
 | `POST` | `/vizportal/api/web/v1/getSessionInfo` | 3 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getSiteLicensingConsumptionInfo` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getSiteSAMLAuthSettingForEmbeddedViews` | 1 | 200 | None observed | None observed |
+| `POST` | `/vizportal/api/web/v1/getSitesAndTenantsAcrossAllPods` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getSiteSettingsForSiteAdmin` | 1 | 200 | None observed | `id` |
 | `POST` | `/vizportal/api/web/v1/getSiteUsers` | 23 | 200 | None observed | `filter`, `order`, `page` |
 | `POST` | `/vizportal/api/web/v1/getSiteUsersWithToken` | 1 | 200 | None observed | `order`, `pageWithToken` |
-| `POST` | `/vizportal/api/web/v1/getSitesAndTenantsAcrossAllPods` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getSubscriptions` | 5 | 200 | None observed | `filter`, `order`, `page` |
 | `POST` | `/vizportal/api/web/v1/getSuspendedDataAlertNotificationSetting` | 1 | 200 | None observed | `user` |
 | `POST` | `/vizportal/api/web/v1/getSuspendedSubscriptionNotificationSetting` | 1 | 200 | None observed | `user` |
@@ -2607,9 +2620,9 @@ The table includes both new patterns and contextual rechecks. Query/body counts 
 | `POST` | `/vizportal/api/web/v1/getTrials` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getUserConnectedDevices` | 1 | 200 | None observed | `userId` |
 | `POST` | `/vizportal/api/web/v1/getUserRefreshTokenCount` | 1 | 200 | None observed | `domainName`, `username` |
+| `POST` | `/vizportal/api/web/v1/getUsers` | 1 | 200 | None observed | `filter`, `order`, `page`, `statFields` |
 | `POST` | `/vizportal/api/web/v1/getUserSelectableTimeZones` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/getUserSettings` | 1 | 200 | None observed | `domainName`, `username` |
-| `POST` | `/vizportal/api/web/v1/getUsers` | 1 | 200 | None observed | `filter`, `order`, `page`, `statFields` |
 | `POST` | `/vizportal/api/web/v1/getUsersGroupMembership` | 1 | 200 | None observed | `userIds` |
 | `POST` | `/vizportal/api/web/v1/getView` | 1 | 200 | None observed | `id` |
 | `POST` | `/vizportal/api/web/v1/getViewByPath` | 1 | 200 | None observed | `path` |
@@ -2619,11 +2632,19 @@ The table includes both new patterns and contextual rechecks. Query/body counts 
 | `POST` | `/vizportal/api/web/v1/getWorkbook` | 1 | 200 | None observed | `id` |
 | `POST` | `/vizportal/api/web/v1/getWorkbookActions` | 2 | 200 | None observed | `id` |
 | `POST` | `/vizportal/api/web/v1/getWorkbookDataFreshnessPolicy` | 1 | 200 | None observed | `id` |
-| `POST` | `/vizportal/api/web/v1/getWorkbookVersions` | 1 | 200 | None observed | `filter`, `order`, `page` |
 | `POST` | `/vizportal/api/web/v1/getWorkbooks` | 4 | 200 | None observed | `filter`, `order`, `page`, `statFields` |
+| `POST` | `/vizportal/api/web/v1/getWorkbookVersions` | 1 | 200 | None observed | `filter`, `order`, `page` |
 | `POST` | `/vizportal/api/web/v1/hasSiteLicensingConsumptionInfo` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/hasUnseenNotifications` | 1 | 200 | None observed | None observed |
 | `POST` | `/vizportal/api/web/v1/isMfaEnforcedOnThisSite` | 1 | 200 | None observed | None observed |
+| `GET` | `/vizql/showadminview/dqw_audit_dashboard_site/AuditDqwDashboard` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
+| `GET` | `/vizql/showadminview/tabbed_site_views/BackgroundTasksforExtracts` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
+| `GET` | `/vizql/showadminview/tabbed_site_views/BackgroundTasksforNonExtracts` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
+| `GET` | `/vizql/showadminview/tabbed_site_views/BridgeTasksforExtracts` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
+| `GET` | `/vizql/showadminview/tabbed_site_views/LoginBasedLicenseUsage` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
+| `GET` | `/vizql/showadminview/tabbed_site_views/PerformanceofFlowRuns` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
+| `GET` | `/vizql/showadminview/tabbed_site_views/TraffictoBridgeconnectedDatasources` | 1 | 200 | `:apiID`, `:browserBackButtonUndo`, `:commentingEnabled`, `:embed`, `:isVizPortal`, `:openAuthoringInTopWindow`, `:reloadOnCustomViewSave`, `:showAppBanner`, `:showVizHome`, `:toolbar`, `:vpLoadTimestamp`, `:vpLoadType` | None observed |
+| `GET` | `/vizql/t/{siteContentUrl}/w/dqw_audit_dashboard_site/v/AuditDqwDashboard/tempfile/sessions/{sessionId}/layouts/{layoutId}/` | 1 | 410 | `keepfile`, `key` | None observed |
 
 </details>
 
@@ -3082,19 +3103,19 @@ No query or body observed.
 ]
 ```
 
-#### POST /vizportal/api/web/v1/getAllSAMLConfigurations
-
-```json
-[
-  {"body":{"method":"getAllSAMLConfigurations","params":null}}
-]
-```
-
 #### POST /vizportal/api/web/v1/getAllowedResourceActionsForActor
 
 ```json
 [
   {"body":{"method":"getAllowedResourceActionsForActor","params":{}}}
+]
+```
+
+#### POST /vizportal/api/web/v1/getAllSAMLConfigurations
+
+```json
+[
+  {"body":{"method":"getAllSAMLConfigurations","params":null}}
 ]
 ```
 
@@ -3123,19 +3144,19 @@ No query or body observed.
 ]
 ```
 
-#### POST /vizportal/api/web/v1/getBackgroundJobStatistics
-
-```json
-[
-  {"body":{"method":"getBackgroundJobStatistics","params":{"filter":{"operator":"and","clauses":[{"operator":"eq","field":"siteId","value":"{resourceId}"}]}}}}
-]
-```
-
 #### POST /vizportal/api/web/v1/getBackgroundJobs
 
 ```json
 [
   {"body":{"method":"getBackgroundJobs","params":{"filter":{"operator":"and","clauses":[{"operator":"in","field":"taskType","values":["Extract","Flow","Subscription","Encryption","Bridge"]},{"operator":"eq","field":"siteId","value":"{resourceId}"}]},"order":[{"field":"jobRequestedTime","ascending":false}],"page":{"startIndex":0,"maxItems":100}}}}
+]
+```
+
+#### POST /vizportal/api/web/v1/getBackgroundJobStatistics
+
+```json
+[
+  {"body":{"method":"getBackgroundJobStatistics","params":{"filter":{"operator":"and","clauses":[{"operator":"eq","field":"siteId","value":"{resourceId}"}]}}}}
 ]
 ```
 
@@ -3546,6 +3567,14 @@ No query or body observed.
 ]
 ```
 
+#### POST /vizportal/api/web/v1/getSitesAndTenantsAcrossAllPods
+
+```json
+[
+  {"body":{"method":"getSitesAndTenantsAcrossAllPods","params":{}}}
+]
+```
+
 #### POST /vizportal/api/web/v1/getSiteSettingsForSiteAdmin
 
 ```json
@@ -3589,14 +3618,6 @@ No query or body observed.
 ```json
 [
   {"body":{"method":"getSiteUsersWithToken","params":{"order":[{"field":"displayName","ascending":true}],"pageWithToken":"<redacted>"}}}
-]
-```
-
-#### POST /vizportal/api/web/v1/getSitesAndTenantsAcrossAllPods
-
-```json
-[
-  {"body":{"method":"getSitesAndTenantsAcrossAllPods","params":{}}}
 ]
 ```
 
@@ -3668,6 +3689,14 @@ No query or body observed.
 ]
 ```
 
+#### POST /vizportal/api/web/v1/getUsers
+
+```json
+[
+  {"body":{"method":"getUsers","params":{"page":{"startIndex":0,"maxItems":1},"filter":{"operator":"and","clauses":[{"operator":"in","field":"luid","values":["{resourceLuid}"]}]},"order":[],"statFields":[]}}}
+]
+```
+
 #### POST /vizportal/api/web/v1/getUserSelectableTimeZones
 
 ```json
@@ -3681,14 +3710,6 @@ No query or body observed.
 ```json
 [
   {"body":{"method":"getUserSettings","params":{"username":"<redacted>","domainName":"<redacted>"}}}
-]
-```
-
-#### POST /vizportal/api/web/v1/getUsers
-
-```json
-[
-  {"body":{"method":"getUsers","params":{"page":{"startIndex":0,"maxItems":1},"filter":{"operator":"and","clauses":[{"operator":"in","field":"luid","values":["{resourceLuid}"]}]},"order":[],"statFields":[]}}}
 ]
 ```
 
@@ -3766,14 +3787,6 @@ No query or body observed.
 ]
 ```
 
-#### POST /vizportal/api/web/v1/getWorkbookVersions
-
-```json
-[
-  {"body":{"method":"getWorkbookVersions","params":{"filter":{"operator":"and","clauses":[{"operator":"eq","field":"workbookId","value":"{resourceId}"}]},"order":[{"field":"versionNumber","ascending":false}],"page":{"startIndex":0,"maxItems":1000}}}}
-]
-```
-
 #### POST /vizportal/api/web/v1/getWorkbooks
 
 ```json
@@ -3782,6 +3795,14 @@ No query or body observed.
   {"body":{"method":"getWorkbooks","params":{"filter":{"operator":"and","clauses":[{"operator":"eq","field":"datasourceId","value":"{resourceId}"}]},"page":{"startIndex":0,"maxItems":0},"statFields":["hitsTotal","favoritesTotal","hitsLastOneMonthTotal","hitsLastThreeMonthsTotal","hitsLastTwelveMonthsTotal","subscriptionsTotal"]}}},
   {"body":{"method":"getWorkbooks","params":{"filter":{"operator":"and","clauses":[{"operator":"eq","field":"datasourceId","value":"{resourceId}"}]},"order":[{"field":"hitsTotal","ascending":false},{"field":"name","ascending":true}],"page":{"startIndex":0,"maxItems":100},"statFields":["hitsTotal","favoritesTotal","hitsLastOneMonthTotal","hitsLastThreeMonthsTotal","hitsLastTwelveMonthsTotal","subscriptionsTotal"]}}},
   {"body":{"method":"getWorkbooks","params":{"filter":{"operator":"and","clauses":[{"operator":"eq","field":"ownerId","value":"{resourceId}"}]},"page":{"startIndex":0,"maxItems":0},"statFields":["hitsTotal","favoritesTotal","hitsLastOneMonthTotal","hitsLastThreeMonthsTotal","hitsLastTwelveMonthsTotal","subscriptionsTotal"]}}}
+]
+```
+
+#### POST /vizportal/api/web/v1/getWorkbookVersions
+
+```json
+[
+  {"body":{"method":"getWorkbookVersions","params":{"filter":{"operator":"and","clauses":[{"operator":"eq","field":"workbookId","value":"{resourceId}"}]},"order":[{"field":"versionNumber","ascending":false}],"page":{"startIndex":0,"maxItems":1000}}}}
 ]
 ```
 
@@ -3823,15 +3844,15 @@ On 16 December 2026, after the read-only audit, the user selected [Test flow, nu
 
 | Observation | Result |
 | --- | --- |
+| Cause returned by Tableau | Saved Odoo source authentication rejected: username/password combination was invalid for `odoo.jala.tech` |
 | Flow / selected output | Test flow `373165`, published LUID `8df57696-0233-4214-9f05-c828c28e76d1`; single output `364991` |
-| User's prior run | Flow run `5431238`, output run `8541191`; started 10:49:17.522 and failed 10:49:17.962 Asia/Jakarta; 0 rows |
+| Flow-definition preservation | Published flow file SHA-256 unchanged before/after; `getFlow.updatedAt` unchanged |
+| Processing | Started 10:52:20.092; completed 10:52:20.498 Asia/Jakarta |
+| Queue / job | Background job `201792279`, flow run `5431256`, output run `8541217`; observed PENDING before terminal failure |
 | Run permission | `getFlowActions({id: "373165"})` returned `runFlow: true` |
 | Script submission | One `POST /vizportal/api/web/v1/runFlowOnOutputSteps` at 10:51:28.111 Asia/Jakarta; HTTP 200 with `{ "result": {} }` |
-| Queue / job | Background job `201792279`, flow run `5431256`, output run `8541217`; observed PENDING before terminal failure |
-| Processing | Started 10:52:20.092; completed 10:52:20.498 Asia/Jakarta |
 | Terminal outcome | FAILED, 0 rows produced; error `286003`, same as the prior user run |
-| Cause returned by Tableau | Saved Odoo source authentication rejected: username/password combination was invalid for `odoo.jala.tech` |
-| Flow-definition preservation | Published flow file SHA-256 unchanged before/after; `getFlow.updatedAt` unchanged |
+| User's prior run | Flow run `5431238`, output run `8541191`; started 10:49:17.522 and failed 10:49:17.962 Asia/Jakarta; 0 rows |
 
 The exact request came from the user's captured browser request; scripts parsed it as data rather than executing copied cURL text. It selected the same single output, full rather than incremental mode, and no parameter overrides:
 
@@ -3864,9 +3885,9 @@ The flow's declared output datasource could be inspected with `getDatasource`. T
 
 | Read | Result |
 | --- | --- |
-| VDS `POST /api/v1/vizql-data-service/read-metadata` | HTTP 200; 45 field definitions |
-| VDS `POST /api/v1/vizql-data-service/query-datasource` | HTTP 200; 3 selected dimension fields, `options.rowLimit: 5`, 5 result rows |
 | Data freshness boundary | Existing output metadata was modified on 11 December 2026; this sample was **not generated by the failed test run** |
+| VDS `POST /api/v1/vizql-data-service/query-datasource` | HTTP 200; 3 selected dimension fields, `options.rowLimit: 5`, 5 result rows |
+| VDS `POST /api/v1/vizql-data-service/read-metadata` | HTTP 200; 45 field definitions |
 
 Actual row values, field captions and credentials are excluded from this record. Reading old published output is independently successful even though refreshing it through this flow currently fails.
 
@@ -3887,12 +3908,12 @@ The documented instance-specific OpenAPI discovery route is `GET /services/speci
 | Family | Host / prefix | Purpose | Authentication / availability boundary |
 | --- | --- | --- | --- |
 | Classic REST | Pod `/api/{api-version}` | Content, flows, projects, users, permissions, jobs, publishing, downloads, exports and administration | REST credentials token, method permissions and supported version; Cloud REST is permanently enabled. |
-| Resource-versioned / newer REST | Pod `/api/-` and schema-specific prefixes | Collections, Pulse, settings, identity pools, content exploration and other newer services | Method-specific auth, versions, scopes, license and Cloud/Server support; retired methods remain in the documentation. |
+| Cloud Manager | `https://cloudmanager.tableau.com/api/v1` | Tenant/site administration and related integrations | Cloud administrator role and separate TCM authentication; not the target pod's browser session. |
 | Metadata GraphQL | Pod `/api/metadata/graphql` | Catalog metadata, schema and lineage | REST credentials token; Cloud license boundary described below. |
+| Resource-versioned / newer REST | Pod `/api/-` and schema-specific prefixes | Collections, Pulse, settings, identity pools, content exploration and other newer services | Method-specific auth, versions, scopes, license and Cloud/Server support; retired methods remain in the documentation. |
+| SCIM | `https://scim.online.tableau.com/pods/{pod-id}/sites/{site-id}/scim/v2` | User and group provisioning | SCIM enabled, supported identity provider, SCIM bearer token and administrator setup. |
 | VizQL Data Service | Pod `/api/v1/vizql-data-service` | Query published/composable data models and inspect datasource metadata | REST credentials for the published-source integration; workbook-session context and permissions for workbook queries. |
 | Web application internal APIs | Pod `/vizportal`, `/flow-editor`, `/services/rpc`, other asset-discovered prefixes | Browser feature parity including Prep authoring | Session and XSRF, feature flags, undocumented application contracts. |
-| SCIM | `https://scim.online.tableau.com/pods/{pod-id}/sites/{site-id}/scim/v2` | User and group provisioning | SCIM enabled, supported identity provider, SCIM bearer token and administrator setup. |
-| Cloud Manager | `https://cloudmanager.tableau.com/api/v1` | Tenant/site administration and related integrations | Cloud administrator role and separate TCM authentication; not the target pod's browser session. |
 
 Sources: [REST reference](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm), [resource-versioned reference](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html), [Metadata API](https://help.tableau.com/current/api/metadata_api/en-us/), [VDS schema](https://help.tableau.com/current/api/vizql-data-service/en-us/docs/vds_openapi_schema.html), [SCIM API](https://help.tableau.com/current/api/scim-api/en-us/index.html), [TCM API](https://help.tableau.com/current/api/cloud-manager/en-us/index.html).
 
@@ -3904,15 +3925,15 @@ This section is **tenant asset discovered**, except for the earlier live results
 
 | Inventory | Count | Evidence and counting unit |
 | --- | ---: | --- |
-| VizPortal | 569 | Distinct default-POST RPC method/path pairs recovered from request classes and literal generic requests |
-| Service RPC | 19 | Distinct service/method POST pairs recovered from `TagRequest` |
-| Prep | 112 | Canonical HTTP verb/bundle-route shapes, from 130 observed templates across 1,500 webpack modules |
-| Named browser GraphQL queries | 302 | Compiled query templates over one experimental HTTP route; not additional HTTP endpoints |
-| Prep unresolved candidates | 24 | Literals/prefixes without a complete method contract; **not additional confirmed endpoints** |
-| Other service/search/browser API routes | 22 | Direct transport call evidence, distinct from RPC methods; overlaps with official APIs are possible |
-| Official classic + resource-versioned REST | 485 | Literal signatures in current public references; tenant availability unverified |
 | Metadata / VDS | 1 GraphQL endpoint / 5 VDS operations | Official schemas; account access unverified |
+| Named browser GraphQL queries | 302 | Compiled query templates over one experimental HTTP route; not additional HTTP endpoints |
+| Official classic + resource-versioned REST | 485 | Literal signatures in current public references; tenant availability unverified |
+| Other service/search/browser API routes | 22 | Direct transport call evidence, distinct from RPC methods; overlaps with official APIs are possible |
+| Prep | 112 | Canonical HTTP verb/bundle-route shapes, from 130 observed templates across 1,500 webpack modules |
+| Prep unresolved candidates | 24 | Literals/prefixes without a complete method contract; **not additional confirmed endpoints** |
 | Separate SCIM / Cloud Manager | 12 / 78 | Official API signatures on separate services; browser login is not sufficient evidence of access |
+| Service RPC | 19 | Distinct service/method POST pairs recovered from `TagRequest` |
+| VizPortal | 569 | Distinct default-POST RPC method/path pairs recovered from request classes and literal generic requests |
 
 These counts must not be added into a claim about the total server surface. Public-reference signatures preserve some aliases/placeholder spellings; Prep canonicalizes them; GraphQL fields and RPC operation names are different counting units. The supported REST tables retain historical and Server-only material for discovery rather than asserting universal Cloud support.
 
@@ -3924,11 +3945,11 @@ Collected at **2026-12-16 02:12:22 Asia/Jakarta** (2026-12-15 19:12:22 UTC). All
 
 | Asset / first-party source | Bytes | SHA-256 |
 | --- | ---: | --- |
-| [prep-webapp.js](https://prod-apsoutheast-a.online.tableau.com/flow-editor/static/webApp.js?1796427869885) | 9,006,646 | `edef92fe86731289a4375b353faf955ee516fe19db7f247b1ce5828183213673` |
-| [vizportal.js](https://prod-apsoutheast-a.online.tableau.com/vizportal.js?6cddd6c179d2127e14f6) | 8,488,551 | `7d5dec6aac55408404bf1ba039f136e79891de1b816b7716ad110e395b3f09de` |
-| [vendors-vizportal.js](https://prod-apsoutheast-a.online.tableau.com/vendors-vizportal.js?6cddd6c179d2127e14f6) | 12,435,825 | `221e178762e80909b23215ba6f4a37750845a43b57451fd29b18b5944dd7ad86` |
-| [content-search.js](https://prod-apsoutheast-a.online.tableau.com/content-exploration/search-microview/search-microview.min.js?version=v1.152.0) | 6,570,089 | `00aa565bfc64eaec4e6dca1480bbb3e19353356aae5d4b4045e6b752e36fc682` |
 | [content-omnibox.js](https://prod-apsoutheast-a.online.tableau.com/content-exploration/omnibox-microview/omnibox-microview.min.js?version=v1.137.2) | 440,927 | `2e4442f6ce4ea07b6d78b303761fad0aa25a5c3c97b2a2be42b96312810e899d` |
+| [content-search.js](https://prod-apsoutheast-a.online.tableau.com/content-exploration/search-microview/search-microview.min.js?version=v1.152.0) | 6,570,089 | `00aa565bfc64eaec4e6dca1480bbb3e19353356aae5d4b4045e6b752e36fc682` |
+| [prep-webapp.js](https://prod-apsoutheast-a.online.tableau.com/flow-editor/static/webApp.js?1796427869885) | 9,006,646 | `edef92fe86731289a4375b353faf955ee516fe19db7f247b1ce5828183213673` |
+| [vendors-vizportal.js](https://prod-apsoutheast-a.online.tableau.com/vendors-vizportal.js?6cddd6c179d2127e14f6) | 12,435,825 | `221e178762e80909b23215ba6f4a37750845a43b57451fd29b18b5944dd7ad86` |
+| [vizportal.js](https://prod-apsoutheast-a.online.tableau.com/vizportal.js?6cddd6c179d2127e14f6) | 8,488,551 | `7d5dec6aac55408404bf1ba039f136e79891de1b816b7716ad110e395b3f09de` |
 
 All table source positions are **zero-based UTF-16 code-unit offsets** in the decoded JavaScript string, with the webpack module ID beside them. They are not byte offsets. `Not recovered` means this extraction did not recover parameter keys; it does not mean an empty request is valid. Recovered keys are unions of observed call-site object keys, not required/optional schemas. They omit nested schemas, defaults, conditional fields and inherited/spread properties.
 
@@ -4061,8 +4082,8 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/addServiceAccountCredential` | `AddServiceAccountCredentialRequest` | `dbClass`, `text` | 264842 : 2035024 |
 | `POST` | `/vizportal/api/web/v1/addTagsToDatasources` | `AddTagsToDatasourcesRequest` | `ids`, `tags` | 18527 : 2156640 |
 | `POST` | `/vizportal/api/web/v1/addTagsToFlows` | `AddTagsToFlowsRequest` | `ids`, `tags` | 94858 : 2890115 |
-| `POST` | `/vizportal/api/web/v1/addTagsToPublishedConnectionTables` | `AddTagsToPublishedConnectionTablesRequest` | `ids`, `tags` | 903491 : 3793113 |
 | `POST` | `/vizportal/api/web/v1/addTagsToPublishedConnections` | `AddTagsToPublishedConnectionsRequest` | `ids`, `tags` | 364765 : 3746321 |
+| `POST` | `/vizportal/api/web/v1/addTagsToPublishedConnectionTables` | `AddTagsToPublishedConnectionTablesRequest` | `ids`, `tags` | 903491 : 3793113 |
 | `POST` | `/vizportal/api/web/v1/addTagsToViews` | `AddTagsToViewsRequest` | `ids`, `tags` | 31323 : 7429881 |
 | `POST` | `/vizportal/api/web/v1/addTagsToWorkbooks` | `AddTagsToWorkbooksRequest` | `ids`, `tags` | 329559 : 8391403 |
 | `POST` | `/vizportal/api/web/v1/addUsersToDataAlerts` | `AddUsersToDataAlertsRequest` | `dataAlertIds`, `userIds` | 438296 : 2352345 |
@@ -4128,15 +4149,15 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/deleteCredential` | `DeleteCredentialRequest` | `luid`, `targetClass` | 978305 : 2035767 |
 | `POST` | `/vizportal/api/web/v1/deleteCustomizedViews` | `DeleteCustomizedViewsRequest` | `ids` | 711563 : 8334522 |
 | `POST` | `/vizportal/api/web/v1/deleteDataAlerts` | `DeleteDataAlertsRequest` | `ids` | 45059 : 2352691 |
-| `POST` | `/vizportal/api/web/v1/deleteDataRoles` | `DeleteDataRolesRequest` | `ids` | 321177 : 2140271 |
 | `POST` | `/vizportal/api/web/v1/deleteDatabases` | `DeleteDatabasesRequest` | `ids` | 901321 : 695150 |
-| `POST` | `/vizportal/api/web/v1/deleteDatasourceVersions` | `DeleteDataSourceVersionsRequest` | `ids` | 198457 : 2157500 |
+| `POST` | `/vizportal/api/web/v1/deleteDataRoles` | `DeleteDataRolesRequest` | `ids` | 321177 : 2140271 |
 | `POST` | `/vizportal/api/web/v1/deleteDatasources` | `DeleteDatasourcesRequest` | `ids` | 177290 : 2157871 |
+| `POST` | `/vizportal/api/web/v1/deleteDatasourceVersions` | `DeleteDataSourceVersionsRequest` | `ids` | 198457 : 2157500 |
 | `POST` | `/vizportal/api/web/v1/deleteEdgePools` | `DeleteEdgePoolsRequest` | Not recovered | 235028 : 4451908 |
 | `POST` | `/vizportal/api/web/v1/deleteExtractTasks` | `DeleteExtractTasksRequest` | `ids` | 607346 : 2565651 |
 | `POST` | `/vizportal/api/web/v1/deleteFlowDrafts` | `DeleteFlowDraftsRequest` | `ids` | 290947 : 2891244 |
-| `POST` | `/vizportal/api/web/v1/deleteFlowVersions` | `DeleteFlowVersionsRequest` | `ids` | 822436 : 2891585 |
 | `POST` | `/vizportal/api/web/v1/deleteFlows` | `DeleteFlowsRequest` | `ids` | 200370 : 2891920 |
+| `POST` | `/vizportal/api/web/v1/deleteFlowVersions` | `DeleteFlowVersionsRequest` | `ids` | 822436 : 2891585 |
 | `POST` | `/vizportal/api/web/v1/deleteGroups` | `DeleteGroupsRequest` | `ids` | 17407 : 7828314 |
 | `POST` | `/vizportal/api/web/v1/deleteIpAllowList` | `DeleteIpAllowListRequest` | Not recovered | 626819 : 5541495 |
 | `POST` | `/vizportal/api/web/v1/deleteLenses` | `DeleteLensesRequest` | `ids` | 421476 : 3167630 |
@@ -4148,8 +4169,8 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/deleteOrphanedManagedKeychainsForSite` | `DeleteOrphanedManagedKeychainRequest` | Not recovered | 706651 : 2038270 |
 | `POST` | `/vizportal/api/web/v1/deleteProjects` | `DeleteProjectsRequest` | `ids` | 938146 : 3541280 |
 | `POST` | `/vizportal/api/web/v1/deletePublishedConnectionDraft` | `DeletePublishedConnectionDraftRequest` | `luid` | 954267 : 3747224 |
-| `POST` | `/vizportal/api/web/v1/deletePublishedConnectionVersions` | `DeletePublishedConnectionVersionsRequest` | `ids` | 824769 : 3747645 |
 | `POST` | `/vizportal/api/web/v1/deletePublishedConnections` | `DeletePublishedConnectionsRequest` | `ids` | 302869 : 3748070 |
+| `POST` | `/vizportal/api/web/v1/deletePublishedConnectionVersions` | `DeletePublishedConnectionVersionsRequest` | `ids` | 824769 : 3747645 |
 | `POST` | `/vizportal/api/web/v1/deleteRemoteRefreshSchedules` | `DeleteRemoteRefreshSchedulesRequest` | `schedules`, `targetId` | 690157 : 2478746 |
 | `POST` | `/vizportal/api/web/v1/deleteRoutingRule` | `DeleteRoutingFilterRequest` | Not recovered | 252142 : 4452241 |
 | `POST` | `/vizportal/api/web/v1/deleteRunFlowTasks` | `DeleteRunFlowTasksRequest` | `ids` | 872720 : 2892241 |
@@ -4158,16 +4179,16 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/deleteSiteEncryptionKey` | `DeleteSiteEncryptionKeyRequest` | Not recovered | 951496 : 3119544 |
 | `POST` | `/vizportal/api/web/v1/deleteSiteFromCEPP` | `ActivityLogDeleteSiteRequest` | Not recovered | 879710 : 4265077 |
 | `POST` | `/vizportal/api/web/v1/deleteSiteOIDCConfiguration` | `DeleteOIDCConfigurationRequest` | `idpConfigurationId` | 390610 : 5770344 |
-| `POST` | `/vizportal/api/web/v1/deleteSiteSAMLConfiguration` | `DeleteSAMLConfigurationRequest` | `idpConfigurationId` | 307618 : 5770721 |
 | `POST` | `/vizportal/api/web/v1/deleteSites` | `DeleteSitesRequest` | `ids` | 787520 : 6001026 |
+| `POST` | `/vizportal/api/web/v1/deleteSiteSAMLConfiguration` | `DeleteSAMLConfigurationRequest` | `idpConfigurationId` | 307618 : 5770721 |
 | `POST` | `/vizportal/api/web/v1/deleteSmbVolumeForPool` | `DeleteSmbVolumeRequest` | Not recovered | 704526 : 4677700 |
 | `POST` | `/vizportal/api/web/v1/deleteSubscriptions` | `DeleteSubscriptionsRequest` | `ids` | 822078 : 7399875 |
 | `POST` | `/vizportal/api/web/v1/deleteTables` | `DeleteTablesRequest` | `ids` | 970842 : 695469 |
 | `POST` | `/vizportal/api/web/v1/deleteUserConnectedDevices` | `DeleteUserConnectedDevicesRequest` | Not recovered | 663201 : 8103874 |
 | `POST` | `/vizportal/api/web/v1/deleteUserRemoteAgents` | `DeleteUserRemoteAgentsRequest` | Not recovered | 990022 : 8104257 |
 | `POST` | `/vizportal/api/web/v1/deleteUsers` | `DeleteUsersRequest` | `ids` | 931192 : 8104602 |
-| `POST` | `/vizportal/api/web/v1/deleteWorkbookVersions` | `DeleteWorkbookVersionsRequest` | `ids` | 78311 : 8391766 |
 | `POST` | `/vizportal/api/web/v1/deleteWorkbooks` | `DeleteWorkbooksRequest` | `ids` | 62419 : 8392124 |
+| `POST` | `/vizportal/api/web/v1/deleteWorkbookVersions` | `DeleteWorkbookVersionsRequest` | `ids` | 78311 : 8391766 |
 | `POST` | `/vizportal/api/web/v1/disableDatabaseControlledPermissions` | `DisableDatabaseControlledPermissionsRequest` | `ids` | 163371 : 697834 |
 | `POST` | `/vizportal/api/web/v1/doesActorHaveInflightRevisionForVConn` | `DoesActorHaveInflightRevisionForVconnRequest` | `id` | 523016 : 3748489 |
 | `POST` | `/vizportal/api/web/v1/editRoutingRule` | `EditRoutingFilterRequest` | Not recovered | 265143 : 4452584 |
@@ -4181,28 +4202,28 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/generateDestinationCredentialMigrationEncryptionKeys` | `GenerateDestinationCredentialMigrationEncryptionKeysRequest` | Not recovered | 932820 : 4826111 |
 | `POST` | `/vizportal/api/web/v1/generatePasswordResetToken` | `GeneratePasswordResetTokenRequest` | Not recovered | 223866 : 343994 |
 | `POST` | `/vizportal/api/web/v1/generatePublicKey` | `GeneratePublicKeyRequest` | Not recovered | 786632 : 344386 |
-| `POST` | `/vizportal/api/web/v1/getActionInfo` | `GetActionInfoRequest` | `actionId` | 975160 : 3449286 |
 | `POST` | `/vizportal/api/web/v1/getActionableObjects` | `GetActionableObjectsRequest` | `authorizables` | 584130 : 3440768 |
+| `POST` | `/vizportal/api/web/v1/getActionInfo` | `GetActionInfoRequest` | `actionId` | 975160 : 3449286 |
 | `POST` | `/vizportal/api/web/v1/getAdminInsightsConfiguration` | `AdminInsightsGetConfigurationRequest` | Not recovered | 763936 : 4266242 |
 | `POST` | `/vizportal/api/web/v1/getAdminInsightsProjectId` | `AdminInsightsGetProjectIdRequest` | Not recovered | 798388 : 4266643 |
 | `POST` | `/vizportal/api/web/v1/getAdminProfileDetails` | `GetAdminProfileDetailsRequest` | `luid` | 579232 : 163971 |
 | `POST` | `/vizportal/api/web/v1/getAdminProfileForUser` | `GetAdminProfileForUserRequest` | `userLuid` | 705533 : 8105690 |
-| `POST` | `/vizportal/api/web/v1/getAdminProfileTemplate` | `GetAdminProfileTemplateRequest` | Not recovered | 68507 : 164339 |
 | `POST` | `/vizportal/api/web/v1/getAdminProfilesForSite` | `GetAdminProfilesForSiteRequest` | `siteId` | 762536 : 8106059 |
+| `POST` | `/vizportal/api/web/v1/getAdminProfileTemplate` | `GetAdminProfileTemplateRequest` | Not recovered | 68507 : 164339 |
 | `POST` | `/vizportal/api/web/v1/getAlert` | `GetAlertRequest` | `targetId`, `targetType` | 436717 : 2353102 |
 | `POST` | `/vizportal/api/web/v1/getAllOIDCConfigurations` | `GetAllOIDCConfigurationsRequest` | Not recovered | 767974 : 5772229 |
-| `POST` | `/vizportal/api/web/v1/getAllSAMLConfigurations` | `GetAllSAMLConfigurationsRequest` | Not recovered | 168219 : 5772608 |
-| `POST` | `/vizportal/api/web/v1/getAllWorkbookTemplates` | `GetAllWorkbookStartersRequest` | Not recovered | 959873 : 8398408 |
 | `POST` | `/vizportal/api/web/v1/getAllowedClasses` | `GetAllowedClassesRequest` | Not recovered | 425341 : 694438 |
 | `POST` | `/vizportal/api/web/v1/getAllowedResourceActionsForActor` | `GetAllowedResourceActionsForActorRequest` | Not recovered | 932743 : 3859198 |
+| `POST` | `/vizportal/api/web/v1/getAllSAMLConfigurations` | `GetAllSAMLConfigurationsRequest` | Not recovered | 168219 : 5772608 |
+| `POST` | `/vizportal/api/web/v1/getAllWorkbookTemplates` | `GetAllWorkbookStartersRequest` | Not recovered | 959873 : 8398408 |
 | `POST` | `/vizportal/api/web/v1/getApiTokens` | `GetApiTokenRequest` | Not recovered | 634452 : 4159361 |
 | `POST` | `/vizportal/api/web/v1/getArchivedContentForUser` | `GetArchivedContentRequest` | Not recovered | 765537 : 3828843 |
 | `POST` | `/vizportal/api/web/v1/getArchivedFieldValues` | `GetArchivedFieldValuesRequest` | Not recovered | 309412 : 3829201 |
 | `POST` | `/vizportal/api/web/v1/getBaasClusterDetails` | `GetBaasClusterDetailsRequest` | `clusterIds` | 110313 : 4678380 |
 | `POST` | `/vizportal/api/web/v1/getBaasEdgePoolsAndClusters` | `GetBaasEdgePoolsRequest` | Not recovered | 618423 : 4678731 |
 | `POST` | `/vizportal/api/web/v1/getBackgroundJobExtendedInfo` | `GetBackgroundJobExtendedInfoRequest` | `backgroundJobId` | 60754 : 412894 |
-| `POST` | `/vizportal/api/web/v1/getBackgroundJobStatistics` | `GetBackgroundJobStatisticsRequest` | `filter` | 150180 : 413293 |
 | `POST` | `/vizportal/api/web/v1/getBackgroundJobs` | `GetBackgroundJobsRequest` | Not recovered | 36753 : 413665 |
+| `POST` | `/vizportal/api/web/v1/getBackgroundJobStatistics` | `GetBackgroundJobStatisticsRequest` | `filter` | 150180 : 413293 |
 | `POST` | `/vizportal/api/web/v1/getBroadcastView` | `GetDetailOfABroadcastRequest` | `viewLuid` | 82094 : 552679 |
 | `POST` | `/vizportal/api/web/v1/getCommonUserOAuthCredential` | `GetCommonUserOAuthCredentialRequest` | `ids` | 459898 : 2032529 |
 | `POST` | `/vizportal/api/web/v1/getContainerForContent` | `GetContainerForContentRequest` | Not recovered | 806824 : 695796 |
@@ -4211,19 +4232,19 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/getCustomizedViewActions` | `GetCustomizedViewActionsRequest` | `id` | 913866 : 8334895 |
 | `POST` | `/vizportal/api/web/v1/getCustomizedViews` | `GetCustomizedViewsRequest` | Not recovered | 771270 : 8335267 |
 | `POST` | `/vizportal/api/web/v1/getDataAlerts` | `GetDataAlertsRequest` | Not recovered | 240244 : 2353387 |
+| `POST` | `/vizportal/api/web/v1/getDatabaseActions` | `GetDatabaseActionsRequest` | `id` | 789422 : 696155 |
+| `POST` | `/vizportal/api/web/v1/getDatabases` | `GetDatabasesRequest` | Not recovered | 286492 : 696491 |
 | `POST` | `/vizportal/api/web/v1/getDataConnectionAuthInfo` | `GetDataConnectionAuthInfoRequest` | Not recovered | 146487 : 2269091 |
 | `POST` | `/vizportal/api/web/v1/getDataConnectionIdsFromDatasources` | `GetDataConnectionIdsFromDatasourcesRequest` | `datasourceIds` | 208988 : 2158250 |
-| `POST` | `/vizportal/api/web/v1/getDataConnectionTypes` | `GetDataConnectionTypesRequest` | Not recovered | 94180 : 2269469 |
 | `POST` | `/vizportal/api/web/v1/getDataConnections` | `GetDataConnectionsRequest` | Not recovered | 524008 : 2269828 |
+| `POST` | `/vizportal/api/web/v1/getDataConnectionTypes` | `GetDataConnectionTypesRequest` | Not recovered | 94180 : 2269469 |
 | `POST` | `/vizportal/api/web/v1/getDataRole` | `WebClientDetailFetcher` | Not recovered | 706942 : 2138538 |
 | `POST` | `/vizportal/api/web/v1/getDataRoleActions` | `GetDataRoleActionsRequest` | `id` | 644741 : 2140608 |
 | `POST` | `/vizportal/api/web/v1/getDataRoles` | `GetDataRolesRequest` | Not recovered | 576108 : 2140944 |
-| `POST` | `/vizportal/api/web/v1/getDatabaseActions` | `GetDatabaseActionsRequest` | `id` | 789422 : 696155 |
-| `POST` | `/vizportal/api/web/v1/getDatabases` | `GetDatabasesRequest` | Not recovered | 286492 : 696491 |
 | `POST` | `/vizportal/api/web/v1/getDatasource` | `WebClientDetailFetcher` | Not recovered | 846873 : 2285027 |
 | `POST` | `/vizportal/api/web/v1/getDatasourceActions` | `GetDatasourceActionsRequest` | `id` | 653325 : 2158681 |
-| `POST` | `/vizportal/api/web/v1/getDatasourceVersions` | `GetDatasourceVersionsRequest` | Not recovered | 455460 : 3892356 |
 | `POST` | `/vizportal/api/web/v1/getDatasources` | `GetDatasourcesRequest` | Not recovered | 864788 : 2159029 |
+| `POST` | `/vizportal/api/web/v1/getDatasourceVersions` | `GetDatasourceVersionsRequest` | Not recovered | 455460 : 3892356 |
 | `POST` | `/vizportal/api/web/v1/getDefaultIdentityPoolDescription` | `GetDefaultIdentityPoolDescriptionRequest` | Not recovered | 910978 : 279599 |
 | `POST` | `/vizportal/api/web/v1/getDependentDataSources` | `GetDependentDataSourcesRequest` | `dataSourceId` | 513628 : 2159366 |
 | `POST` | `/vizportal/api/web/v1/getDestinationProjects` | `GetDestinationProjectsRequest` | Not recovered | 727867 : 3541621 |
@@ -4249,9 +4270,9 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/getFlowInputSteps` | `GetFlowInputStepsRequest` | `flowId` | 847840 : 2893572 |
 | `POST` | `/vizportal/api/web/v1/getFlowOutputStepRuns` | `GetFlowOutputStepRunsRequest` | Not recovered | 273110 : 2893917 |
 | `POST` | `/vizportal/api/web/v1/getFlowOutputSteps` | `GetFlowOutputStepsRequest` | `flowId` | 964347 : 2894272 |
-| `POST` | `/vizportal/api/web/v1/getFlowVersions` | `GetFlowVersionsRequest` | Not recovered | 256308 : 3894230 |
 | `POST` | `/vizportal/api/web/v1/getFlows` | `GetFlowsRequest` | Not recovered | 924284 : 2894595 |
 | `POST` | `/vizportal/api/web/v1/getFlowsWithRunPermissions` | `GetFlowsWithRunPermissionsRequest` | Not recovered | 998529 : 2894914 |
+| `POST` | `/vizportal/api/web/v1/getFlowVersions` | `GetFlowVersionsRequest` | Not recovered | 256308 : 3894230 |
 | `POST` | `/vizportal/api/web/v1/getGeocodingTasks` | `GetGeocodingTasksRequest` | Not recovered | 976362 : 2976335 |
 | `POST` | `/vizportal/api/web/v1/getGroup` | `GetGroupDetailsRequest` | Not recovered | 461696 : 7828633 |
 | `POST` | `/vizportal/api/web/v1/getGroups` | `GetGroupsRequest` | Not recovered | 433621 : 7828939 |
@@ -4298,11 +4319,11 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/getPublishedConnection` | `WebClientDetailFetcher` | Not recovered | 301151 : 3734373 |
 | `POST` | `/vizportal/api/web/v1/getPublishedConnectionActions` | `GetPublishedConnectionActionsRequest` | `id` | 717957 : 3748930 |
 | `POST` | `/vizportal/api/web/v1/getPublishedConnectionColumns` | `GetPublishedConnectionColumnsRequest` | Not recovered | 307953 : 3749344 |
+| `POST` | `/vizportal/api/web/v1/getPublishedConnections` | `GetPublishedConnectionsRequest` | Not recovered | 241797 : 3749741 |
 | `POST` | `/vizportal/api/web/v1/getPublishedConnectionTable` | `WebClientDetailFetcher` | Not recovered | 34165 : 3785782 |
 | `POST` | `/vizportal/api/web/v1/getPublishedConnectionTableActions` | `GetPublishedConnectionTableActionsRequest` | `id` | 904802 : 3793565 |
 | `POST` | `/vizportal/api/web/v1/getPublishedConnectionTables` | `GetPublishedConnectionTablesRequest` | Not recovered | 273865 : 3793997 |
 | `POST` | `/vizportal/api/web/v1/getPublishedConnectionVersions` | `GetPublishedConnectionVersionsRequest` | Not recovered | 450210 : 3895904 |
-| `POST` | `/vizportal/api/web/v1/getPublishedConnections` | `GetPublishedConnectionsRequest` | Not recovered | 241797 : 3749741 |
 | `POST` | `/vizportal/api/web/v1/getRecommendations` | `GetRecommendedViewsRequest` | Not recovered | 133999 : 3823585 |
 | `POST` | `/vizportal/api/web/v1/getRemainingUserQuota` | `GetRemainingUserQuotaRequest` | Not recovered | 112680 : 8106427 |
 | `POST` | `/vizportal/api/web/v1/getRemoteRefreshAgents` | `GetRemoteRefreshAgentsRequest` | `withContent` | 489677 : 2479137 |
@@ -4310,9 +4331,9 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/getResourceGovernanceServerSettings` | `GetResourceGovernanceServerSettingsRequest` | Not recovered | 760311 : 4050551 |
 | `POST` | `/vizportal/api/web/v1/getResourceGovernanceSiteSettings` | `GetResourceGovernanceSiteSettingsRequest` | Not recovered | 760311 : 4049943 |
 | `POST` | `/vizportal/api/web/v1/getRoutingRules` | `GetRoutingFiltersRequest` | Not recovered | 199695 : 4453390 |
-| `POST` | `/vizportal/api/web/v1/getRunFlowTaskSubscriptionFlow` | `GetRunFlowTaskSubscriptionFlowRequest` | `taskId` | 379298 : 2896088 |
 | `POST` | `/vizportal/api/web/v1/getRunFlowTasks` | `GetRunFlowTasksRequest` | Not recovered | 90187 : 2896527 |
 | `POST` | `/vizportal/api/web/v1/getRunFlowTasksForServer` | `GetRunFlowTasksForServerRequest` | Not recovered | 90187 : 2896742 |
+| `POST` | `/vizportal/api/web/v1/getRunFlowTaskSubscriptionFlow` | `GetRunFlowTaskSubscriptionFlowRequest` | `taskId` | 379298 : 2896088 |
 | `POST` | `/vizportal/api/web/v1/getScheduledNotifications` | `GetTabcldNotificationsRequest` | `location`, `scope` | 187429 : 7411998 |
 | `POST` | `/vizportal/api/web/v1/getSchedules` | `GetSchedulesRequest` | Not recovered | 821370 : 4043362 |
 | `POST` | `/vizportal/api/web/v1/getScimContext` | `GetScimContextRequest` | Not recovered | 325441 : 5774060 |
@@ -4343,16 +4364,16 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/getSiteNames` | `GetSiteNamesRequest` | Not recovered | 406096 : 6002451 |
 | `POST` | `/vizportal/api/web/v1/getSiteNamesAcrossAllPods` | `GetSiteNamesAcrossAllPodsRequest` | `page` | 494172 : 6002092 |
 | `POST` | `/vizportal/api/web/v1/getSiteRemoteAgentsConnectionStatus` | `GetSiteRemoteAgentsConnectionStatusRequest` | Not recovered | 507384 : 4454185 |
+| `POST` | `/vizportal/api/web/v1/getSites` | `GetSitesRequest` | `page` | 859511 : 6003171 |
 | `POST` | `/vizportal/api/web/v1/getSiteSAMLAuthSettingForEmbeddedViews` | `GetSiteSAMLAuthSettingForEmbeddedViewsRequest` | Not recovered | 543035 : 5774429 |
 | `POST` | `/vizportal/api/web/v1/getSiteSAMLConfiguration` | `GetSiteSAMLConfigurationViewModelRequest` | Not recovered | 738822 : 5775274 |
 | `POST` | `/vizportal/api/web/v1/getSiteSamlLoginInfo` | `GetSiteSamlLoginInfoRequest` | Not recovered | 709073 : 350676 |
+| `POST` | `/vizportal/api/web/v1/getSitesAndTenantsAcrossAllPods` | `GetSitesAndTenantsAcrossAllPodsRequest` | Not recovered | 894773 : 6002795 |
 | `POST` | `/vizportal/api/web/v1/getSiteScimConfiguration` | `GetSiteScimConfigurationRequest` | Not recovered | 103328 : 5776088 |
 | `POST` | `/vizportal/api/web/v1/getSiteSettingsForServerAdmin` | `GetSiteSettingsForServerAdminRequest` | `id` | 754239 : 4301726 |
 | `POST` | `/vizportal/api/web/v1/getSiteSettingsForSiteAdmin` | `GetSiteSettingsForSiteAdminRequest` | `id` | 272469 : 4302131 |
 | `POST` | `/vizportal/api/web/v1/getSiteUsers` | `GetSiteUsersRequest` | Not recovered | 658213 : 8108290 |
 | `POST` | `/vizportal/api/web/v1/getSiteUsersWithToken` | `GetSiteUsersWithTokenRequest` | Not recovered | 404528 : 8108634 |
-| `POST` | `/vizportal/api/web/v1/getSites` | `GetSitesRequest` | `page` | 859511 : 6003171 |
-| `POST` | `/vizportal/api/web/v1/getSitesAndTenantsAcrossAllPods` | `GetSitesAndTenantsAcrossAllPodsRequest` | Not recovered | 894773 : 6002795 |
 | `POST` | `/vizportal/api/web/v1/getSmbVolumeDetails` | `GetSmbVolumeDetailsRequest` | Not recovered | 607683 : 4679883 |
 | `POST` | `/vizportal/api/web/v1/getSubscriptions` | `GetSubscriptionsRequest` | Not recovered | 672744 : 7400224 |
 | `POST` | `/vizportal/api/web/v1/getSuspendedDataAlertNotificationSetting` | `GetSuspendedDataAlertSettingRequest` | Not recovered | 470485 : 2353730 |
@@ -4367,16 +4388,16 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/getUserAlertCount` | `GetUserAlertCountRequest` | Not recovered | 372665 : 2354142 |
 | `POST` | `/vizportal/api/web/v1/getUserAlertList` | `GetUserAlertListRequest` | Not recovered | 310978 : 2354496 |
 | `POST` | `/vizportal/api/web/v1/getUserConnectedDevices` | `GetUserConnectedDevicesRequest` | Not recovered | 431449 : 8108999 |
-| `POST` | `/vizportal/api/web/v1/getUserIdentityConflictTotals` | `GetUserIdentityConflictTotalsRequest` | Not recovered | 708900 : 345578 |
 | `POST` | `/vizportal/api/web/v1/getUserIdentityConflicts` | `GetUserIdentityConflictsRequest` | Not recovered | 792363 : 345977 |
+| `POST` | `/vizportal/api/web/v1/getUserIdentityConflictTotals` | `GetUserIdentityConflictTotalsRequest` | Not recovered | 708900 : 345578 |
 | `POST` | `/vizportal/api/web/v1/getUserIdentityMigrationBackgroundJob` | `GetUserIdentityMigrationBackgroundJobRequest` | Not recovered | 723263 : 346401 |
 | `POST` | `/vizportal/api/web/v1/getUserIdentityMigrationProgress` | `GetUserIdentityMigrationProgressRequest` | Not recovered | 595977 : 346867 |
 | `POST` | `/vizportal/api/web/v1/getUserNames` | `GetUserNamesRequest` | Not recovered | 682119 : 8109350 |
 | `POST` | `/vizportal/api/web/v1/getUserNotifications` | `GetUserNotificationsRequest` | Not recovered | 111255 : 8179752 |
 | `POST` | `/vizportal/api/web/v1/getUserRefreshTokenCount` | `GetUserRefreshTokenCountRequest` | Not recovered | 663910 : 8109681 |
+| `POST` | `/vizportal/api/web/v1/getUsers` | `GetUsersRequest` | Not recovered | 413970 : 8110028 |
 | `POST` | `/vizportal/api/web/v1/getUserSelectableTimeZones` | `GetUserSelectableTimeZonesRequest` | Not recovered | 358677 : 8298807 |
 | `POST` | `/vizportal/api/web/v1/getUserSettings` | `GetUserSettingsRequest` | Not recovered | 822567 : 8299176 |
-| `POST` | `/vizportal/api/web/v1/getUsers` | `GetUsersRequest` | Not recovered | 413970 : 8110028 |
 | `POST` | `/vizportal/api/web/v1/getUsersForDataAlert` | `GetUsersForDataAlertRequest` | Not recovered | 457870 : 2354835 |
 | `POST` | `/vizportal/api/web/v1/getUsersGroupMembership` | `GetUsersGroupMembershipRequest` | `userIds` | 378233 : 7829256 |
 | `POST` | `/vizportal/api/web/v1/getUsersSiteRoles` | `GetUsersSiteRolesRequest` | `ids` | 901701 : 8110329 |
@@ -4390,8 +4411,8 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/getWorkbook` | `WebClientDetailFetcher` | Not recovered | 355822 : 8447663 |
 | `POST` | `/vizportal/api/web/v1/getWorkbookActions` | `GetWorkbookActionsRequest` | `id` | 654527 : 8392461 |
 | `POST` | `/vizportal/api/web/v1/getWorkbookDataFreshnessPolicy` | `WebClientDetailFetcher` | Not recovered | 355822 : 8447766 |
-| `POST` | `/vizportal/api/web/v1/getWorkbookVersions` | `GetWorkbookVersionsRequest` | Not recovered | 695596 : 3897877 |
 | `POST` | `/vizportal/api/web/v1/getWorkbooks` | `GetWorkbooksRequest` | `filter`, `page` | 227177 : 8392797 |
+| `POST` | `/vizportal/api/web/v1/getWorkbookVersions` | `GetWorkbookVersionsRequest` | Not recovered | 695596 : 3897877 |
 | `POST` | `/vizportal/api/web/v1/hasSiteLicensingConsumptionInfo` | `HasSiteLicensingConsumptionInfoRequest` | Not recovered | 826434 : 3175386 |
 | `POST` | `/vizportal/api/web/v1/hasUnseenNotifications` | `CheckHasUnseenUserNotificationsRequest` | Not recovered | 338601 : 8178308 |
 | `POST` | `/vizportal/api/web/v1/hideRecommendation` | `HideRecommendationRequest` | `objectId`, `objectType` | 65275 : 3823930 |
@@ -4436,8 +4457,8 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/removeIdentityProvider` | `RemoveIdentityProviderRequest` | Not recovered | 52944 : 5776838 |
 | `POST` | `/vizportal/api/web/v1/removeTagsFromDatasources` | `RemoveTagsFromDatasourcesRequest` | `ids`, `tags` | 107144 : 2162458 |
 | `POST` | `/vizportal/api/web/v1/removeTagsFromFlows` | `RemoveTagsFromFlowsRequest` | `ids`, `tags` | 346864 : 2897214 |
-| `POST` | `/vizportal/api/web/v1/removeTagsFromPublishedConnectionTables` | `RemoveTagsFromPublishedConnectionTablesRequest` | `ids`, `tags` | 117176 : 3794533 |
 | `POST` | `/vizportal/api/web/v1/removeTagsFromPublishedConnections` | `RemoveTagsFromPublishedConnectionsRequest` | `ids`, `tags` | 417713 : 3750247 |
+| `POST` | `/vizportal/api/web/v1/removeTagsFromPublishedConnectionTables` | `RemoveTagsFromPublishedConnectionTablesRequest` | `ids`, `tags` | 117176 : 3794533 |
 | `POST` | `/vizportal/api/web/v1/removeTagsFromViews` | `RemoveTagsFromViewsRequest` | `ids`, `tags` | 256365 : 7430334 |
 | `POST` | `/vizportal/api/web/v1/removeTagsFromWorkbooks` | `RemoveTagsFromWorkbooksRequest` | `ids`, `tags` | 404235 : 8394983 |
 | `POST` | `/vizportal/api/web/v1/removeUsersFromDataAlerts` | `RemoveUsersFromDataAlertsRequest` | `dataAlertIds`, `userIds` | 783034 : 2355200 |
@@ -4473,8 +4494,8 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/runExtractRefreshesOnWorkbooks` | `RunExtractRefreshesOnWorkbooksRequest` | `ids`, `type` | 209657 : 8397997 |
 | `POST` | `/vizportal/api/web/v1/runExtractTasks` | `RunExtractTasksRequest` | `ids` | 541219 : 2568201 |
 | `POST` | `/vizportal/api/web/v1/runFlowOnOutputSteps` | `RunFlowOnOutputStepsRequest` | `flowId`, `flowOutputStepIds`, `flowRunSpecOutputStepParams`, `parameterParams` | 672668 : 2898535 |
-| `POST` | `/vizportal/api/web/v1/runFlowTasks` | `RunFlowTasksRequest` | `ids` | 665532 : 2898206 |
 | `POST` | `/vizportal/api/web/v1/runFlows` | `RunFlowsRequest` | `ids`, `isRunAllIncremental`, `runFlowParams` | 683547 : 2898870 |
+| `POST` | `/vizportal/api/web/v1/runFlowTasks` | `RunFlowTasksRequest` | `ids` | 665532 : 2898206 |
 | `POST` | `/vizportal/api/web/v1/runLinkedTasks` | `RunLinkedTasksRequest` | `ids` | 650929 : 3234190 |
 | `POST` | `/vizportal/api/web/v1/runSchedules` | `RunSchedulesRequest` | `ids` | 369580 : 4021537 |
 | `POST` | `/vizportal/api/web/v1/runServerSchedules` | `RunServerSchedulesRequest` | `ids` | 190839 : 4021862 |
@@ -4486,8 +4507,8 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/setContentControlledPermissions` | `SetContentControlledPermissionsRequest` | Not recovered | 763804 : 3439948 |
 | `POST` | `/vizportal/api/web/v1/setCustomizedViewsOwner` | `SetCustomizedViewsOwnerRequest` | `ids`, `ownerId` | 741406 : 8335622 |
 | `POST` | `/vizportal/api/web/v1/setDataAlertsOwner` | `SetDataAlertsOwnerRequest` | `ids`, `ownerId` | 354669 : 2355910 |
-| `POST` | `/vizportal/api/web/v1/setDataRolesOwner` | `SetDataRolesOwnerRequest` | `ids`, `ownerId` | 873791 : 2142027 |
 | `POST` | `/vizportal/api/web/v1/setDatabasesContact` | `SetDatabasesContactRequest` | Not recovered | 725050 : 698249 |
+| `POST` | `/vizportal/api/web/v1/setDataRolesOwner` | `SetDataRolesOwnerRequest` | `ids`, `ownerId` | 873791 : 2142027 |
 | `POST` | `/vizportal/api/web/v1/setDatasourceAskDataSettings` | `SetDatasourceAskDataSettingsRequest` | Not recovered | 807649 : 2164068 |
 | `POST` | `/vizportal/api/web/v1/setDatasourceDescription` | `SetDatasourceDescriptionRequest` | `description`, `id` | 276428 : 2164465 |
 | `POST` | `/vizportal/api/web/v1/setDatasourceRefreshMode` | `SetDatasourceRefreshModeRequest` | `id`, `refreshMode` | 990208 : 2164863 |
@@ -4495,8 +4516,8 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/setDatasourceRemoteAgentReservation` | `SetDatasourceRemoteAgentReservationRequest` | Not recovered | 565175 : 2165643 |
 | `POST` | `/vizportal/api/web/v1/setDatasourceRemoteExpectedRefreshDuration` | `UpdateRemoteRefreshExpectedDurationRequest` | `expectedRefreshDuration`, `id` | 62078 : 2480004 |
 | `POST` | `/vizportal/api/web/v1/setDatasourceRemoteQueryAgent` | `SetDatasourceRemoteQueryAgentRequest` | Not recovered | 206799 : 2166076 |
-| `POST` | `/vizportal/api/web/v1/setDatasourceUsingRemoteQueryAgent` | `SetDatasourceUsingRemoteQueryAgentRequest` | `id` | 58105 : 2166494 |
 | `POST` | `/vizportal/api/web/v1/setDatasourcesOwner` | `SetDatasourcesOwnerRequest` | `ids`, `ownerId` | 446752 : 2166905 |
+| `POST` | `/vizportal/api/web/v1/setDatasourceUsingRemoteQueryAgent` | `SetDatasourceUsingRemoteQueryAgentRequest` | `id` | 58105 : 2166494 |
 | `POST` | `/vizportal/api/web/v1/setDisplayTabs` | `SetDisplayTabsRequest` | `displayTabs`, `ids` | 147256 : 8397213 |
 | `POST` | `/vizportal/api/web/v1/setEnabledLinkedTaskStatusForSchedules` | `SetEnabledLinkedTaskStatusForSchedulesRequest` | `enabled`, `ids` | 609596 : 3234559 |
 | `POST` | `/vizportal/api/web/v1/setEnabledStatusForSchedules` | `SetEnabledStatusForSchedulesRequest` | `enabled`, `ids` | 386914 : 4022233 |
@@ -4520,9 +4541,9 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/setProjectsOwner` | `SetProjectsOwnerRequest` | `ids`, `ownerId` | 485995 : 3545266 |
 | `POST` | `/vizportal/api/web/v1/setPublishedConnectionDescription` | `SetPublishedConnectionDescriptionRequest` | Not recovered | 826235 : 3751651 |
 | `POST` | `/vizportal/api/web/v1/setPublishedConnectionName` | `SetPublishedConnectionNameRequest` | `id`, `name` | 765569 : 3752070 |
+| `POST` | `/vizportal/api/web/v1/setPublishedConnectionsOwner` | `SetPublishedConnectionsOwnerRequest` | `ids`, `ownerId` | 895249 : 3752467 |
 | `POST` | `/vizportal/api/web/v1/setPublishedConnectionTableDescription` | `SetPublishedConnectionTableDescriptionRequest` | Not recovered | 389143 : 3795013 |
 | `POST` | `/vizportal/api/web/v1/setPublishedConnectionTableName` | `SetPublishedConnectionTableNameRequest` | `id`, `name` | 333874 : 3795462 |
-| `POST` | `/vizportal/api/web/v1/setPublishedConnectionsOwner` | `SetPublishedConnectionsOwnerRequest` | `ids`, `ownerId` | 895249 : 3752467 |
 | `POST` | `/vizportal/api/web/v1/setRunFlowTaskOutputSteps` | `SetRunFlowTaskOutputStepsRequest` | `flowOutputStepIds`, `flowRunSpecOutputStepParams`, `id`, `isRunAllIncremental`, `parameterParams`, `runAllOutputs` | 204453 : 2900558 |
 | `POST` | `/vizportal/api/web/v1/setRunFlowTasksPriority` | `SetRunFlowTasksPriorityRequest` | `ids`, `priority` | 874054 : 2900941 |
 | `POST` | `/vizportal/api/web/v1/setRunFlowTasksSchedule` | `SetRunFlowTasksScheduleRequest` | `ids`, `scheduleId` | 837154 : 2901333 |
@@ -4537,11 +4558,11 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/setSiteSAMLAuthSettingForEmbeddedViews` | `SetSiteSAMLAuthSettingForEmbeddedViewsRequest` | `authSetting`, `idpConfigurationId` | 929800 : 5778511 |
 | `POST` | `/vizportal/api/web/v1/setSiteSAMLEnabled` | `SetSiteSAMLEnabledRequest` | `enable`, `idpConfigurationId` | 710998 : 5778934 |
 | `POST` | `/vizportal/api/web/v1/setSmbVolumeForPool` | `SetSmbVolumesRequest` | Not recovered | 240503 : 4680870 |
-| `POST` | `/vizportal/api/web/v1/setSubscriptionSubject` | `SetSubscriptionSubjectRequest` | `id`, `subject` | 929079 : 7402209 |
 | `POST` | `/vizportal/api/web/v1/setSubscriptionsDataCondition` | `SetSubscriptionsDataConditionRequest` | `dataConditionType`, `ids` | 838707 : 7401812 |
 | `POST` | `/vizportal/api/web/v1/setSubscriptionsFormat` | `SetSubscriptionsFormatRequest` | Not recovered | 757774 : 7402591 |
 | `POST` | `/vizportal/api/web/v1/setSubscriptionsSchedule` | `SetSubscriptionsFrequencyRequest` | `ids`, `scheduleId` | 437873 : 7402964 |
 | `POST` | `/vizportal/api/web/v1/setSubscriptionsSelfServiceSchedule` | `SetSelfServiceSubscriptionsFrequencyRequest` | `ids`, `schedule` | 701418 : 7401376 |
+| `POST` | `/vizportal/api/web/v1/setSubscriptionSubject` | `SetSubscriptionSubjectRequest` | `id`, `subject` | 929079 : 7402209 |
 | `POST` | `/vizportal/api/web/v1/setTablesContact` | `SetTablesContactRequest` | Not recovered | 494315 : 698592 |
 | `POST` | `/vizportal/api/web/v1/setUserAdminProfileBySites` | `SetUserAdminProfileBySitesRequest` | Not recovered | 469563 : 165452 |
 | `POST` | `/vizportal/api/web/v1/setUsersAdminProfile` | `SetUsersAdminProfileRequest` | `adminProfileLuid`, `userLuids` | 32846 : 8111836 |
@@ -4561,9 +4582,9 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/updateBaasEdgePool` | `UpdateBaasEdgePoolRequest` | Not recovered | 180489 : 4682056 |
 | `POST` | `/vizportal/api/web/v1/updateBaasPoolServiceTokens` | `UpdateBaasPoolServiceTokensRequest` | Not recovered | 358655 : 4682409 |
 | `POST` | `/vizportal/api/web/v1/updateBooleanServerSetting` | `UpdateBooleanServerSettingRequest` | `setting`, `value` | 311088 : 4299787 |
-| `POST` | `/vizportal/api/web/v1/updateConnectionUsingRemoteQueryAgent` | `UpdateConnectionUsingRemoteQueryAgentRequest` | Not recovered | 41196 : 2270208 |
 | `POST` | `/vizportal/api/web/v1/updateConnections` | `UpdateConnectionsRequest` | Not recovered | 732222 : 2270625 |
 | `POST` | `/vizportal/api/web/v1/updateConnectionsOAuth` | `UpdateConnectionsOAuthRequest` | `clearWorkgroupAuthMode`, `ids`, `keychainEntryId`, `usingRemoteQueryAgent` | 833693 : 2033883 |
+| `POST` | `/vizportal/api/web/v1/updateConnectionUsingRemoteQueryAgent` | `UpdateConnectionUsingRemoteQueryAgentRequest` | Not recovered | 41196 : 2270208 |
 | `POST` | `/vizportal/api/web/v1/updateDisplayMode` | `UpdateDisplayModeRequest` | `displayMode` | 301045 : 7061305 |
 | `POST` | `/vizportal/api/web/v1/updateEdgePool` | `UpdateEdgePoolRequest` | Not recovered | 974316 : 4454777 |
 | `POST` | `/vizportal/api/web/v1/updateExpiredPassword` | `UpdateExpiredPasswordRequest` | Not recovered | 574776 : 351797 |
@@ -4607,12 +4628,12 @@ For a listed method `name`, the default request is `POST /vizportal/api/web/v1/n
 | `POST` | `/vizportal/api/web/v1/updateUserDisplayName` | `UpdateUserDisplayNameRequest` | Not recovered | 806446 : 8303498 |
 | `POST` | `/vizportal/api/web/v1/updateUserEmail` | `UpdateUserEmailRequest` | Not recovered | 881023 : 8303847 |
 | `POST` | `/vizportal/api/web/v1/updateUserLanguage` | `UpdateUserLanguageRequest` | Not recovered | 724556 : 8304178 |
-| `POST` | `/vizportal/api/web/v1/updateUserLocalTimeZoneData` | `UpdateUserLocalTimeZoneDataRequest` | Not recovered | 737343 : 8304539 |
 | `POST` | `/vizportal/api/web/v1/updateUserLocale` | `UpdateUserLocaleRequest` | Not recovered | 220369 : 8304914 |
-| `POST` | `/vizportal/api/web/v1/updateUserStartPage` | `UpdateUserStartPageRequest` | Not recovered | 491789 : 8305251 |
+| `POST` | `/vizportal/api/web/v1/updateUserLocalTimeZoneData` | `UpdateUserLocalTimeZoneDataRequest` | Not recovered | 737343 : 8304539 |
 | `POST` | `/vizportal/api/web/v1/updateUsersAdminStatus` | `UpdateUsersAdminStatusRequest` | `admin`, `userIds` | 54539 : 8113018 |
 | `POST` | `/vizportal/api/web/v1/updateUsersGroupMembership` | `UpdateUsersGroupMembershipRequest` | `addToGroupIds`, `removeFromGroupIds`, `userIds` | 921447 : 8113393 |
 | `POST` | `/vizportal/api/web/v1/updateUsersSiteRole` | `UpdateUsersSiteRoleRequest` | `siteRole`, `userIds` | 515677 : 8113770 |
+| `POST` | `/vizportal/api/web/v1/updateUserStartPage` | `UpdateUserStartPageRequest` | Not recovered | 491789 : 8305251 |
 | `POST` | `/vizportal/api/web/v1/updateViewerControlledTheme` | `UpdateViewerControlledThemeRequest` | Not recovered | 797152 : 8305616 |
 | `POST` | `/vizportal/api/web/v1/updateViewerControlledVizTheme` | `UpdateViewerControlledVizThemeRequest` | Not recovered | 873365 : 8306019 |
 | `POST` | `/vizportal/api/web/v1/updateWorkbookDataFreshnessPolicy` | `UpdateDataFreshnessPolicyRequest` | `cachingPolicyType`, `daysStringCsv`, `deletePolicy`, `intervalInMinutes`, `refreshTimeOfDay`, `timezoneId`, `workbookId` | 985534 : 2085057 |
@@ -4663,10 +4684,10 @@ Other recovered query keys, kept separately from body fields:
 | --- | --- |
 | `/api/connections/{connectionId}/schemas` and `/schemas/{databaseId}/tables` | `q`, `t` |
 | `/api/flows/search` | `name`, `projectLuid` |
-| GET and POST `/api/flows/versioning` | `localFile` |
-| Versioning `downgrade`, `forceDowngrade`, `incompatibleNodeIdsAndFeatureNames`, `softwareVersionCompatibility`, `softwareVersionCompatibleFeatures` | `softwareVersion` |
 | `/api/vizportalApi/checkCompatibility` | `serverHost` |
 | `/api/vizportalApi/trials` | `trialType` |
+| GET and POST `/api/flows/versioning` | `localFile` |
+| Versioning `downgrade`, `forceDowngrade`, `incompatibleNodeIdsAndFeatureNames`, `softwareVersionCompatibility`, `softwareVersionCompatibleFeatures` | `softwareVersion` |
 
 CRMA folder/dataset callers also use a conditional query builder whose keys were not resolved. Polling's `traceLabel` is a client logging option, not a GET body or query field. These keys are call-site observations, not complete schemas.
 
@@ -4748,8 +4769,8 @@ HTTP method alone does not establish safety: the shared bundle's GET `/api/prepP
 | `POST` | `/api/loomDocValidation` | `issueFlowMetadataRequest` | `filePath`, `loomDoc`, `validateOutputOverwriteStatus`, `outputNodesToValidate`, `parameterOverrides` | Shared / unknown | 66117 : 7883916 |
 | `GET` | `/api/mruFlows` | `issueGetMruFlowsListRequest` | Not recovered | Native candidate | 91374 : 7932913 |
 | `POST` | `/api/mruFlows` | `issuePersistMruFlowsListRequest` | Not recovered | Native candidate | 91374 : 7932739 |
-| `POST` | `/api/nodeValidation` | `issueNodeValidationRequest` | `filePath`, `nodePath`, `loomDoc` | Shared / unknown | 79248 : 7925006 |
 | `POST` | `/api/nodes/load` | `loadInputNodeWithSpinner` | `parameterScope`, `baseConnectionId`, `node`, `connectionAttrs`, `avoidNewSelection`, `localFlowFilePath` | Shared / unknown | 40058 : 7740367 |
+| `POST` | `/api/nodeValidation` | `issueNodeValidationRequest` | `filePath`, `nodePath`, `loomDoc` | Shared / unknown | 79248 : 7925006 |
 | `POST` | `/api/oauth/authenticate` | `callAuthenticate` | `connectionClass`, `connectionAttrs`, `shouldReturnAccessToken` | Shared / unknown | 79039 : 6539373 |
 | `DELETE` | `/api/oauth/cancelAuthenticationDesktop` | `callCancelAuthenticationDesktop` | Not recovered | Explicit Desktop | 79039 : 6539460 |
 | `GET` | `/api/oauth/listOAuthCredentialsDesktop` | `getServerSavedCredentials` | Not recovered | Explicit Desktop | 49602 : 8471187 |
@@ -4850,8 +4871,8 @@ The VizPortal `TAG` transport (module `893645`) prepends `/services/` and provid
 | `GET` | `/content-exploration/search` | `page`, `limit`, `includeDiagnostics`, `terms`, `filter`, `order_by`, `fields`, `template` | Not recovered | [content-search.js](https://prod-apsoutheast-a.online.tableau.com/content-exploration/search-microview/search-microview.min.js?version=v1.152.0); 372 : 1590350 |
 | `GET` | `/content-exploration/suggestions` | Not recovered | Not recovered | [content-omnibox.js](https://prod-apsoutheast-a.online.tableau.com/content-exploration/omnibox-microview/omnibox-microview.min.js?version=v1.137.2); 19 : 53544 |
 | `POST` | `/services/internal-lens/lenses` | Not recovered | Not recovered | [vizportal.js](https://prod-apsoutheast-a.online.tableau.com/vizportal.js?6cddd6c179d2127e14f6); 381212 : 3146095 |
-| `PATCH` | `/services/monolith-lens/lenses/{n}` | Not recovered | `lens` | [vizportal.js](https://prod-apsoutheast-a.online.tableau.com/vizportal.js?6cddd6c179d2127e14f6); 381212 : 3145724 |
 | `GET` | `/services/monolith-lens/lenses/permissions` | `lensId` | Not recovered | [vizportal.js](https://prod-apsoutheast-a.online.tableau.com/vizportal.js?6cddd6c179d2127e14f6); 381212 : 3145363 |
+| `PATCH` | `/services/monolith-lens/lenses/{n}` | Not recovered | `lens` | [vizportal.js](https://prod-apsoutheast-a.online.tableau.com/vizportal.js?6cddd6c179d2127e14f6); 381212 : 3145724 |
 | `PATCH` | `/services/semantic-model/data-roles/{e}` | Not recovered | Not recovered | [vizportal.js](https://prod-apsoutheast-a.online.tableau.com/vizportal.js?6cddd6c179d2127e14f6); 928645 : 2094135 |
 | `GET` | `/services/semantic-model/data-roles/{e}/value-concepts` | `next_page_token`, `page_size` | Not recovered | [vizportal.js](https://prod-apsoutheast-a.online.tableau.com/vizportal.js?6cddd6c179d2127e14f6); 48112 : 2093699 |
 | `PUT` | `/services/semantic-model/data-roles/{e}/value-concepts` | Not recovered | `value_concepts` | [vizportal.js](https://prod-apsoutheast-a.online.tableau.com/vizportal.js?6cddd6c179d2127e14f6); 165823 : 2094389 |
@@ -4888,7 +4909,6 @@ The bundle contains **302 distinct named compiled GraphQL query operations**. Th
 | `ConnectToTablesConnectionParams` | `tableId` | `tablesConnection` | `content-search.js`; 1008 : 3578700 |
 | `ConnectToTablesDescription` | `tableId` | `tablesConnection` | `content-search.js`; 1008 : 3582227 |
 | `ConnectToTablesTotalCount` | `tableFilterText`, `connectionTypeFilterText`, `hasActiveWarningFilter`, `isCertifiedFilter` | `databaseTablesConnection` | `content-search.js`; 1008 : 3596766 |
-| `DataQualityWarningsInWebAuthoring` | `workbookIds`, `flowIds`, `publishedDatasourceIds`, `databaseServerIds`, `databaseTableIds` | `databaseServersConnection`, `databaseTablesConnection`, `flowsConnection`, `publishedDatasourcesConnection`, `workbooksConnection` | `content-search.js`; 1008 : 3609851 |
 | `Database` | `databaseId` | `databases` | `content-search.js`; 1008 : 3790851 |
 | `DatabaseDownstreamDashboards` | `databaseId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3625157 |
 | `DatabaseDownstreamDashboardsFilteredByTable` | `databaseId`, `tableId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3621813 |
@@ -4912,16 +4932,19 @@ The bundle contains **302 distinct named compiled GraphQL query operations**. Th
 | `DatabaseDownstreamSheetsFilteredByTable` | `databaseId`, `tableId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3693536 |
 | `DatabaseDownstreamTables` | `databaseId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3713273 |
 | `DatabaseDownstreamTablesFilteredByTable` | `databaseId`, `tableId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3699691 |
-| `DatabaseDownstreamVirtualConnectionTables` | `databaseId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3740337 |
-| `DatabaseDownstreamVirtualConnectionTablesFilteredByTable` | `databaseId`, `tableId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3726395 |
 | `DatabaseDownstreamVirtualConnections` | `databaseId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3762774 |
 | `DatabaseDownstreamVirtualConnectionsFilteredByTable` | `databseId`, `tableId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3753797 |
+| `DatabaseDownstreamVirtualConnectionTables` | `databaseId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3740337 |
+| `DatabaseDownstreamVirtualConnectionTablesFilteredByTable` | `databaseId`, `tableId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3726395 |
 | `DatabaseDownstreamWorkbooks` | `databaseId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3774683 |
 | `DatabaseDownstreamWorkbooksFilteredByTable` | `databaseId`, `tableId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3771267 |
 | `DatabaseLineageCounts` | `databaseId`, `pulseInDataCatalogEnabled` | `databases` | `content-search.js`; 1008 : 3786217 |
 | `DatabaseLineageCountsFilteredByTable` | `databaseId`, `tableId`, `pulseInDataCatalogEnabled` | `databases` | `content-search.js`; 1008 : 3777616 |
 | `DatabaseLineageLabels` | `luid` | `databases` | `content-search.js`; 1008 : 4395710 |
 | `DatabaseQueryWithCertifications` | `databaseId` | `databases` | `content-search.js`; 1008 : 3798784 |
+| `Databases` | `first`, `offset`, `textSearch`, `orderBy`, `hasActiveWarning`, `isCertified` | `databasesConnection`, `databasesConnection`, `databasesConnection` | `content-search.js`; 1008 : 3908509 |
+| `DatabasesByIds` | `first`, `offset`, `databaseIds` | `databasesConnection` | `content-search.js`; 1008 : 3920870 |
+| `DatabasesByTag` | `tagName`, `first`, `offset`, `textSearch`, `orderBy`, `hasActiveWarning`, `isCertified` | `tags` | `content-search.js`; 1008 : 3895667 |
 | `DatabaseTable` | `tableId` | `databaseTables` | `content-search.js`; 1008 : 3810576 |
 | `DatabaseTableLineageLabels` | `luid`, `excludeInherited` | `databaseTables` | `content-search.js`; 1008 : 4400184 |
 | `DatabaseTablesById` | `databaseId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3822516 |
@@ -4933,9 +4956,7 @@ The bundle contains **302 distinct named compiled GraphQL query operations**. Th
 | `DatabaseUpstreamFlowsFilteredByTable` | `tableId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 3864031 |
 | `DatabaseUpstreamTables` | `databaseId`, `first`, `offset`, `orderBy` | `databases` | `content-search.js`; 1008 : 3882597 |
 | `DatabaseUpstreamTablesFilteredByTable` | `tableId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 3869513 |
-| `Databases` | `first`, `offset`, `textSearch`, `orderBy`, `hasActiveWarning`, `isCertified` | `databasesConnection`, `databasesConnection`, `databasesConnection` | `content-search.js`; 1008 : 3908509 |
-| `DatabasesByIds` | `first`, `offset`, `databaseIds` | `databasesConnection` | `content-search.js`; 1008 : 3920870 |
-| `DatabasesByTag` | `tagName`, `first`, `offset`, `textSearch`, `orderBy`, `hasActiveWarning`, `isCertified` | `tags` | `content-search.js`; 1008 : 3895667 |
+| `DataQualityWarningsInWebAuthoring` | `workbookIds`, `flowIds`, `publishedDatasourceIds`, `databaseServerIds`, `databaseTableIds` | `databaseServersConnection`, `databaseTablesConnection`, `flowsConnection`, `publishedDatasourcesConnection`, `workbooksConnection` | `content-search.js`; 1008 : 3609851 |
 | `Datasource` | `vizportalUrlId` | `publishedDatasources` | `content-search.js`; 1008 : 4016289 |
 | `DatasourceDownstreamDashboards` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `publishedDatasources` | `content-search.js`; 1008 : 3922820 |
 | `DatasourceDownstreamDatabases` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `publishedDatasources` | `content-search.js`; 1008 : 3925710 |
@@ -4959,8 +4980,8 @@ The bundle contains **302 distinct named compiled GraphQL query operations**. Th
 | `DatasourceUpstreamDatasources` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `publishedDatasources` | `content-search.js`; 1008 : 4027935 |
 | `DatasourceUpstreamFlows` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `publishedDatasources` | `content-search.js`; 1008 : 4031464 |
 | `DatasourceUpstreamTables` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `publishedDatasources` | `content-search.js`; 1008 : 4034234 |
-| `DatasourceUpstreamVirtualConnectionTables` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `publishedDatasources` | `content-search.js`; 1008 : 4047368 |
 | `DatasourceUpstreamVirtualConnections` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `publishedDatasources` | `content-search.js`; 1008 : 4060842 |
+| `DatasourceUpstreamVirtualConnectionTables` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `publishedDatasources` | `content-search.js`; 1008 : 4047368 |
 | `DownstreamDashboardsFilteredByField` | `selectedFieldId`, `first`, `offset`, `orderBy` | `fieldsConnection` | `content-search.js`; 1008 : 4077842 |
 | `DownstreamDatabasesFilteredByField` | `selectedFieldId`, `first`, `offset`, `orderBy` | `fieldsConnection` | `content-search.js`; 1008 : 4080820 |
 | `DownstreamDatasourcesFilteredByField` | `selectedFieldId`, `first`, `offset`, `orderBy` | `fieldsConnection` | `content-search.js`; 1008 : 4091694 |
@@ -5017,10 +5038,10 @@ The bundle contains **302 distinct named compiled GraphQL query operations**. Th
 | `FlowUpstreamFlowsFilteredByFlowOutputField` | `flowVizportalUrlId`, `selectedFlowOutputFieldId`, `first`, `offset`, `orderBy` | `flows` | `content-search.js`; 1008 : 4317537 |
 | `FlowUpstreamTables` | `flowVizportalUrlId`, `first`, `offset`, `orderBy` | `flows` | `content-search.js`; 1008 : 4337461 |
 | `FlowUpstreamTablesFilteredByFlowOutputField` | `flowVizportalUrlId`, `selectedFlowOutputFieldId`, `first`, `offset`, `orderBy` | `flows` | `content-search.js`; 1008 : 4323713 |
-| `FlowUpstreamVirtualConnectionTables` | `flowVizportalUrlId`, `first`, `offset`, `orderBy` | `flows` | `content-search.js`; 1008 : 4364677 |
-| `FlowUpstreamVirtualConnectionTablesFilteredByFlowOutputField` | `flowVizportalUrlId`, `selectedFlowOutputFieldId`, `first`, `offset`, `orderBy` | `flows` | `content-search.js`; 1008 : 4350601 |
 | `FlowUpstreamVirtualConnections` | `flowVizportalUrlId`, `first`, `offset`, `orderBy` | `flows` | `content-search.js`; 1008 : 4387246 |
 | `FlowUpstreamVirtualConnectionsFilteredByFlowOutputField` | `flowVizportalUrlId`, `selectedFlowOutputFieldId`, `first`, `offset`, `orderBy` | `flows` | `content-search.js`; 1008 : 4378123 |
+| `FlowUpstreamVirtualConnectionTables` | `flowVizportalUrlId`, `first`, `offset`, `orderBy` | `flows` | `content-search.js`; 1008 : 4364677 |
+| `FlowUpstreamVirtualConnectionTablesFilteredByFlowOutputField` | `flowVizportalUrlId`, `selectedFlowOutputFieldId`, `first`, `offset`, `orderBy` | `flows` | `content-search.js`; 1008 : 4350601 |
 | `LabelValueDeleteCounts` | `labelValueName` | `dataQualityWarningsConnection`, `genericLabelsConnection` | `content-search.js`; 1008 : 4471442 |
 | `Lens` | `vizportalUrlId` | `lenses` | `content-search.js`; 1008 : 4505524 |
 | `LensDownstreamDashboards` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `lenses` | `content-search.js`; 1008 : 4472637 |
@@ -5035,13 +5056,13 @@ The bundle contains **302 distinct named compiled GraphQL query operations**. Th
 | `LensUpstreamDatasources` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `lenses` | `content-search.js`; 1008 : 4517196 |
 | `LensUpstreamFlows` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `lenses` | `content-search.js`; 1008 : 4520699 |
 | `LensUpstreamTables` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `lenses` | `content-search.js`; 1008 : 4523443 |
-| `LensUpstreamVirtualConnectionTables` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `lenses` | `content-search.js`; 1008 : 4536490 |
 | `LensUpstreamVirtualConnections` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `lenses` | `content-search.js`; 1008 : 4549938 |
+| `LensUpstreamVirtualConnectionTables` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `lenses` | `content-search.js`; 1008 : 4536490 |
 | `MetricLineageLabels` | `luid` | `metrics` | `content-search.js`; 1008 : 4466931 |
-| `PublishedDSDescriptionInheritanceForWebAuth` | `luid` | `publishedDatasources` | `content-search.js`; 1008 : 4070440 |
-| `PublishedDSFieldCount` | `luid` | `publishedDatasources` | `content-search.js`; 1008 : 4069343 |
 | `PublishedDatasourceCustomSql` | `vizportalUrlId` | `publishedDatasources` | `content-search.js`; 1008 : 3601235 |
 | `PublishedDatasourceLineageLabels` | `luid`, `excludeInherited` | `publishedDatasources` | `content-search.js`; 1008 : 4431603 |
+| `PublishedDSDescriptionInheritanceForWebAuth` | `luid` | `publishedDatasources` | `content-search.js`; 1008 : 4070440 |
+| `PublishedDSFieldCount` | `luid` | `publishedDatasources` | `content-search.js`; 1008 : 4069343 |
 | `PublishedWBDescriptionInheritanceForWebAuthQueryGql` | `vizportalUrlId`, `graphqlTableIds` | `workbooks` | `content-search.js`; 1008 : 4073862 |
 | `PublishedWBFieldCount` | `vizportalUrlId` | `workbooks` | `content-search.js`; 1008 : 4072571 |
 | `Site` | Not recovered | `tableauSites` | `content-search.js`; 1008 : 4558717 |
@@ -5069,14 +5090,16 @@ The bundle contains **302 distinct named compiled GraphQL query operations**. Th
 | `TableDownstreamSheetsFilteredByColumn` | `columnId`, `first`, `offset`, `orderBy` | `columns` | `content-search.js`; 1008 : 4636496 |
 | `TableDownstreamTables` | `tableId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4655720 |
 | `TableDownstreamTablesFilteredByColumn` | `tableId`, `columnId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4642149 |
-| `TableDownstreamVirtualConnectionTables` | `tableId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4682725 |
-| `TableDownstreamVirtualConnectionTablesFilteredByColumn` | `tableId`, `columnId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4668828 |
 | `TableDownstreamVirtualConnections` | `tableId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4705081 |
 | `TableDownstreamVirtualConnectionsFilteredByColumn` | `tableId`, `columnId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4696137 |
+| `TableDownstreamVirtualConnectionTables` | `tableId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4682725 |
+| `TableDownstreamVirtualConnectionTablesFilteredByColumn` | `tableId`, `columnId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4668828 |
 | `TableDownstreamWorkbooks` | `tableId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4716941 |
 | `TableDownstreamWorkbooksFilteredByColumn` | `tableId`, `columnId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4713536 |
 | `TableLineageCounts` | `tableId`, `pulseInDataCatalogEnabled` | `tables` | `content-search.js`; 1008 : 4728735 |
 | `TableLineageCountsFilteredByColumn` | `tableId`, `columnId`, `pulseInDataCatalogEnabled` | `tables` | `content-search.js`; 1008 : 4719860 |
+| `Tables` | `first`, `offset`, `textSearch`, `orderBy`, `hasActiveWarning`, `isCertified` | `databaseTablesConnection`, `databaseTablesConnection`, `databaseTablesConnection` | `content-search.js`; 1008 : 4819863 |
+| `TablesByTag` | `tagName`, `first`, `offset`, `textSearch`, `orderBy`, `hasActiveWarning`, `isCertified` | `tags` | `content-search.js`; 1008 : 4804332 |
 | `TableUpstreamDatabases` | `tableId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4753569 |
 | `TableUpstreamDatabasesFilteredByColumn` | `tableId`, `columnId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4742353 |
 | `TableUpstreamDatasources` | `tableId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4768284 |
@@ -5085,15 +5108,13 @@ The bundle contains **302 distinct named compiled GraphQL query operations**. Th
 | `TableUpstreamFlowsFilteredByColumn` | `tableId`, `columnId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4771775 |
 | `TableUpstreamTables` | `tableId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4791277 |
 | `TableUpstreamTablesFilteredByColumn` | `tableId`, `columnId`, `first`, `offset`, `orderBy` | `tables` | `content-search.js`; 1008 : 4777718 |
-| `Tables` | `first`, `offset`, `textSearch`, `orderBy`, `hasActiveWarning`, `isCertified` | `databaseTablesConnection`, `databaseTablesConnection`, `databaseTablesConnection` | `content-search.js`; 1008 : 4819863 |
-| `TablesByTag` | `tagName`, `first`, `offset`, `textSearch`, `orderBy`, `hasActiveWarning`, `isCertified` | `tags` | `content-search.js`; 1008 : 4804332 |
 | `TagsQueryWithFilters` | `first`, `connectionTypeFilter`, `hasActiveWarningFilter`, `isCertifiedFilter`, `isEmbeddedFilter`, `name`, `offset`, `textSearch` | `tagsConnection` | `content-search.js`; 1008 : 4834922 |
 | `UpstreamDatabasesFilteredByField` | `selectedFieldId`, `first`, `offset`, `orderBy` | `fieldsConnection` | `content-search.js`; 1008 : 4839906 |
 | `UpstreamDatasourcesFilteredByField` | `selectedFieldId`, `first`, `offset`, `orderBy` | `fieldsConnection` | `content-search.js`; 1008 : 4850770 |
 | `UpstreamFlowsFilteredByField` | `selectedFieldId`, `first`, `offset`, `orderBy` | `fieldsConnection` | `content-search.js`; 1008 : 4854387 |
 | `UpstreamTablesFilteredByField` | `selectedFieldId`, `first`, `offset`, `orderBy` | `fieldsConnection` | `content-search.js`; 1008 : 4857245 |
-| `UpstreamVirtualConnectionTablesFilteredByField` | `selectedFieldId`, `first`, `offset`, `orderBy` | `fieldsConnection` | `content-search.js`; 1008 : 4870467 |
 | `UpstreamVirtualConnectionsFilteredByField` | `selectedFieldId`, `first`, `offset`, `orderBy` | `fieldsConnection` | `content-search.js`; 1008 : 4883674 |
+| `UpstreamVirtualConnectionTablesFilteredByField` | `selectedFieldId`, `first`, `offset`, `orderBy` | `fieldsConnection` | `content-search.js`; 1008 : 4870467 |
 | `ViewDetailsByPath` | `viewPath` | `views` | `content-search.js`; 1008 : 4892230 |
 | `ViewLabels` | `viewPath` | `views` | `content-search.js`; 1008 : 3607562 |
 | `ViewLineageLabels` | `id` | `views` | `content-search.js`; 1008 : 4441604 |
@@ -5146,14 +5167,14 @@ The bundle contains **302 distinct named compiled GraphQL query operations**. Th
 | `VirtualConnectionTableDownstreamWorkbooksFilteredByColumn` | `vizportalUrlId`, `selectedColumnId`, `first`, `offset`, `orderBy` | `virtualConnectionTables` | `content-search.js`; 1008 : 5054081 |
 | `VirtualConnectionTableLineageCounts` | `vizportalUrlId`, `pulseInDataCatalogEnabled` | `virtualConnectionTables` | `content-search.js`; 1008 : 5067965 |
 | `VirtualConnectionTableLineageCountsFilteredByColumn` | `vizportalUrlId`, `selectedColumnId`, `pulseInDataCatalogEnabled` | `virtualConnectionTables` | `content-search.js`; 1008 : 5060689 |
+| `VirtualConnectionTablesById` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `virtualConnections` | `content-search.js`; 1008 : 5139948 |
+| `VirtualConnectionTablesLineageLabels` | `luid`, `excludeInherited` | `virtualConnectionTables` | `content-search.js`; 1008 : 4414188 |
 | `VirtualConnectionTableUpstreamDatabases` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `virtualConnectionTables` | `content-search.js`; 1008 : 5084670 |
 | `VirtualConnectionTableUpstreamDatabasesFilteredByColumn` | `vizportalUrlId`, `selectedColumnId`, `first`, `offset`, `orderBy` | `virtualConnectionTables` | `content-search.js`; 1008 : 5073251 |
 | `VirtualConnectionTableUpstreamTables` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `virtualConnectionTables` | `content-search.js`; 1008 : 5109168 |
 | `VirtualConnectionTableUpstreamTablesFilteredByColumn` | `vizportalUrlId`, `selectedColumnId`, `first`, `offset`, `orderBy` | `virtualConnectionTables` | `content-search.js`; 1008 : 5095406 |
 | `VirtualConnectionTableUpstreamVirtualConnections` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `virtualConnectionTables` | `content-search.js`; 1008 : 5131504 |
 | `VirtualConnectionTableUpstreamVirtualConnectionsFilteredByColumn` | `vizportalUrlId`, `selectedColumnId`, `first`, `offset`, `orderBy` | `virtualConnectionTables` | `content-search.js`; 1008 : 5122343 |
-| `VirtualConnectionTablesById` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `virtualConnections` | `content-search.js`; 1008 : 5139948 |
-| `VirtualConnectionTablesLineageLabels` | `luid`, `excludeInherited` | `virtualConnectionTables` | `content-search.js`; 1008 : 4414188 |
 | `VirtualConnectionUpstreamDatabases` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `virtualConnections` | `content-search.js`; 1008 : 5164591 |
 | `VirtualConnectionUpstreamDatabasesFilteredByTable` | `vizportalUrlId`, `selectedTableId`, `first`, `offset`, `orderBy` | `virtualConnections` | `content-search.js`; 1008 : 5153191 |
 | `VirtualConnectionUpstreamTables` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `virtualConnections` | `content-search.js`; 1008 : 5189054 |
@@ -5174,8 +5195,8 @@ The bundle contains **302 distinct named compiled GraphQL query operations**. Th
 | `WorkbookUpstreamFlows` | `workbookVizportalUrlId`, `first`, `offset`, `orderBy` | `workbooks` | `content-search.js`; 1008 : 5254535 |
 | `WorkbookUpstreamLenses` | `workbookVizportalUrlId`, `first`, `offset`, `orderBy` | `workbooks` | `content-search.js`; 1008 : 5257306 |
 | `WorkbookUpstreamTables` | `workbookVizportalUrlId`, `first`, `offset`, `orderBy` | `workbooks` | `content-search.js`; 1008 : 5260194 |
-| `WorkbookUpstreamVirtualConnectionTables` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `workbooks` | `content-search.js`; 1008 : 5273276 |
 | `WorkbookUpstreamVirtualConnections` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `workbooks` | `content-search.js`; 1008 : 5286701 |
+| `WorkbookUpstreamVirtualConnectionTables` | `vizportalUrlId`, `first`, `offset`, `orderBy` | `workbooks` | `content-search.js`; 1008 : 5273276 |
 
 </details>
 
@@ -5231,383 +5252,383 @@ These reference tables provide **official documentation evidence**. Specific liv
 
 | Method | Path pattern | Official operation / schema | Doc note |
 | --- | --- | --- | --- |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/lenses/{lens-luid}/permissions` | [Add Ask Data Lens Permissions - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_ask_data_lens_permissions) | Retired |
-| `PUT` | `/api/{api-version}/sites/{site-id}/collections/{collection-id}/permissions` | [Add Collection Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_collection_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/permissions` | [Add Data Source Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_data_source_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}` | [Add Data Source to Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_data_source_to_favorites) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/schedules/{schedule-id}/datasources` | [Add Data Source to Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_data_source_to_schedule) |  |
-| `PUT` | `/api/api-version/sites/site-luid/databases/database-luid/default-permissions/tables` | [Add Default Database Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_database_perms_default) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/workbooks` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/datasources` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/dataroles` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/lenses` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/metrics` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/flows` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/virtualconnections` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/databases` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/tables` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/bridge-domain-maps` | [Add Domain to Pool](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_domain_to_pool) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/permissions` | [Add Flow Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_flow_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/schedules/{schedule-id}/flows` | [Add Flow Task to Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_flow_task_to_schedule) | Cloud caveat |
-| `PUT` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}` | [Add Flow to Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_flow_to_favorites) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}` | [Add Metric to Favorites - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_metric_to_favorites) | Retired |
-| `PUT` | `/api/{api-version}/sites/{site-id}/projects/{project-id}/permissions` | [Add Project Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_project_permissions) |  |
-| `PUT` | `/api/api-version/sites/site-id/favorites/user-id` | [Add Project to Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_project_to_favorites) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules/{routing-rule-id}/projects` | [Add Projects to Routing Rule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_projects_to_routing_rule) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/tags` | [Add Tags to Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_tags_to_data_source) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/views/{view-id}/tags` | [Add Tags to View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_tags_to_view) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/tags` | [Add Tags to Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_tags_to_virtual_connection) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/tags` | [Add Tags to Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_tags_to_workbook) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/dataAlerts/{data-alert-id}/users` | [Add User to Data-Driven Alert](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_user_to_data-driven_alert) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/groups/{group-id}/users` | [Add User to Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_user_to_group) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/users/identityPool` | [Add User to Identity Pool](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_user_to_idpool) | Cloud caveat |
-| `POST` | `/api/{api-version}/sites/{site-id}/users` | [Add User to Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_user_to_site) | Cloud caveat |
-| `PUT` | `/api/api-version/sites/site-id/views/view-id/permissions` | [Add View Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_view_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}` | [Add View to Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_view_to_favorites) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/permissions` | [Add Virtual Connection Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_virtual_connection_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/schedules/{schedule-id}/virtualconnections` | [Add Virtual Connection to Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_virtual_connection_to_schedule) |  |
-| `POST` | `/api/{api-version}/tds/sites/{site-luid}/workcopy/{workcopy-luid}` | [Add Work Copy Elements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_work_copy_elements) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/permissions` | [Add Workbook Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_workbook_permissions) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}` | [Add Workbook to Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_workbook_to_favorites) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/schedules/{schedule-id}/workbooks` | [Add Workbook to Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_workbook_to_schedule) | Cloud caveat |
-| `PUT` | `/api/{api-version}/sites/{site-id}/fileUploads/{upload-session-id}` | [Append to File Upload](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#append_to_file_upload) |  |
-| `PUT` | `/api/{api-version}/schedules` | [Batch Update Schedule State](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#batch_update_schedule_state) | Cloud caveat |
-| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-domain-maps/block-domain` | [Block Domain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#block_domain) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/flows/runs/{flow-run-id}` | [Cancel Flow Run](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#cancel_flow_run) |  |
-| `PUT` | `/api/api-version/sites/site-id/jobs/job-id` | [Cancel Job](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#cancel_job) |  |
-| `POST` | `/api/3.6/sites/<site-id>/webhooks` | [Create a Webhook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_webhook) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/createExtract` | [Create an Extract for a Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_extract_for_datasource) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/bridge-pools` | [Create Bridge Pool](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_bridge_pool) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/tasks/extractRefreshes` | [Create Cloud Extract Refresh Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_cloud_extract_refresh_task) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/tasks/flows` | [Create Cloud Flow Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_cloud_flow_task) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/dataAlerts` | [Create Data Driven Alert](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_data_driven_alert) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/createExtract` | [Create Extracts for Embedded Data Sources in a Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_extracts_for_workbook) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/groups` | [Create Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_group) | Cloud caveat |
-| `POST` | `/api/{api-version}/sites/{site-id}/groupsets` | [Create Group Set](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_group_set) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/site-oidc-configuration` | [Create OpenID Connect Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_openid_connect_configuration) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/projects` | [Create Project](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_project) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules` | [Create Routing Rule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_routing_rule) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/scimConfigurations` | [Create SCIM Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_scim_configuration) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/scimConfigurations/{scim-configuration-id}/apiToken` | [Create SCIM Token](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_scim_token) |  |
-| `POST` | `/api/{api-version}/schedules` | [Create Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_schedule) |  |
-| `POST` | `/api/{api-version}/sites` | [Create Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_site) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/subscriptions` | [Create Subscription](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_subscription) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/settings/mcp` | [Create Tableau MCP Settings for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_tableau_mcp_settings_for_site) |  |
-| `POST` | `/api/{api-version}/tds/sites/{site-luid}/datasource/{datasource-luid}/workcopy` | [Create Work Copy](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_work_copy) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/decrypt-extracts` | [Decrypt Extracts in a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#decrypt_extracts) |  |
-| `DELETE` | `/api/3.6/sites/<site-id>/webhooks/<webhook-id>` | [Delete a Webhook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_webhook) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/lenses/{lens-luid}/permissions/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Ask Data Lens Permission - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_ask_data_lens_permission) | Retired |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/lenses/{lens-luid}/permissions/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Ask Data Lens Permission - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_ask_data_lens_permission) | Retired |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/bridge-clients/{bridge-client-id}` | [Delete Bridge Client](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_bridge_client) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/bridge-pools/{pool-id}` | [Delete Bridge Pool](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_bridge_pool) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/collections/{collection-id}/permissions/groups/{group-id}/{capability-name}/{capability-mode}` | [Delete Collection Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_collection_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/collections/{collection-id}/permissions/users/{user-id}/{capability-name}/{capability-mode}` | [Delete Collection Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_collection_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/customviews/{custom-view-luid}` | [Delete Custom View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_custom_view) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/tasks/dataAcceleration/{dataAcceleration-id}` | [Delete Data Acceleration Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_data_acceleration_task) | Cloud caveat |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}` | [Delete Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_data_source) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}/datasources/{datasource-id}` | [Delete Data Source from Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_data_source_from_favorites) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/permissions/groups/{group-id}/{capability-name}/{capability-mode}` | [Delete Data Source Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_data_source_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/permissions/users/{user-id}/{capability-name}/{capability-mode}` | [Delete Data Source Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_data_source_permission) |  |
-| `DELETE` | `/api/api-version/sites/site-id/dataAlerts/data-alert-id` | [Delete Data-Driven Alert](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_data-driven_alert) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/workbooks/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/workbooks/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/datasources/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/datasources/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/dataroles/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/dataroles/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/lenses/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/lenses/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/metrics/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/metrics/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/flows/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/flows/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/virtualconnections/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/virtualconnections/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/databases/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/databases/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/tables/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/tables/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
-| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-domain-maps/remove-domain` | [Delete Domain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_domain) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/deleteExtract` | [Delete Extract from Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_extract_from_datasource) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/tasks/extractRefreshes/{task-id}` | [Delete Extract Refresh Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_extract_refresh_task) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/deleteExtract` | [Delete Extracts from Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_extracts_from_virtual_connection) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/deleteExtract` | [Delete Extracts of Embedded Data Sources from a Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_extracts_from_workbook) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}` | [Delete Flow](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_flow) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}/datasources/{datasource-id}` | [Delete Flow from Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#ref_delete_flow_from_favorites) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/permissions/groups/{group-id}/capability-name/capability-mode` | [Delete Flow Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_flow_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/permissions/users/{user-id}/capability-name/capability-mode` | [Delete Flow Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_flow_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/groups/{group-id}` | [Delete Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_group) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/groupsets/{group-set-id}` | [Delete Group Set](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_group_set) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/metrics/{metric-luid}` | [Delete Metric - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_metric) | Retired |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}` | [Delete Project](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_project) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}/projects/{project-id}` | [Delete Project from Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_project_from_favorites) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/projects/{project-id}/permissions/groups/{group-id}/{capability-name}/{capability-mode}` | [Delete Project Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_project_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/projects/{project-id}/permissions/users/{user-id}/{capability-name}/{capability-mode}` | [Delete Project Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_project_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/recyclebin/{content-type}/{content-id}` | [Delete Recycle Bin Content Item](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_recycle_bin_content_item) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules/{routing-rule-id}` | [Delete Routing Rule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_routing_rule) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/scimConfigurations/{scim-configuration-id}` | [Delete SCIM Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_scim_configuration) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/scimConfigurations/{scim-configuration-id}/apiToken` | [Delete SCIM Token](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_scim_token) |  |
-| `DELETE` | `/api/{api-version}/schedules/{schedule-id}` | [Delete Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_schedule) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}` | [Delete Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_site) | Cloud caveat |
-| `DELETE` | `/api/{api-version}/sites/{site-name}` | [Delete Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_site) | Cloud caveat |
-| `DELETE` | `/api/{api-version}/sites/{content-url}` | [Delete Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_site) | Cloud caveat |
-| `DELETE` | `/api/{api-version}/sites/async-delete/{site-id}` | [Delete Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_site) | Cloud caveat |
-| `DELETE` | `/api/{api-version}/sites/async-delete/{site-name}` | [Delete Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_site) | Cloud caveat |
-| `DELETE` | `/api/{api-version}/sites/async-delete/{content-url}` | [Delete Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_site) | Cloud caveat |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/subscriptions/{subscription-id}` | [Delete Subscription](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_subscription) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/tags/{tag-name}` | [Delete Tag from Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_tag_from_data_source) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/views/{view-id}/tags/{tag-name}` | [Delete Tag from View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_tag_from_view) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/tags/{tag-name}` | [Delete Tag from Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_tag_from_virtual_connection) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/tags/{tag-name}` | [Delete Tag from Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_tag_from_workbook) |  |
-| `DELETE` | `/api/api-version/sites/site-id/dataAlerts/data-alert-id/users/user-id` | [Delete User from Data-Driven Alert](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_user_from_data-driven_alert) |  |
-| `POST` | `/api/api-version/sites/site-id/users/delete` | [Delete Users from Site with CSV](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_users_from_site_with_csv) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/views/{view-id}` | [Delete View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_view) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}/views/{view-id}` | [Delete View from Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_view_from_favorites) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/views/{view-id}/permissions/groups/{group-id}/{capability-name}/{capability-mode}` | [Delete View Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_view_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/views/{view-id}/permissions/users/{user-id}/{capability-name}/{capability-mode}` | [Delete View Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_view_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}` | [Delete Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_virtual_connection) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/permissions/groups/{group-id}/{capability-name}/{capability-mode}` | [Delete Virtual Connection Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_virtual_connection_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/permissions/users/{user-id}/{capability-name}/{capability-mode}` | [Delete Virtual Connection Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_virtual_connection_permission) |  |
-| `DELETE` | `/api/{api-version}/tds/sites/{site-luid}/workcopy/{workcopy-luid}` | [Delete Work Copy Elements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_work_copy_elements) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}` | [Delete Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_workbook) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}/workbooks/{workbook-id}` | [Delete Workbook from Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_workbook_from_favorites) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/permissions/groups/{group-id}/{capability-name}/{capability-mode}` | [Delete Workbook Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_workbook_permission) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/permissions/users/{user-id}/{capability-name}/{capability-mode}` | [Delete Workbook Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_workbook_permission) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/content` | [Download Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_data_source) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/datasources/{datasource-luid}/retrieveKeychain` | [Download Data Source Encrypted Keychain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_datasource_encrypted_keychain) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/revisions/{revision-number}/content` | [Download Data Source Revision](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_data_source_revision) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/content` | [Download Flow](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_flow) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/flows/{flow-luid}/retrieveKeychain` | [Download Flow Encrypted Keychain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_flow_encrypted_keychain) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/users/{user-luid}/retrieveSavedCreds` | [Download User Credentials](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_user_credentials) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/views/{view-id}/crosstab/excel` | [Download View Crosstab Excel](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_view_excel) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/content` | [Download Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_virtual_connection) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}` | [Download Virtual Connection as JSON](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_virtual_connection_as_json) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/revisions/{revision-number}` | [Download Virtual Connection Revision as JSON](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_virtual_connection_revision_as_json) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/content` | [Download Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_workbook) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/workbooks/{workbook-luid}/retrieveKeychain` | [Download Workbook Encrypted Keychain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_workbook_encrypted_keychain) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/pdf` | [Download Workbook PDF](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_workbook_pdf) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/powerpoint` | [Download Workbook PowerPoint](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_workbook_powerpoint) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/revisions/{revision-number}/content` | [Download Workbook Revision](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_workbook_revision) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/encrypt-extracts` | [Encrypt Extracts in a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#encrypt_extracts) |  |
-| `GET` | `/api/3.6/sites/<site-id>/webhooks/<webhook-id>` | [Get a Webhook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_webhook) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/bridge-clients/{bridge-client-id}` | [Get Bridge Client](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_bridge_client) |  |
-| `GET` | `/api/{api-version}/sessions/current` | [Get Current Server Session](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get-current-server-session) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/customviews/{custom-view-luid}` | [Get Custom View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_custom_view) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/customviews/{custom-view_luid}/data` | [Get Custom View Data](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_custom_view_data) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/customviews/{view-id}/image` | [Get Custom View Image](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_custom_view_image) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/customviews/{custom-view-luid}/pdf` | [Get Custom View PDF](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_custom_view_pdf) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}customviews/{custom-view-luid}/pdf` | [Get Custom View PDF](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_custom_view_pdf) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/dataAccelerationReport` | [Get Data Acceleration Report for a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_data_acceleration_report) | Cloud caveat |
-| `GET` | `/api/{api-version}/sites/{site-id}/tasks/dataAcceleration` | [Get Data Acceleration Tasks in a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_data_acceleration_tasks) | Cloud caveat |
-| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/revisions/{revision-number}/metadata` | [Get Data Source Revision](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_data_source_revision) |  |
-| `GET` | `/api/api-version/sites/site-id/dataAlerts/data-alert-id` | [Get Data-Driven Alert](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_data-driven_alert_details) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/bridge-domain-maps` | [Get Domain Mapping](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_domain_mapping) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/settings/embedding` | [Get Embedding Settings for a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#embedding_settings_for_site) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/tasks/extractRefreshes/{task-id}` | [Get Extract Refresh Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_extract_refresh_task) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}` | [Get Favorites for User](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_favorites_for_user) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/flows/runs/{flow-run-id}` | [Get Flow Run](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_flow_run) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/tasks/runFlow/{task-id}` | [Get Flow Run Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_flow_run_task) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/tasks/runFlow` | [Get Flow Run Tasks](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_flow_run_tasks) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/flows/runs` | [Get Flow Runs](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_flow_runs) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/groupsets/{group-set-id}` | [Get Group Set](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_group_set) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/users/{user-id}/groups` | [Get Groups for a User](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_groups_for_a_user) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/tasks/linked/{linked-task-id}` | [Get Linked Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_flow_run_task1) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/tasks/linked` | [Get Linked Tasks](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_flow_run_tasks1) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/metadataSuggestions` | [Get Metadata Suggestion](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_metadata_suggestion) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/metrics/{metric-luid}` | [Get Metric - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_metric) | Retired |
-| `GET` | `/api/{api-version}/sites/{site-luid}/metrics/{metric-luid}/data` | [Get Metric Data - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_metric_data) | Retired |
-| `GET` | `/api/{api-version}/settings/mobilesecuritysettings` | [Get Mobile Security Settings for Server](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_mobile_security_settings_for_server) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/settings/mobilesecuritysettings` | [Get Mobile Security Settings for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_mobile_security_settings_for_site) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/site-oidc-configuration` | [Get OpenID Connect Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_openid_connect_configuration) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/content/recent` | [Get Recently Viewed for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_recently_viewed) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/recommendations/` | [Get Recommendations for Views - Deprecated in API 3.19](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_view_recommendations) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/recyclebin/{content-type}/{content-id}` | [Get Recycle Bin Content Item](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_recycle_bin_content_item) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules/{routing-rule-id}` | [Get Routing Rule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_routing_rule) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules` | [Get Routing Rules](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_routing_rules) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/scimConfigurations/{scim-configuration-id}` | [Get SCIM Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_scim_configuration) |  |
-| `GET` | `/api/{api-version}/schedules/{schedule-id}` | [Get Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get-schedule) | Cloud caveat |
-| `GET` | `/api/{api-version}/sites/{site-id}/subscriptions/{subscription-id}` | [Get Subscription](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_subscription) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/settings/mcp` | [Get Tableau MCP Settings for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_tableau_mcp_settings_for_site) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/settings/notifications` | [Get User Notification Preferences](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_user_notification_preferences) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/personalSpace` | [Get User Personal Space](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_user_personal_space) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/groups/{group-id}/users` | [Get Users in Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_users_in_group) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/users` | [Get Users on Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_users_on_site) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/views/{view-id}` | [Get View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_view) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/views` | [Get View by Path](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_view_by_path) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}` | [Get Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbook) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{content-url}` | [Get Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbook) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/downGradeInfo` | [Get Workbook Downgrade Info](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_workbook_downgrade_info) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/revisions/{revision-number}/metadata` | [Get Workbook Revision](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_workbook_revision) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/recommendations/dismissals` | [Hide a Recommendation for a View - Deprecated in API 3.19](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#hide_view_recommendation) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/fileUploads` | [Initiate File Upload](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#initiate_file_upload) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/lens/{lens-Luid}/permissions` | [List Ask Data Lens Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_ask_data_lens_permissionss) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/site-auth-configurations` | [List Authentication Configurations for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_authentication_configurations_site) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/bridge-clients` | [List Bridge Clients](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_bridge_clients) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/bridge-pools` | [List Bridge Pools](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_bridge_pools) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/collections/{collection-luid}/permissions` | [List Collection Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_collection_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/customviews` | [List Custom Views](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_custom_views) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/customviews` | [List Custom Views](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_custom_views) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/permissions` | [List Data Source Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_data_source_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/revisions` | [List Data Source Revisions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_data_source_revisions) |  |
-| `GET` | `/api/api-version/sites/site-id/dataAlerts` | [List Data-Driven Alerts on Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_data-driven_alerts) |  |
-| `GET` | `/api/api-version/sites/site-luid/databases/database-luid/default-permissions/tables` | [List Default Database Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_database_perms_default) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/workbooks` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/datasources` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/dataroles` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/lenses` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/metrics` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/flows` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/virtualconnections` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/databases` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/tables` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/schedules/{schedule-id}/extracts` | [List Extract Refresh Tasks in Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_extract_refresh_tasks) | Cloud caveat |
-| `GET` | `/api/{api-version}/sites/{site-id}/tasks/extractRefreshes` | [List Extract Refresh Tasks in Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_extract_refresh_tasks1) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/permissions` | [List Flow Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_flow_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/groupsets` | [List Group Sets](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_group_sets) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/metrics` | [List Metrics for Site - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_metrics_for_site) | Retired |
-| `GET` | `/api/{api-version}/sites/{site-luid}/users/{user-luid}/personal-access-tokens` | [List Personal Access Tokens](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_personal_access_tokens) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/projects/{project-id}/permissions` | [List Project Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_project_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/recyclebin/{content-type}` | [List Recycle Bin Content by Type](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_recycle_bin_content_by_type) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/scimConfigurations` | [List SCIM Configurations](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_scim_configurations) |  |
-| `GET` | `/api/{api-version}/domains/` | [List Server Active Directory Domains](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_server_active_directory_domains) |  |
-| `GET` | `/api/{api-version}/schedules` | [List Server Schedules](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_schedules) | Cloud caveat |
-| `GET` | `/api/{api-version}/sites/{site-id}/subscriptions` | [List Subscriptions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_subscriptions) |  |
-| `GET` | `/api/{api-version}/settings/extensions` | [List Tableau extensions server settings](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_tableau_extensions_server_settings) | Cloud caveat |
-| `GET` | `/api/{api-version}/sites/{site-luid}/settings/extensions` | [List Tableau extensions site settings](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_tableau_extensions_site_settings) |  |
-| `GET` | `/api/{api-version}/sites/{site-luid}/customviews/{custom-view-luid}/default/users` | [List Users with Custom View as Default](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_users_with_custom_view_as_default) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/views/{view-id}/permissions` | [List View Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_view_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtual-connection-id}/connections` | [List Virtual Connection Database Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_virtual_connection_database_connections) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/permissions` | [List Virtual Connection Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_virtual_connection_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtual-connection-id}/revisions` | [List Virtual Connection Revisions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_virtual_connection_revisions) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtual-connection-id}/revisions/` | [List Virtual Connection Revisions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_virtual_connection_revisions) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections` | [List Virtual Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_virtual_connections) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/` | [List Virtual Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_virtual_connections) |  |
 | `GET` | `/api/3.6/sites/<site-id>/webhooks` | [List Webhooks](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_webhooks_for_site) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/permissions` | [List Workbook Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbook_permissions) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/revisions` | [List Workbook Revisions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_workbook_revisions) |  |
-| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-clients/{bridge-client-id}` | [Move Bridge Client](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#move_bridge_client) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/orderFavorites/{user-id}` | [Organize Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_favorites) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/datasources` | [Publish Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#publish_data_source) | Cloud caveat |
-| `POST` | `/api/{api-version}/sites/{site-id}/flows` | [Publish Flow](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#publish_flow) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/virtualconnections` | [Publish Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#publish_virtual_connection) |  |
-| `POST` | `/api/{api-version}/tds/sites/{site-luid}/workcopy/{workcopy-luid}/publish` | [Publish Work Copy](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#publish_work_copy) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/workbooks` | [Publish Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#publish_workbook) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}` | [Query Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_data_source) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/connections` | [Query Data Source Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_data_source_connections) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/datasources` | [Query Data Sources](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_data_sources) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}` | [Query Flow](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_flow) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/connections` | [Query Flow Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_flow_connections) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/flows` | [Query Flows for a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_flows_for_site) |  |
-| `GET` | `/api/api-version/sites/site-id/users/user-id/flows` | [Query Flows for User](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_flows_for_user) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/groups` | [Query Groups](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_groups) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/jobs/{job-id}` | [Query Job](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_job) |  |
+| `POST` | `/api/3.6/sites/<site-id>/webhooks` | [Create a Webhook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_webhook) |  |
+| `DELETE` | `/api/3.6/sites/<site-id>/webhooks/<webhook-id>` | [Delete a Webhook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_webhook) |  |
+| `GET` | `/api/3.6/sites/<site-id>/webhooks/<webhook-id>` | [Get a Webhook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_webhook) |  |
+| `GET` | `/api/3.6/sites/<site-id>/webhooks/<webhook-id>/test` | [Test a Webhook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#test_webhook) |  |
+| `PUT` | `/api/3.8/sites/<site-id>/webhooks/<webhook-id>` | [Update a Webhook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_webhook) |  |
+| `GET` | `/api/api-version/sites/site-id/dataAlerts` | [List Data-Driven Alerts on Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_data-driven_alerts) |  |
+| `DELETE` | `/api/api-version/sites/site-id/dataAlerts/data-alert-id` | [Delete Data-Driven Alert](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_data-driven_alert) |  |
+| `GET` | `/api/api-version/sites/site-id/dataAlerts/data-alert-id` | [Get Data-Driven Alert](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_data-driven_alert_details) |  |
+| `DELETE` | `/api/api-version/sites/site-id/dataAlerts/data-alert-id/users/user-id` | [Delete User from Data-Driven Alert](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_user_from_data-driven_alert) |  |
+| `PUT` | `/api/api-version/sites/site-id/favorites/user-id` | [Add Project to Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_project_to_favorites) |  |
 | `GET` | `/api/api-version/sites/site-id/jobs` | [Query Jobs](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_jobs) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/projects` | [Query Projects](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_projects) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}` | [Query Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_site) |  |
-| `GET` | `/api/{api-version}/sites/{site-name}` | [Query Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_site) |  |
-| `GET` | `/api/{api-version}/sites/{content-url}` | [Query Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_site) |  |
-| `GET` | `/api/{api-version}/sites` | [Query Sites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_sites) | Cloud caveat |
-| `GET` | `/api/{api-version}/sites/{site-id}/users/{user-id}` | [Query User On Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_user_on_site) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/views/{view-id}/data` | [Query View Data](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_view_data) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/views/{view-id}/image` | [Query View Image](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_view_image) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/views/{view-id}/pdf` | [Query View PDF](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_view_pdf) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/views/{view-id}/previewImage` | [Query View Preview Image](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_view_with_preview) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/views` | [Query Views for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_views_for_site) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/views` | [Query Views for Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_views_for_workbook) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/connections` | [Query Workbook Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbook_connections) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/previewImage` | [Query Workbook Preview Image](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbook_preview_image) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/workbooks` | [Query Workbooks for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbooks_for_site) |  |
-| `GET` | `/api/{api-version}/sites/{site-id}/users/{user-id}/workbooks` | [Query Workbooks for User](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbooks_for_user) |  |
-| `GET` | `/api/{api-version}/tds/sites/{site-luid}/datasource/{datasource-luid}` | [Read Data Source Elements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#read_data_source_elements) |  |
-| `GET` | `/api/{api-version}/tds/sites/{site-luid}/workcopy/{workcopy-luid}` | [Read Work Copy Elements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#read_work_copy_elements) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/reencrypt-extracts` | [Reencrypt Extracts in a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#reencrypt_extracts) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/revisions/{revision-number}` | [Remove Data Source Revision](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_data_source_revision) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/groupsets/{group-set-id}/groups/{group-id}` | [Remove Group from Group Set](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_group_from_group_set) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/disable-site-oidc-configuration` | [Remove OpenID Connect Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_openid_connect_configuration) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules/{routing-rule-id}/projects` | [Remove Projects from Routing Rule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_projects_from_routing_rule) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/groups/{group-id}/users/{user-id}` | [Remove User from Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_user_to_group) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/groups/{group-id}/users/remove` | [Remove User from Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_user_to_group) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/users/{user-id}/identityPool/{idpool-uuid}` | [Remove User from Identity Pool](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_user_from_idpool) | Cloud caveat |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/users/{user-id}` | [Remove User from Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_user_from_site) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/revisions/{revision-number}` | [Remove Workbook Revision](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_workbook_revision) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/datasources/{datasource-luid}/permissions` | [Replace Content Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_permissions_for_content) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/flows/{flow-luid}/permissions` | [Replace Content Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_permissions_for_content) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/permissions` | [Replace Content Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_permissions_for_content) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/views/{view-luid}/permissions` | [Replace Content Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_permissions_for_content) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/workbooks/{workbook-luid}/permissions` | [Replace Content Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_permissions_for_content) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/dataroles` | [Replace Project's Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_default_permissions_for_content) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/databases` | [Replace Project's Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_default_permissions_for_content) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/datasources` | [Replace Project's Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_default_permissions_for_content) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/flows` | [Replace Project's Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_default_permissions_for_content) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/tables` | [Replace Project's Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_default_permissions_for_content) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/workbooks` | [Replace Project's Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_default_permissions_for_content) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/recyclebin/{content-type}/{content-id}/restore` | [Restore Recycle Bin Content Item](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#restore_recycle_bin_content_item) |  |
+| `PUT` | `/api/api-version/sites/site-id/jobs/job-id` | [Cancel Job](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#cancel_job) |  |
+| `POST` | `/api/api-version/sites/site-id/users/delete` | [Delete Users from Site with CSV](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_users_from_site_with_csv) |  |
+| `GET` | `/api/api-version/sites/site-id/users/user-id/flows` | [Query Flows for User](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_flows_for_user) |  |
+| `PUT` | `/api/api-version/sites/site-id/views/view-id/permissions` | [Add View Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_view_permissions) |  |
+| `GET` | `/api/api-version/sites/site-luid/databases/database-luid/default-permissions/tables` | [List Default Database Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_database_perms_default) |  |
+| `PUT` | `/api/api-version/sites/site-luid/databases/database-luid/default-permissions/tables` | [Add Default Database Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_database_perms_default) |  |
 | `DELETE` | `/api/{api-version}/auth/serverAdminAccessTokens` | [Revoke Administrator Personal Access Tokens](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#revoke_administrator_personal_access_tokens) | Cloud caveat |
-| `DELETE` | `/api/{api-version}/sites/{site-luid}/users/{user-luid}/personal-access-tokens/{pat-name}` | [Revoke Personal Access Token](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#revoke_personal_access_token) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/tasks/extractRefreshes/{task-id}/runNow` | [Run Extract Refresh Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#run_extract_refresh_task) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/run` | [Run Flow Now](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#run_flow_now) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/tasks/runFlow/{task-id}/runNow` | [Run Flow Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#run_flow_task) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/tasks/linked/{linked-task-id}/runNow` | [Run Linked Task Now](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#run_linked_task_now) |  |
-| `GET` | `/api/{api-version}/serverinfo` | [Server Info](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#server_info) |  |
-| `POST` | `/api/{api-version}/sites/{site-luid}/customviews/{custom-view-luid}/default/users` | [Set Custom View as Default for Users](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#set_custom_view_as_default_for_users) |  |
 | `POST` | `/api/{api-version}/auth/signin` | [Sign In](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#sign_in) | Cloud caveat |
 | `POST` | `/api/{api-version}/auth/signout` | [Sign Out](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#sign_out) |  |
 | `POST` | `/api/{api-version}/auth/switchSite` | [Switch Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#switch_site) | Cloud caveat |
-| `GET` | `/api/3.6/sites/<site-id>/webhooks/<webhook-id>/test` | [Test a Webhook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#test_webhook) |  |
-| `DELETE` | `/api/{api-version}/sites/{site-id}/recommendations/dismissals/` | [Unhide a Recommendation for a View - Deprecated in API 3.19](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#unhide_view_recommendation) |  |
-| `PUT` | `/api/3.8/sites/<site-id>/webhooks/<webhook-id>` | [Update a Webhook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_webhook) |  |
-| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-pools/{pool-id}` | [Update Bridge Pool](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_bridge_pool) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/tasks/extractRefreshes/{task-id}` | [Update Cloud Extract Refresh Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_cloud_extract_refresh_task) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/customviews/{custom-view-luid}` | [Update Custom View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_custom_view) |  |
-| `PATCH` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/connections/{connection-id}/data` | [Update Data in Hyper Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_in_hyper_connection) |  |
-| `PATCH` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/data` | [Update Data in Hyper Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_in_hyper_data_source) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}` | [Update Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_source) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/connections/{connection-id}` | [Update Data Source Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_source_connection) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/connections/` | [Update Data Source Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_source_connections) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/refresh` | [Update Data Source Now](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_source_now) |  |
-| `PATCH` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/revisions/{revision-number}/metadata` | [Update Data Source Revision Notes](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_source_revision_notes) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/dataAlerts/{data-alert-id}` | [Update Data-Driven Alert](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data-driven_alert) |  |
-| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-domain-maps/change-pool-assignment` | [Update Domain Among Pools](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_domain_among_pools) |  |
-| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-domain-maps/update-domain-name` | [Update Domain Name](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_domain_name) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/settings/embedding` | [Update Embedding Settings for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_embedding_settings_for_site) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}` | [Update Flow](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_flow) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/connections/{connection-id}` | [Update Flow Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_flow_connection) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/connections` | [Update Flow Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_flow_connections) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/owner/{user-id}` | [Update Flow Owner](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_flow_owner) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/groups/{group-id}` | [Update Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_group) | Cloud caveat |
-| `PUT` | `/api/{api-version}/sites/{site-id}/groupsets/{group-set-id}` | [Update Group Set](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_group_set) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/metrics/{metric-luid}` | [Update Metric - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_metric) | Retired |
-| `PUT` | `/api/{api-version}/sites/site-luid/settings/mobilesecuritysettings` | [Update Mobile Security Settings for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#Update_mobile_security_settings_for_site) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/site-oidc-configuration` | [Update OpenID Connect Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_openid_connect_configuration) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/projects/{project-id}` | [Update Project](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_project) |  |
-| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules/{routing-rule-id}` | [Update Routing Rule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_routing_rule) |  |
-| `PATCH` | `/api/{api-version}/sites/{site-luid}/scimConfigurations/{scim-configuration-id}` | [Update SCIM Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_scim_configuration) |  |
+| `GET` | `/api/{api-version}/domains/` | [List Server Active Directory Domains](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_server_active_directory_domains) |  |
 | `PUT` | `/api/{api-version}/domains/{domain-id}` | [Update Server Active Directory Domain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_server_active_directory_domain) | Cloud caveat |
+| `GET` | `/api/{api-version}/schedules` | [List Server Schedules](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_schedules) | Cloud caveat |
+| `POST` | `/api/{api-version}/schedules` | [Create Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_schedule) |  |
+| `PUT` | `/api/{api-version}/schedules` | [Batch Update Schedule State](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#batch_update_schedule_state) | Cloud caveat |
+| `DELETE` | `/api/{api-version}/schedules/{schedule-id}` | [Delete Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_schedule) |  |
+| `GET` | `/api/{api-version}/schedules/{schedule-id}` | [Get Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get-schedule) | Cloud caveat |
 | `PUT` | `/api/{api-version}/schedules/{schedule-id}` | [Update Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_schedule) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}` | [Update Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_site) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/subscriptions/{subscription-id}` | [Update Subscription](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_subscription) |  |
+| `GET` | `/api/{api-version}/serverinfo` | [Server Info](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#server_info) |  |
+| `GET` | `/api/{api-version}/sessions/current` | [Get Current Server Session](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get-current-server-session) |  |
+| `GET` | `/api/{api-version}/settings/extensions` | [List Tableau extensions server settings](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_tableau_extensions_server_settings) | Cloud caveat |
 | `PUT` | `/api/{api-version}/settings/extensions` | [Update Tableau extensions server settings](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_tableau_extensions_server_settings) | Cloud caveat |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/settings/extensions` | [Update Tableau extensions site settings](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_tableau_extensions_site_settings) |  |
+| `GET` | `/api/{api-version}/settings/mobilesecuritysettings` | [Get Mobile Security Settings for Server](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_mobile_security_settings_for_server) |  |
+| `GET` | `/api/{api-version}/sites` | [Query Sites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_sites) | Cloud caveat |
+| `POST` | `/api/{api-version}/sites` | [Create Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_site) |  |
+| `DELETE` | `/api/{api-version}/sites/async-delete/{content-url}` | [Delete Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_site) | Cloud caveat |
+| `DELETE` | `/api/{api-version}/sites/async-delete/{site-id}` | [Delete Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_site) | Cloud caveat |
+| `DELETE` | `/api/{api-version}/sites/async-delete/{site-name}` | [Delete Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_site) | Cloud caveat |
+| `PUT` | `/api/{api-version}/sites/site-luid/settings/mobilesecuritysettings` | [Update Mobile Security Settings for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#Update_mobile_security_settings_for_site) |  |
+| `DELETE` | `/api/{api-version}/sites/{content-url}` | [Delete Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_site) | Cloud caveat |
+| `GET` | `/api/{api-version}/sites/{content-url}` | [Query Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_site) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}` | [Delete Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_site) | Cloud caveat |
+| `GET` | `/api/{api-version}/sites/{site-id}` | [Query Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_site) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}` | [Update Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_site) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/collections/{collection-id}/permissions` | [Add Collection Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_collection_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/collections/{collection-id}/permissions/groups/{group-id}/{capability-name}/{capability-mode}` | [Delete Collection Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_collection_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/collections/{collection-id}/permissions/users/{user-id}/{capability-name}/{capability-mode}` | [Delete Collection Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_collection_permission) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/collections/{collection-luid}/permissions` | [List Collection Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_collection_permissions) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/content/recent` | [Get Recently Viewed for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_recently_viewed) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/customviews` | [List Custom Views](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_custom_views) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/customviews/{custom-view_luid}/data` | [Get Custom View Data](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_custom_view_data) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/customviews/{view-id}/image` | [Get Custom View Image](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_custom_view_image) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/dataAccelerationReport` | [Get Data Acceleration Report for a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_data_acceleration_report) | Cloud caveat |
+| `PUT` | `/api/{api-version}/sites/{site-id}/dataAlerts/{data-alert-id}` | [Update Data-Driven Alert](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data-driven_alert) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/dataAlerts/{data-alert-id}/users` | [Add User to Data-Driven Alert](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_user_to_data-driven_alert) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/datasources` | [Query Data Sources](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_data_sources) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}` | [Delete Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_data_source) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}` | [Query Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_data_source) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}` | [Update Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_source) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/connections` | [Query Data Source Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_data_source_connections) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/connections/` | [Update Data Source Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_source_connections) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/connections/{connection-id}` | [Update Data Source Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_source_connection) |  |
+| `PATCH` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/connections/{connection-id}/data` | [Update Data in Hyper Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_in_hyper_connection) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/content` | [Download Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_data_source) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/createExtract` | [Create an Extract for a Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_extract_for_datasource) |  |
+| `PATCH` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/data` | [Update Data in Hyper Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_in_hyper_data_source) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/deleteExtract` | [Delete Extract from Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_extract_from_datasource) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/permissions` | [List Data Source Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_data_source_permissions) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/permissions` | [Add Data Source Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_data_source_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/permissions/groups/{group-id}/{capability-name}/{capability-mode}` | [Delete Data Source Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_data_source_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/permissions/users/{user-id}/{capability-name}/{capability-mode}` | [Delete Data Source Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_data_source_permission) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/refresh` | [Update Data Source Now](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_source_now) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/revisions` | [List Data Source Revisions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_data_source_revisions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/revisions/{revision-number}` | [Remove Data Source Revision](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_data_source_revision) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/revisions/{revision-number}/content` | [Download Data Source Revision](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_data_source_revision) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/revisions/{revision-number}/metadata` | [Get Data Source Revision](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_data_source_revision) |  |
+| `PATCH` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/revisions/{revision-number}/metadata` | [Update Data Source Revision Notes](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_data_source_revision_notes) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/tags` | [Add Tags to Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_tags_to_data_source) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/datasources/{datasource-id}/tags/{tag-name}` | [Delete Tag from Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_tag_from_data_source) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/decrypt-extracts` | [Decrypt Extracts in a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#decrypt_extracts) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/encrypt-extracts` | [Encrypt Extracts in a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#encrypt_extracts) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}` | [Get Favorites for User](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_favorites_for_user) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}` | [Add Data Source to Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_data_source_to_favorites) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}` | [Add Flow to Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_flow_to_favorites) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}` | [Add Metric to Favorites - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_metric_to_favorites) | Retired |
+| `PUT` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}` | [Add View to Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_view_to_favorites) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}` | [Add Workbook to Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_workbook_to_favorites) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}/datasources/{datasource-id}` | [Delete Data Source from Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_data_source_from_favorites) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}/datasources/{datasource-id}` | [Delete Flow from Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#ref_delete_flow_from_favorites) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}/projects/{project-id}` | [Delete Project from Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_project_from_favorites) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}/views/{view-id}` | [Delete View from Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_view_from_favorites) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/favorites/{user-id}/workbooks/{workbook-id}` | [Delete Workbook from Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_workbook_from_favorites) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/fileUploads` | [Initiate File Upload](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#initiate_file_upload) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/fileUploads/{upload-session-id}` | [Append to File Upload](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#append_to_file_upload) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/flows` | [Query Flows for a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_flows_for_site) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/flows` | [Publish Flow](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#publish_flow) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/flows/runs` | [Get Flow Runs](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_flow_runs) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/flows/runs/{flow-run-id}` | [Get Flow Run](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_flow_run) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/flows/runs/{flow-run-id}` | [Cancel Flow Run](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#cancel_flow_run) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}` | [Delete Flow](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_flow) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}` | [Query Flow](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_flow) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}` | [Update Flow](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_flow) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/connections` | [Query Flow Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_flow_connections) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/connections` | [Update Flow Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_flow_connections) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/connections/{connection-id}` | [Update Flow Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_flow_connection) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/content` | [Download Flow](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_flow) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/owner/{user-id}` | [Update Flow Owner](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_flow_owner) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/permissions` | [List Flow Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_flow_permissions) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/permissions` | [Add Flow Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_flow_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/permissions/groups/{group-id}/capability-name/capability-mode` | [Delete Flow Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_flow_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/permissions/users/{user-id}/capability-name/capability-mode` | [Delete Flow Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_flow_permission) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/flows/{flow-id}/run` | [Run Flow Now](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#run_flow_now) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/groups` | [Query Groups](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_groups) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/groups` | [Create Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_group) | Cloud caveat |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/groups/{group-id}` | [Delete Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_group) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/groups/{group-id}` | [Update Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_group) | Cloud caveat |
+| `GET` | `/api/{api-version}/sites/{site-id}/groups/{group-id}/users` | [Get Users in Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_users_in_group) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/groups/{group-id}/users` | [Add User to Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_user_to_group) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/groups/{group-id}/users/remove` | [Remove User from Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_user_to_group) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/groups/{group-id}/users/{user-id}` | [Remove User from Group](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_user_to_group) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/groupsets` | [List Group Sets](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_group_sets) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/groupsets` | [Create Group Set](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_group_set) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/groupsets/{group-set-id}` | [Delete Group Set](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_group_set) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/groupsets/{group-set-id}` | [Get Group Set](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_group_set) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/groupsets/{group-set-id}` | [Update Group Set](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_group_set) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/groupsets/{group-set-id}/groups/{group-id}` | [Remove Group from Group Set](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_group_from_group_set) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/jobs/{job-id}` | [Query Job](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_job) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/metrics` | [List Metrics for Site - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_metrics_for_site) | Retired |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/metrics/{metric-luid}` | [Delete Metric - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_metric) | Retired |
+| `GET` | `/api/{api-version}/sites/{site-id}/metrics/{metric-luid}` | [Get Metric - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_metric) | Retired |
+| `PUT` | `/api/{api-version}/sites/{site-id}/metrics/{metric-luid}` | [Update Metric - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_metric) | Retired |
+| `PUT` | `/api/{api-version}/sites/{site-id}/orderFavorites/{user-id}` | [Organize Favorites](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_favorites) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/personalSpace` | [Get User Personal Space](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_user_personal_space) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/projects` | [Query Projects](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_projects) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/projects` | [Create Project](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_project) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/projects/{project-id}` | [Update Project](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_project) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/projects/{project-id}/permissions` | [List Project Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_project_permissions) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/projects/{project-id}/permissions` | [Add Project Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_project_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/projects/{project-id}/permissions/groups/{group-id}/{capability-name}/{capability-mode}` | [Delete Project Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_project_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/projects/{project-id}/permissions/users/{user-id}/{capability-name}/{capability-mode}` | [Delete Project Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_project_permission) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/recommendations/` | [Get Recommendations for Views - Deprecated in API 3.19](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_view_recommendations) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/recommendations/dismissals` | [Hide a Recommendation for a View - Deprecated in API 3.19](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#hide_view_recommendation) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/recommendations/dismissals/` | [Unhide a Recommendation for a View - Deprecated in API 3.19](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#unhide_view_recommendation) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/recyclebin/{content-type}` | [List Recycle Bin Content by Type](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_recycle_bin_content_by_type) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/recyclebin/{content-type}/{content-id}` | [Delete Recycle Bin Content Item](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_recycle_bin_content_item) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/recyclebin/{content-type}/{content-id}` | [Get Recycle Bin Content Item](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_recycle_bin_content_item) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/recyclebin/{content-type}/{content-id}/restore` | [Restore Recycle Bin Content Item](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#restore_recycle_bin_content_item) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/reencrypt-extracts` | [Reencrypt Extracts in a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#reencrypt_extracts) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/schedules/{schedule-id}/datasources` | [Add Data Source to Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_data_source_to_schedule) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/schedules/{schedule-id}/extracts` | [List Extract Refresh Tasks in Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_extract_refresh_tasks) | Cloud caveat |
+| `PUT` | `/api/{api-version}/sites/{site-id}/schedules/{schedule-id}/flows` | [Add Flow Task to Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_flow_task_to_schedule) | Cloud caveat |
+| `PUT` | `/api/{api-version}/sites/{site-id}/schedules/{schedule-id}/virtualconnections` | [Add Virtual Connection to Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_virtual_connection_to_schedule) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/schedules/{schedule-id}/workbooks` | [Add Workbook to Server Schedule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_workbook_to_schedule) | Cloud caveat |
+| `GET` | `/api/{api-version}/sites/{site-id}/settings/embedding` | [Get Embedding Settings for a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#embedding_settings_for_site) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/settings/embedding` | [Update Embedding Settings for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_embedding_settings_for_site) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/settings/mcp` | [Get Tableau MCP Settings for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_tableau_mcp_settings_for_site) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/settings/mcp` | [Create Tableau MCP Settings for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_tableau_mcp_settings_for_site) |  |
 | `PUT` | `/api/{api-version}/sites/{site-id}/settings/mcp` | [Update Tableau MCP Settings for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_tableau_mcp_settings_for_site) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/settings/notifications` | [Get User Notification Preferences](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_user_notification_preferences) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/subscriptions` | [List Subscriptions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_subscriptions) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/subscriptions` | [Create Subscription](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_subscription) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/subscriptions/{subscription-id}` | [Delete Subscription](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_subscription) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/subscriptions/{subscription-id}` | [Get Subscription](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_subscription) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/subscriptions/{subscription-id}` | [Update Subscription](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_subscription) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/tasks/dataAcceleration` | [Get Data Acceleration Tasks in a Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_data_acceleration_tasks) | Cloud caveat |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/tasks/dataAcceleration/{dataAcceleration-id}` | [Delete Data Acceleration Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_data_acceleration_task) | Cloud caveat |
+| `GET` | `/api/{api-version}/sites/{site-id}/tasks/extractRefreshes` | [List Extract Refresh Tasks in Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_extract_refresh_tasks1) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/tasks/extractRefreshes` | [Create Cloud Extract Refresh Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_cloud_extract_refresh_task) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/tasks/extractRefreshes/{task-id}` | [Delete Extract Refresh Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_extract_refresh_task) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/tasks/extractRefreshes/{task-id}` | [Get Extract Refresh Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_extract_refresh_task) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/tasks/extractRefreshes/{task-id}` | [Update Cloud Extract Refresh Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_cloud_extract_refresh_task) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/tasks/extractRefreshes/{task-id}/runNow` | [Run Extract Refresh Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#run_extract_refresh_task) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/tasks/linked` | [Get Linked Tasks](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_flow_run_tasks1) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/tasks/linked/{linked-task-id}` | [Get Linked Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_flow_run_task1) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/tasks/linked/{linked-task-id}/runNow` | [Run Linked Task Now](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#run_linked_task_now) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/tasks/runFlow` | [Get Flow Run Tasks](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_flow_run_tasks) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/tasks/runFlow/{task-id}` | [Get Flow Run Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_flow_run_task) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/tasks/runFlow/{task-id}/runNow` | [Run Flow Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#run_flow_task) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/users` | [Get Users on Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_users_on_site) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/users` | [Add User to Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_user_to_site) | Cloud caveat |
+| `POST` | `/api/{api-version}/sites/{site-id}/users/identityPool` | [Add User to Identity Pool](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_user_to_idpool) | Cloud caveat |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/users/{user-id}` | [Remove User from Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_user_from_site) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/users/{user-id}` | [Query User On Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_user_on_site) |  |
 | `PUT` | `/api/{api-version}/sites/{site-id}/users/{user-id}` | [Update User](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_user) | Cloud caveat |
-| `PATCH` | `/api/{api_version}/sites/{site-id}/settings/notifications` | [Update User Notification Preferences](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_user_notification_preferences) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}` | [Update Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_virtual_connection) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/users/{user-id}/groups` | [Get Groups for a User](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_groups_for_a_user) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/users/{user-id}/identityPool/{idpool-uuid}` | [Remove User from Identity Pool](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_user_from_idpool) | Cloud caveat |
+| `GET` | `/api/{api-version}/sites/{site-id}/users/{user-id}/workbooks` | [Query Workbooks for User](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbooks_for_user) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/views` | [Get View by Path](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_view_by_path) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/views` | [Query Views for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_views_for_site) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/views/{view-id}` | [Delete View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_view) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/views/{view-id}` | [Get View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_view) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/views/{view-id}/crosstab/excel` | [Download View Crosstab Excel](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_view_excel) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/views/{view-id}/data` | [Query View Data](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_view_data) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/views/{view-id}/image` | [Query View Image](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_view_image) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/views/{view-id}/pdf` | [Query View PDF](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_view_pdf) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/views/{view-id}/permissions` | [List View Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_view_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/views/{view-id}/permissions/groups/{group-id}/{capability-name}/{capability-mode}` | [Delete View Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_view_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/views/{view-id}/permissions/users/{user-id}/{capability-name}/{capability-mode}` | [Delete View Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_view_permission) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/views/{view-id}/tags` | [Add Tags to View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_tags_to_view) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/views/{view-id}/tags/{tag-name}` | [Delete Tag from View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_tag_from_view) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections` | [List Virtual Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_virtual_connections) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/virtualconnections` | [Publish Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#publish_virtual_connection) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/` | [List Virtual Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_virtual_connections) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtual-connection-id}/connections` | [List Virtual Connection Database Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_virtual_connection_database_connections) |  |
 | `PUT` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtual-connection-id}/connections/{connection-id}/modify` | [Update Virtual Connection Database Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_virtual_connection_database_connections) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtual-connection-id}/revisions` | [List Virtual Connection Revisions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_virtual_connection_revisions) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtual-connection-id}/revisions/` | [List Virtual Connection Revisions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_virtual_connection_revisions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}` | [Delete Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_virtual_connection) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}` | [Download Virtual Connection as JSON](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_virtual_connection_as_json) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}` | [Update Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_virtual_connection) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/content` | [Download Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_virtual_connection) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/deleteExtract` | [Delete Extracts from Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_extracts_from_virtual_connection) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/permissions` | [List Virtual Connection Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_virtual_connection_permissions) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/permissions` | [Add Virtual Connection Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_virtual_connection_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/permissions/groups/{group-id}/{capability-name}/{capability-mode}` | [Delete Virtual Connection Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_virtual_connection_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/permissions/users/{user-id}/{capability-name}/{capability-mode}` | [Delete Virtual Connection Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_virtual_connection_permission) |  |
 | `POST` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/refresh` | [Update Virtual Connection Now](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_virtual_connection_now) |  |
-| `PUT` | `/api/{api-version}/tds/sites/{site-luid}/workcopy/{workcopy-luid}` | [Update Work Copy Elements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_work_copy_elements) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}` | [Update Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_workbook) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/connections/{connection-id}` | [Update Workbook Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_workbook_connection) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/connections` | [Update Workbook Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_workbook_connections) |  |
-| `POST` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/refresh` | [Update Workbook Now](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_workbook_now) |  |
-| `PATCH` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/revisions/{revision-number}/metadata` | [Update Workbook Revision Notes](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_workbook_revision_notes) |  |
-| `PUT` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/refreshThumbnails` | [Update Workbook Thumbnail Images](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_workbook_thumbnail_images) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/datasources/{datasource-luid}/applykeychain` | [Upload Data Source Encrypted Keychain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#upload_datasource_encrypted_keychain) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/flows/{flow-luid}/applyKeychain` | [Upload Flow Encrypted Keychain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#upload_flow_encrypted_keychain) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/users/{user-luid}/uploadSavedCreds` | [Upload User Credentials](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#upload_user_credentials) |  |
-| `PUT` | `/api/{api-version}/sites/{site-luid}/workbooks/{workbook-luid}/applyKeychain` | [Upload Workbook Encrypted Keychain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#upload_workbook_encrypted_keychain) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/revisions/{revision-number}` | [Download Virtual Connection Revision as JSON](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_virtual_connection_revision_as_json) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/tags` | [Add Tags to Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_tags_to_virtual_connection) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/virtualconnections/{virtualconnection-id}/tags/{tag-name}` | [Delete Tag from Virtual Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_tag_from_virtual_connection) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks` | [Query Workbooks for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbooks_for_site) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/workbooks` | [Publish Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#publish_workbook) |  |
 | `POST` | `/api/{api-version}/sites/{site-id}/workbooks/validateUploadedWorkbook` | [Validate Uploaded Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#validate_uploaded_workbook) |  |
 | `POST` | `/api/{api-version}/sites/{site-id}/workbooks/validateWorkbook` | [Validate Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#validate_workbook) |  |
 | `POST` | `/api/{api-version}/sites/{site-id}/workbooks/validateWorkbookAndUpload` | [Validate Workbook and Upload](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#validate_workbook_and_upload) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{content-url}` | [Get Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbook) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}` | [Delete Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_workbook) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}` | [Get Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbook) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}` | [Update Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_workbook) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/connections` | [Query Workbook Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbook_connections) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/connections` | [Update Workbook Connections](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_workbook_connections) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/connections/{connection-id}` | [Update Workbook Connection](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_workbook_connection) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/content` | [Download Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_workbook) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/createExtract` | [Create Extracts for Embedded Data Sources in a Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_extracts_for_workbook) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/deleteExtract` | [Delete Extracts of Embedded Data Sources from a Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_extracts_from_workbook) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/downGradeInfo` | [Get Workbook Downgrade Info](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_workbook_downgrade_info) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/pdf` | [Download Workbook PDF](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_workbook_pdf) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/permissions` | [List Workbook Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbook_permissions) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/permissions` | [Add Workbook Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_workbook_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/permissions/groups/{group-id}/{capability-name}/{capability-mode}` | [Delete Workbook Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_workbook_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/permissions/users/{user-id}/{capability-name}/{capability-mode}` | [Delete Workbook Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_workbook_permission) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/powerpoint` | [Download Workbook PowerPoint](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_workbook_powerpoint) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/previewImage` | [Query Workbook Preview Image](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_workbook_preview_image) |  |
+| `POST` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/refresh` | [Update Workbook Now](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_workbook_now) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/refreshThumbnails` | [Update Workbook Thumbnail Images](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_workbook_thumbnail_images) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/revisions` | [List Workbook Revisions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_workbook_revisions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/revisions/{revision-number}` | [Remove Workbook Revision](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_workbook_revision) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/revisions/{revision-number}/content` | [Download Workbook Revision](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_workbook_revision) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/revisions/{revision-number}/metadata` | [Get Workbook Revision](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_workbook_revision) |  |
+| `PATCH` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/revisions/{revision-number}/metadata` | [Update Workbook Revision Notes](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_workbook_revision_notes) |  |
+| `PUT` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/tags` | [Add Tags to Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_tags_to_workbook) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/tags/{tag-name}` | [Delete Tag from Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_tag_from_workbook) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/views` | [Query Views for Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_views_for_workbook) |  |
+| `GET` | `/api/{api-version}/sites/{site-id}/workbooks/{workbook-id}/views/{view-id}/previewImage` | [Query View Preview Image](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_view_with_preview) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/bridge-clients` | [List Bridge Clients](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_bridge_clients) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/bridge-clients/{bridge-client-id}` | [Delete Bridge Client](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_bridge_client) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/bridge-clients/{bridge-client-id}` | [Get Bridge Client](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_bridge_client) |  |
+| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-clients/{bridge-client-id}` | [Move Bridge Client](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#move_bridge_client) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/bridge-domain-maps` | [Get Domain Mapping](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_domain_mapping) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/bridge-domain-maps` | [Add Domain to Pool](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_domain_to_pool) |  |
+| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-domain-maps/block-domain` | [Block Domain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#block_domain) |  |
+| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-domain-maps/change-pool-assignment` | [Update Domain Among Pools](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_domain_among_pools) |  |
+| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-domain-maps/remove-domain` | [Delete Domain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_domain) |  |
+| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-domain-maps/update-domain-name` | [Update Domain Name](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_domain_name) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/bridge-pools` | [List Bridge Pools](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_bridge_pools) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/bridge-pools` | [Create Bridge Pool](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_bridge_pool) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/bridge-pools/{pool-id}` | [Delete Bridge Pool](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_bridge_pool) |  |
+| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-pools/{pool-id}` | [Update Bridge Pool](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_bridge_pool) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules` | [Get Routing Rules](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_routing_rules) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules` | [Create Routing Rule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_routing_rule) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules/{routing-rule-id}` | [Delete Routing Rule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_routing_rule) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules/{routing-rule-id}` | [Get Routing Rule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_routing_rule) |  |
+| `PATCH` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules/{routing-rule-id}` | [Update Routing Rule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_routing_rule) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules/{routing-rule-id}/projects` | [Remove Projects from Routing Rule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_projects_from_routing_rule) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/bridge-routing-rules/{routing-rule-id}/projects` | [Add Projects to Routing Rule](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_projects_to_routing_rule) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/customviews` | [List Custom Views](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_custom_views) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/customviews/{custom-view-luid}` | [Delete Custom View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_custom_view) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/customviews/{custom-view-luid}` | [Get Custom View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_custom_view) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/customviews/{custom-view-luid}` | [Update Custom View](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_custom_view) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/customviews/{custom-view-luid}/default/users` | [List Users with Custom View as Default](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_users_with_custom_view_as_default) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/customviews/{custom-view-luid}/default/users` | [Set Custom View as Default for Users](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#set_custom_view_as_default_for_users) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/customviews/{custom-view-luid}/pdf` | [Get Custom View PDF](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_custom_view_pdf) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/dataAlerts` | [Create Data Driven Alert](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_data_driven_alert) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/datasources` | [Publish Data Source](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#publish_data_source) | Cloud caveat |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/datasources/{datasource-luid}/applykeychain` | [Upload Data Source Encrypted Keychain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#upload_datasource_encrypted_keychain) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/datasources/{datasource-luid}/permissions` | [Replace Content Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_permissions_for_content) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/datasources/{datasource-luid}/retrieveKeychain` | [Download Data Source Encrypted Keychain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_datasource_encrypted_keychain) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/disable-site-oidc-configuration` | [Remove OpenID Connect Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#remove_openid_connect_configuration) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/flows/{flow-luid}/applyKeychain` | [Upload Flow Encrypted Keychain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#upload_flow_encrypted_keychain) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/flows/{flow-luid}/permissions` | [Replace Content Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_permissions_for_content) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/flows/{flow-luid}/retrieveKeychain` | [Download Flow Encrypted Keychain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_flow_encrypted_keychain) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/lens/{lens-Luid}/permissions` | [List Ask Data Lens Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_ask_data_lens_permissionss) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/lenses/{lens-luid}/permissions` | [Add Ask Data Lens Permissions - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_ask_data_lens_permissions) | Retired |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/lenses/{lens-luid}/permissions/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Ask Data Lens Permission - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_ask_data_lens_permission) | Retired |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/lenses/{lens-luid}/permissions/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Ask Data Lens Permission - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_ask_data_lens_permission) | Retired |
+| `POST` | `/api/{api-version}/sites/{site-luid}/metadataSuggestions` | [Get Metadata Suggestion](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_metadata_suggestion) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/metrics/{metric-luid}/data` | [Get Metric Data - Retired in API 3.22](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_metric_data) | Retired |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}` | [Delete Project](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_project) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/databases` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/databases` | [Replace Project's Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_default_permissions_for_content) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/databases` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/databases/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/databases/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/dataroles` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/dataroles` | [Replace Project's Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_default_permissions_for_content) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/dataroles` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/dataroles/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/dataroles/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/datasources` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/datasources` | [Replace Project's Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_default_permissions_for_content) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/datasources` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/datasources/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/datasources/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/flows` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/flows` | [Replace Project's Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_default_permissions_for_content) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/flows` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/flows/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/flows/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/lenses` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/lenses` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/lenses/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/lenses/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/metrics` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/metrics` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/metrics/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/metrics/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/tables` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/tables` | [Replace Project's Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_default_permissions_for_content) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/tables` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/tables/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/tables/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/virtualconnections` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/virtualconnections` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/virtualconnections/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/virtualconnections/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/workbooks` | [List Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_default_permissions) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/workbooks` | [Replace Project's Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_default_permissions_for_content) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/workbooks` | [Add Default Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_default_permissions) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/workbooks/groups/{group-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/default-permissions/workbooks/users/{user-luid}/{capability-name}/{capability-mode}` | [Delete Default Permission](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_default_permission) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/projects/{project-luid}/permissions` | [Replace Content Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_permissions_for_content) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/scimConfigurations` | [List SCIM Configurations](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_scim_configurations) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/scimConfigurations` | [Create SCIM Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_scim_configuration) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/scimConfigurations/{scim-configuration-id}` | [Delete SCIM Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_scim_configuration) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/scimConfigurations/{scim-configuration-id}` | [Get SCIM Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_scim_configuration) |  |
+| `PATCH` | `/api/{api-version}/sites/{site-luid}/scimConfigurations/{scim-configuration-id}` | [Update SCIM Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_scim_configuration) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/scimConfigurations/{scim-configuration-id}/apiToken` | [Delete SCIM Token](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_scim_token) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/scimConfigurations/{scim-configuration-id}/apiToken` | [Create SCIM Token](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_scim_token) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/settings/extensions` | [List Tableau extensions site settings](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_tableau_extensions_site_settings) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/settings/extensions` | [Update Tableau extensions site settings](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_tableau_extensions_site_settings) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/settings/mobilesecuritysettings` | [Get Mobile Security Settings for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_mobile_security_settings_for_site) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/site-auth-configurations` | [List Authentication Configurations for Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_authentication_configurations_site) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/site-oidc-configuration` | [Get OpenID Connect Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_openid_connect_configuration) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/site-oidc-configuration` | [Create OpenID Connect Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_openid_connect_configuration) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/site-oidc-configuration` | [Update OpenID Connect Configuration](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_openid_connect_configuration) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/tasks/flows` | [Create Cloud Flow Task](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_cloud_flow_task) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}/users/{user-luid}/personal-access-tokens` | [List Personal Access Tokens](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#list_personal_access_tokens) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-luid}/users/{user-luid}/personal-access-tokens/{pat-name}` | [Revoke Personal Access Token](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#revoke_personal_access_token) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/users/{user-luid}/retrieveSavedCreds` | [Download User Credentials](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_user_credentials) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/users/{user-luid}/uploadSavedCreds` | [Upload User Credentials](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#upload_user_credentials) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/views/{view-luid}/permissions` | [Replace Content Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_permissions_for_content) |  |
+| `PUT` | `/api/{api-version}/sites/{site-luid}/workbooks/{workbook-luid}/applyKeychain` | [Upload Workbook Encrypted Keychain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#upload_workbook_encrypted_keychain) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/workbooks/{workbook-luid}/permissions` | [Replace Content Permissions](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#replace_permissions_for_content) |  |
+| `POST` | `/api/{api-version}/sites/{site-luid}/workbooks/{workbook-luid}/retrieveKeychain` | [Download Workbook Encrypted Keychain](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#download_workbook_encrypted_keychain) |  |
+| `GET` | `/api/{api-version}/sites/{site-luid}customviews/{custom-view-luid}/pdf` | [Get Custom View PDF](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#get_custom_view_pdf) |  |
+| `DELETE` | `/api/{api-version}/sites/{site-name}` | [Delete Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_site) | Cloud caveat |
+| `GET` | `/api/{api-version}/sites/{site-name}` | [Query Site](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#query_site) |  |
+| `GET` | `/api/{api-version}/tds/sites/{site-luid}/datasource/{datasource-luid}` | [Read Data Source Elements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#read_data_source_elements) |  |
+| `POST` | `/api/{api-version}/tds/sites/{site-luid}/datasource/{datasource-luid}/workcopy` | [Create Work Copy](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#create_work_copy) |  |
+| `DELETE` | `/api/{api-version}/tds/sites/{site-luid}/workcopy/{workcopy-luid}` | [Delete Work Copy Elements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#delete_work_copy_elements) |  |
+| `GET` | `/api/{api-version}/tds/sites/{site-luid}/workcopy/{workcopy-luid}` | [Read Work Copy Elements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#read_work_copy_elements) |  |
+| `POST` | `/api/{api-version}/tds/sites/{site-luid}/workcopy/{workcopy-luid}` | [Add Work Copy Elements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#add_work_copy_elements) |  |
+| `PUT` | `/api/{api-version}/tds/sites/{site-luid}/workcopy/{workcopy-luid}` | [Update Work Copy Elements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_work_copy_elements) |  |
+| `POST` | `/api/{api-version}/tds/sites/{site-luid}/workcopy/{workcopy-luid}/publish` | [Publish Work Copy](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#publish_work_copy) |  |
+| `PATCH` | `/api/{api_version}/sites/{site-id}/settings/notifications` | [Update User Notification Preferences](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm#update_user_notification_preferences) |  |
 
 ### Resource-versioned REST methods
 
@@ -5760,18 +5781,18 @@ These methods come from the public reference OpenAPI schema, not a schema succes
 
 | Method | Path pattern | Official operation / schema | Doc note |
 | --- | --- | --- | --- |
+| `POST` | `/api/v1/knowledge/edges/search` | [List edges around a node](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/search_edges) |  |
 | `GET` | `/api/v1/knowledge/graphs` | [List knowledge graphs](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/list_graphs) |  |
 | `POST` | `/api/v1/knowledge/nodes/search` | [Search graph nodes](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/search_nodes) |  |
 | `GET` | `/api/v1/knowledge/nodes/{node_id}` | [Get a node by ID](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/get_node) |  |
-| `POST` | `/api/v1/knowledge/sources/search` | [List knowledge sources](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/search_sources) |  |
-| `POST` | `/api/v1/knowledge/edges/search` | [List edges around a node](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/search_edges) |  |
-| `GET` | `/api/v1/knowledge/nodes/{node_id}/lineage` | [Get the lineage of a node](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/get_lineage) |  |
 | `GET` | `/api/v1/knowledge/nodes/{node_id}/impact` | [Get the downstream impact of a node](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/get_node_impact) |  |
+| `GET` | `/api/v1/knowledge/nodes/{node_id}/lineage` | [Get the lineage of a node](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/get_lineage) |  |
+| `POST` | `/api/v1/knowledge/nodes/{node_id}/semantic-contexts/search` | [Search business preferences for a node](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/search_node_semantic_contexts) |  |
 | `POST` | `/api/v1/knowledge/semantic-contexts` | [Create a business preference](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/create_semantic_context) |  |
 | `POST` | `/api/v1/knowledge/semantic-contexts/search` | [Search business preferences](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/search_semantic_contexts) |  |
-| `POST` | `/api/v1/knowledge/nodes/{node_id}/semantic-contexts/search` | [Search business preferences for a node](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/search_node_semantic_contexts) |  |
-| `PATCH` | `/api/v1/knowledge/semantic-contexts/{ctx_id}` | [Update a business preference](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/update_semantic_context) |  |
 | `DELETE` | `/api/v1/knowledge/semantic-contexts/{ctx_id}` | [Delete a business preference](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/delete_semantic_context) |  |
+| `PATCH` | `/api/v1/knowledge/semantic-contexts/{ctx_id}` | [Update a business preference](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/update_semantic_context) |  |
+| `POST` | `/api/v1/knowledge/sources/search` | [List knowledge sources](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/search_sources) |  |
 | `POST` | `/api/v1/knowledge/suggestions/search` | [Get graph-health suggestions](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html#operation/search_suggestions) |  |
 
 ## Metadata GraphQL
@@ -5820,11 +5841,11 @@ Workbook queries additionally require a published workbook and View, API Access 
 
 | Method | Full path | Operation ID | Purpose |
 | --- | --- | --- | --- |
-| `POST` | `/api/v1/vizql-data-service/read-metadata` | `ReadMetadata` | Request data source metadata |
-| `POST` | `/api/v1/vizql-data-service/query-datasource` | `QueryDatasource` | Query data source |
-| `GET` | `/api/v1/vizql-data-service/simple-request` | `SimpleRequest` | Send a simple request |
 | `POST` | `/api/v1/vizql-data-service/get-datasource-model` | `GetDatasourceModel` | Request data source model |
 | `POST` | `/api/v1/vizql-data-service/list-supported-functions` | `ListSupportedFunctions` | List supported Tableau functions for a datasource |
+| `POST` | `/api/v1/vizql-data-service/query-datasource` | `QueryDatasource` | Query data source |
+| `POST` | `/api/v1/vizql-data-service/read-metadata` | `ReadMetadata` | Request data source metadata |
+| `GET` | `/api/v1/vizql-data-service/simple-request` | `SimpleRequest` | Send a simple request |
 
 ## SCIM: separate provisioning service
 
@@ -5834,18 +5855,18 @@ Below are the 12 method/path signatures documented for users and groups, relativ
 
 | Method | Relative path | Resource operations |
 | --- | --- | --- |
-| `POST` | `/Users` | Create user |
-| `GET` | `/Users` | List/filter users |
-| `GET` | `/Users/{user-id}` | Read user |
-| `PUT` | `/Users/{user-id}` | Replace user attributes |
-| `PATCH` | `/Users/{user-id}` | Change site role or license status |
-| `DELETE` | `/Users/{user-id}` | Delete user |
-| `POST` | `/Groups` | Create group |
 | `GET` | `/Groups` | List/filter groups |
-| `GET` | `/Groups/{group-id}` | Read group |
-| `PUT` | `/Groups/{group-id}` | Replace group attributes |
-| `PATCH` | `/Groups/{group-id}` | Change name, add/remove members |
+| `POST` | `/Groups` | Create group |
 | `DELETE` | `/Groups/{group-id}` | Delete group |
+| `GET` | `/Groups/{group-id}` | Read group |
+| `PATCH` | `/Groups/{group-id}` | Change name, add/remove members |
+| `PUT` | `/Groups/{group-id}` | Replace group attributes |
+| `GET` | `/Users` | List/filter users |
+| `POST` | `/Users` | Create user |
+| `DELETE` | `/Users/{user-id}` | Delete user |
+| `GET` | `/Users/{user-id}` | Read user |
+| `PATCH` | `/Users/{user-id}` | Change site role or license status |
+| `PUT` | `/Users/{user-id}` | Replace user attributes |
 
 ## Cloud Manager: separate tenant administration
 
@@ -5859,17 +5880,17 @@ For completeness, the official current TCM OpenAPI advertises 78 operations acro
 | Method | Path | Official operation |
 | --- | --- | --- |
 | `GET` | `/api/v1/adminprofiles/capabilities` | [List admin profile capabilities](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/listAdminProfileCapabilities) |
-| `POST` | `/api/v1/tenants/{tenantId}/adminprofiles` | [Create admin profile](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createAdminProfile) |
 | `GET` | `/api/v1/tenants/{tenantId}/adminprofiles` | [List admin profiles](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/listProfiles) |
+| `POST` | `/api/v1/tenants/{tenantId}/adminprofiles` | [Create admin profile](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createAdminProfile) |
 | `DELETE` | `/api/v1/tenants/{tenantId}/adminprofiles/{profileId}` | [Delete admin profile](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/deleteProfile) |
 | `GET` | `/api/v1/tenants/{tenantId}/adminprofiles/{profileId}` | [Get admin profile](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getProfile) |
 | `PUT` | `/api/v1/tenants/{tenantId}/adminprofiles/{profileId}` | [Update admin profile](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/updateProfile) |
-| `POST` | `/api/v1/tenants/{tenantId}/adminprofiles/{profileId}/sites` | [Assign admin profile to sites](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/assignSites) |
 | `DELETE` | `/api/v1/tenants/{tenantId}/adminprofiles/{profileId}/sites` | [Remove admin profile from sites](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/unassignSites) |
 | `GET` | `/api/v1/tenants/{tenantId}/adminprofiles/{profileId}/sites` | [List sites with admin profile](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/listSites) |
-| `POST` | `/api/v1/tenants/{tenantId}/adminprofiles/{profileId}/users` | [Assign admin profile to users](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/assignUsers) |
+| `POST` | `/api/v1/tenants/{tenantId}/adminprofiles/{profileId}/sites` | [Assign admin profile to sites](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/assignSites) |
 | `DELETE` | `/api/v1/tenants/{tenantId}/adminprofiles/{profileId}/users` | [Remove users from admin profile](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/unassignUsers) |
 | `GET` | `/api/v1/tenants/{tenantId}/adminprofiles/{profileId}/users` | [List users with admin profile](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/listUsers) |
+| `POST` | `/api/v1/tenants/{tenantId}/adminprofiles/{profileId}/users` | [Assign admin profile to users](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/assignUsers) |
 | `GET` | `/api/v1/tenants/{tenantId}/sites/{siteId}/adminprofiles` | [List admin profiles for site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/listProfilesForSite) |
 
 ### Administrative Methods
@@ -5888,74 +5909,74 @@ For completeness, the official current TCM OpenAPI advertises 78 operations acro
 
 | Method | Path | Official operation |
 | --- | --- | --- |
-| `POST` | `/api/v1/pat` | [Create personal access token](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createPersonalAccessToken) |
-| `GET` | `/api/v1/pat` | [List personal access tokens](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/listPersonalAccessToken) |
+| `POST` | `/api/v1/jwt/login` | [Sign in with unified access token JWT](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/jwtLogin) |
 | `DELETE` | `/api/v1/pat` | [Revoke personal access token](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/revokePersonalAccessToken) |
+| `GET` | `/api/v1/pat` | [List personal access tokens](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/listPersonalAccessToken) |
+| `POST` | `/api/v1/pat` | [Create personal access token](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createPersonalAccessToken) |
 | `POST` | `/api/v1/pat/login` | [Sign in with personal access token](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/personalAccessTokenLogin) |
-| `POST` | `/api/v1/uat-configurations` | [Create unified access token configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createUatConfiguration) |
 | `GET` | `/api/v1/uat-configurations` | [List unified access token configurations](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getUatConfigurations) |
+| `POST` | `/api/v1/uat-configurations` | [Create unified access token configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createUatConfiguration) |
 | `DELETE` | `/api/v1/uat-configurations/{configId}` | [Delete unified access token configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/deleteUatConfiguration) |
 | `GET` | `/api/v1/uat-configurations/{configId}` | [Get unified access token configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getUatConfiguration) |
 | `PUT` | `/api/v1/uat-configurations/{configId}` | [Update unified access token configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/updateUatConfiguration) |
-| `POST` | `/api/v1/jwt/login` | [Sign in with unified access token JWT](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/jwtLogin) |
-| `DELETE` | `/api/v2/sessions` | [Sign out](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/revokeSessionId) |
-| `POST` | `/api/v1/uat-revocations` | [Revoke unified access token JWT](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createUatRevocationRecords) |
 | `DELETE` | `/api/v1/uat-revocations` | [Delete revoked unified access token JWT](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/deleteRevocationRecord) |
 | `GET` | `/api/v1/uat-revocations` | [List revoked unified access token JWTs](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getUatRevocationRecords) |
+| `POST` | `/api/v1/uat-revocations` | [Revoke unified access token JWT](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createUatRevocationRecords) |
+| `DELETE` | `/api/v2/sessions` | [Sign out](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/revokeSessionId) |
 
 ### Capacity Methods
 
 | Method | Path | Official operation |
 | --- | --- | --- |
+| `GET` | `/api/v1/tenants/{tenantId}/capacities` | [List capacities](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getCapacities) |
+| `PATCH` | `/api/v1/tenants/{tenantId}/capacities` | [Update capacities](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/updateCapacities) |
 | `GET` | `/api/v1/tenants/{tenantId}/metrics` | [List capacity metrics for tenant](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getPaginatedMetricsForTenant) |
 | `POST` | `/api/v1/tenants/{tenantId}/metrics` | [List capacity metrics for sites](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getScrolledMetricsForSite) |
 | `GET` | `/api/v1/tenants/{tenantId}/sites/{siteId}/metrics` | [Get capacity metrics for site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getMetricsForSite) |
-| `GET` | `/api/v1/tenants/{tenantId}/capacities` | [List capacities](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getCapacities) |
-| `PATCH` | `/api/v1/tenants/{tenantId}/capacities` | [Update capacities](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/updateCapacities) |
 
 ### Integration Methods
 
 | Method | Path | Official operation |
 | --- | --- | --- |
-| `POST` | `/api/v1/oauthclients` | [Register client app](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createOAuthClientConfiguration) |
-| `GET` | `/api/v1/oauthclients` | [List client apps](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getOAuthClientConfigurations) |
-| `PUT` | `/api/v1/oauthclients` | [Update client app](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/updateOAuthClientConfiguration) |
 | `DELETE` | `/api/v1/oauthclients` | [Delete client app](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/deleteOAuthClientConfiguration) |
+| `GET` | `/api/v1/oauthclients` | [List client apps](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getOAuthClientConfigurations) |
+| `POST` | `/api/v1/oauthclients` | [Register client app](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createOAuthClientConfiguration) |
+| `PUT` | `/api/v1/oauthclients` | [Update client app](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/updateOAuthClientConfiguration) |
 | `POST` | `/api/v1/oauthclients/rotate-secret` | [Generate client app secret](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/rotateOAuthClientSecret) |
 
 ### Platform Data Methods
 
 | Method | Path | Official operation |
 | --- | --- | --- |
-| `POST` | `/api/v1/tenants/{tenantId}/activitylog` | [Get activity logs for tenant](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getActivityLogForTenant) |
 | `GET` | `/api/v1/tenants/{tenantId}/activitylog` | [List activity logs for tenant](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getActivityLogFileListForTenant) |
-| `POST` | `/api/v1/tenants/{tenantId}/sites/{siteId}/activitylog` | [Get activity logs for site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getActivityLogForSite) |
+| `POST` | `/api/v1/tenants/{tenantId}/activitylog` | [Get activity logs for tenant](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getActivityLogForTenant) |
 | `GET` | `/api/v1/tenants/{tenantId}/sites/{siteId}/activitylog` | [List activity logs for site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getSiteActivityLogListForSite) |
-| `POST` | `/api/v1/tenants/{tenantId}/sites/{siteId}/snapshots` | [Get entity snapshots for site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getEntitySnapshotForSite) |
+| `POST` | `/api/v1/tenants/{tenantId}/sites/{siteId}/activitylog` | [Get activity logs for site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getActivityLogForSite) |
 | `GET` | `/api/v1/tenants/{tenantId}/sites/{siteId}/snapshots` | [List entity snapshots for site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getSiteEntitySnapshotListForSite) |
+| `POST` | `/api/v1/tenants/{tenantId}/sites/{siteId}/snapshots` | [Get entity snapshots for site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getEntitySnapshotForSite) |
 
 ### Single Sign-on Methods
 
 | Method | Path | Official operation |
 | --- | --- | --- |
-| `POST` | `/api/v1/resources/{resourceId}/samlconfiguration` | [Create SAML configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createSamlConfiguration) |
-| `DELETE` | `/api/v1/resources/{resourceId}/samlconfiguration` | [Delete SAML configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/deleteSAMLConfiguration) |
-| `GET` | `/api/v1/resources/{resourceId}/samlconfiguration` | [Get SAML configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getSAMLConfiguration) |
-| `PUT` | `/api/v1/resources/{resourceId}/samlconfiguration` | [Update SAML configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/updateSamlConfiguration) |
 | `POST` | `/api/v1/resources/authconfiguration` | [List authentication configurations](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getResourceAuthConfiguration) |
-| `PUT` | `/api/v1/resources/{resourceId}/oidcconfiguration` | [Create or update OIDC configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createOrUpdateOIDCConfiguration) |
 | `DELETE` | `/api/v1/resources/{resourceId}/oidcconfiguration` | [Delete OIDC configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/deleteOIDCConfiguration) |
 | `GET` | `/api/v1/resources/{resourceId}/oidcconfiguration` | [Get OIDC configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getOIDCConfiguration) |
+| `PUT` | `/api/v1/resources/{resourceId}/oidcconfiguration` | [Create or update OIDC configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createOrUpdateOIDCConfiguration) |
+| `DELETE` | `/api/v1/resources/{resourceId}/samlconfiguration` | [Delete SAML configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/deleteSAMLConfiguration) |
+| `GET` | `/api/v1/resources/{resourceId}/samlconfiguration` | [Get SAML configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getSAMLConfiguration) |
+| `POST` | `/api/v1/resources/{resourceId}/samlconfiguration` | [Create SAML configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createSamlConfiguration) |
+| `PUT` | `/api/v1/resources/{resourceId}/samlconfiguration` | [Update SAML configuration](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/updateSamlConfiguration) |
 | `GET` | `/api/v1/resources/{resourceId}/samlconfiguration/adminlogs` | [List SAML logs](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getAdminLogs) |
 
 ### Site Methods
 
 | Method | Path | Official operation |
 | --- | --- | --- |
-| `POST` | `/api/v1/tenants/{tenantId}/sites` | [Create site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createSite) |
 | `GET` | `/api/v1/tenants/{tenantId}/sites` | [List sites on tenant](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getSites) |
-| `GET` | `/api/v1/tenants/{tenantId}/sites/{siteId}` | [Get site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getSite) |
+| `POST` | `/api/v1/tenants/{tenantId}/sites` | [Create site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createSite) |
 | `DELETE` | `/api/v1/tenants/{tenantId}/sites/{siteId}` | [Suspend site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/deleteOrSuspendSite) |
+| `GET` | `/api/v1/tenants/{tenantId}/sites/{siteId}` | [Get site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getSite) |
 | `PATCH` | `/api/v1/tenants/{tenantId}/sites/{siteId}` | [Update license limit for site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/updateLicenseQuotaForSite) |
 | `POST` | `/api/v1/tenants/{tenantId}/sites/{siteId}/project` | [Create project](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createProjectOnSite) |
 | `PATCH` | `/api/v1/tenants/{tenantId}/sites/{siteId}/reactivate` | [Reactivate suspended site](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/reactivateSuspendedSite) |
@@ -5971,8 +5992,8 @@ For completeness, the official current TCM OpenAPI advertises 78 operations acro
 
 | Method | Path | Official operation |
 | --- | --- | --- |
-| `POST` | `/api/v1/tenants/{tenantId}/users` | [Add user](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createUserWithMultiRole) |
 | `GET` | `/api/v1/tenants/{tenantId}/users` | [List users](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getUsers) |
+| `POST` | `/api/v1/tenants/{tenantId}/users` | [Add user](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/createUserWithMultiRole) |
 | `POST` | `/api/v1/tenants/{tenantId}/users/bulk-import` | [Import users with .gzip](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/bulkUserImport) |
 | `POST` | `/api/v1/tenants/{tenantId}/users/delete` | [Delete users](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/deleteUsers) |
 | `POST` | `/api/v1/tenants/{tenantId}/users/fetch-by-ids` | [Batch get tenant users](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html#operation/getUsersByUserIds) |
@@ -6007,18 +6028,18 @@ These hashes identify the collected source bytes or extracted JSON snapshots, no
 | --- | --- |
 | `rest-all.html` | `cd585e35c0238edc570e8d445f4118550113fd8aecc3d79982c9bb3b569406f6` |
 | `rest-openapi.json` | `6ae2446a67a4924d28cdc2a0c52b032e8817415b947c6e7972045916b1f5ff7f` |
-| `vds.json` | `6ab50e34ef0721b0ff7bbea9c5506d84682d8a0c5f8f03fa0802a1c7d6a329fb` |
 | `tableau-postman.json` | `9622e2108118ead226b94b5f847b69e2c141cf5e52fa017b568dce975646028a` |
 | `tcm-openapi.json` | `934b6f20b22f65006234f4120d35a7832549399bb2135a82b42d50e2e4914760` |
+| `vds.json` | `6ab50e34ef0721b0ff7bbea9c5506d84682d8a0c5f8f03fa0802a1c7d6a329fb` |
 
 ### Source catalogue
 
-- [Classic REST all-methods reference](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm): official method paths, request/response schemas and constraints.
-- [New REST OpenAPI reference](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html): embedded OpenAPI 3.0 definition for resource-versioned APIs.
 - [API/resource versions and instance schema discovery](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_concepts_versions.htm).
-- [REST requirements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_requ.htm) and [REST authentication](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_concepts_auth.htm).
-- [Metadata start/requirements](https://help.tableau.com/current/api/metadata_api/en-us/docs/meta_api_start.html), [authentication](https://help.tableau.com/current/api/metadata_api/en-us/docs/meta_api_auth.html), [Query root](https://help.tableau.com/current/api/metadata_api/en-us/reference/query.doc.html), and [CustomSQLTable](https://help.tableau.com/current/api/metadata_api/en-us/reference/customsqltable.doc.html).
-- [VDS schema selector](https://help.tableau.com/current/api/vizql-data-service/en-us/docs/vds_openapi_schema.html) and [pinned schema source](https://github.com/tableau/VizQL-Data-Service/blob/a739ce90dcee59c134aac531f3aa8d978d829eea/VizQLDataServiceOpenAPISchema.json), official release ref `release-20262.0`.
-- [SCIM API](https://help.tableau.com/current/api/scim-api/en-us/index.html), [users](https://help.tableau.com/current/api/scim-api/en-us/docs/users.html), and [groups](https://help.tableau.com/current/api/scim-api/en-us/docs/groups.html).
+- [Classic REST all-methods reference](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref.htm): official method paths, request/response schemas and constraints.
 - [Cloud Manager API](https://help.tableau.com/current/api/cloud-manager/en-us/index.html), [reference/OpenAPI](https://help.tableau.com/current/api/cloud-manager/en-us/reference/index.html), and [authentication](https://help.tableau.com/current/api/cloud-manager/en-us/docs/authentication.html).
+- [Metadata start/requirements](https://help.tableau.com/current/api/metadata_api/en-us/docs/meta_api_start.html), [authentication](https://help.tableau.com/current/api/metadata_api/en-us/docs/meta_api_auth.html), [Query root](https://help.tableau.com/current/api/metadata_api/en-us/reference/query.doc.html), and [CustomSQLTable](https://help.tableau.com/current/api/metadata_api/en-us/reference/customsqltable.doc.html).
+- [New REST OpenAPI reference](https://help.tableau.com/current/api/rest_api/en-us/REST/TAG/index.html): embedded OpenAPI 3.0 definition for resource-versioned APIs.
 - [Official Tableau Postman repository](https://github.com/tableau/tableau-postman), pinned commit `0e23a1a5b78c4106c946adff42d1e3d3c955f920`.
+- [REST requirements](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_requ.htm) and [REST authentication](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_concepts_auth.htm).
+- [SCIM API](https://help.tableau.com/current/api/scim-api/en-us/index.html), [users](https://help.tableau.com/current/api/scim-api/en-us/docs/users.html), and [groups](https://help.tableau.com/current/api/scim-api/en-us/docs/groups.html).
+- [VDS schema selector](https://help.tableau.com/current/api/vizql-data-service/en-us/docs/vds_openapi_schema.html) and [pinned schema source](https://github.com/tableau/VizQL-Data-Service/blob/a739ce90dcee59c134aac531f3aa8d978d829eea/VizQLDataServiceOpenAPISchema.json), official release ref `release-20262.0`.

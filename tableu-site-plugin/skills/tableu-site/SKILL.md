@@ -24,13 +24,13 @@ selector. For ambiguous targets, resolve the intended actual site before work.
 
 | User intent | Start with | Read before proceeding |
 | --- | --- | --- |
-| List catalogs/project folders or workflows | `projects`, `flows` | [Content reads](references/reads.md) |
-| Inspect a flow, steps or saved SQL | `flow`, `flow-outputs`, `flow-inspect` | [Content reads](references/reads.md) |
-| Read published data or lineage | `data-metadata` → `data-query`, or `metadata-query` | [Data reads](references/reads.md#published-datasource-queries) |
-| Inspect another menu/detail contract | `contracts --match <name-or-path>` → `rpc`/`read` | [Contract discovery](references/reads.md#other-menudetail-reads) |
-| Test or save modified Prep SQL | `draft-for-flow` → `draft-read` → `sql-preview`/`sql-save` | [SQL workflow](references/sql.md) |
-| Execute or investigate a workflow run | `flow-run`/`flow-status` | [Flow execution](references/flows.md) |
 | Download the published Prep document | `flow-download` | [Export](references/reads.md#export) |
+| Execute or investigate a workflow run | `flow-run`/`flow-status` | [Flow execution](references/flows.md) |
+| Inspect a flow, steps or saved SQL | `flow`, `flow-outputs`, `flow-inspect` | [Content reads](references/reads.md) |
+| Inspect another menu/detail contract | `contracts --match <name-or-path>` → `rpc`/`read` | [Contract discovery](references/reads.md#other-menudetail-reads) |
+| List catalogs/project folders or workflows | `projects`, `flows` | [Content reads](references/reads.md) |
+| Read published data or lineage | `data-metadata` → `data-query`, or `metadata-query` | [Data reads](references/reads.md#published-datasource-queries) |
+| Test or save modified Prep SQL | `draft-for-flow` → `draft-read` → `sql-preview`/`sql-save` | [SQL workflow](references/sql.md) |
 
 Project folders and database/table Catalog metadata are distinct. Resolve numeric
 IDs versus LUIDs from results, and select SQL nodes by UUID rather than step name.

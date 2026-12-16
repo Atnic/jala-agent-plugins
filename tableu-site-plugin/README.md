@@ -13,20 +13,87 @@ Agents operating the site start with the [main skill](skills/tableu-site/SKILL.m
 Agents changing this package start with the
 [architecture map](#architecture-and-extension-points) and [maintenance instructions](AGENTS.md).
 
+## Architecture and extension points
+
+The package has two agent entry points: `tableu-site` selects an operational
+workflow; `tableu-site-setup` handles login/recovery. Workflow references carry
+the instructions needed for that branch. Agents use one CLI,
+`skills/tableu-site/scripts/tableu_api.py`; routine work does not require reading
+implementation files or the historical research inventory.
+
+| Module under `skills/tableu-site/scripts/` | Owns | Corresponding tests |
+| --- | --- | --- |
+| `tableu_api.py` | CLI arguments, input files, dispatch, output and exit codes | CLI cases alongside each responsible module |
+| `tableu_auth.py` | Runtime setup, capture parsing, locked multi-site native storage, migration and target validation | `tests/test_auth.py` |
+| `tableu_client.py` | Site-scoped HTTP, error interpretation, redaction, read enforcement and offline contract discovery | `tests/test_client.py` |
+| `tableu_content.py` | Content listing, bounded VDS reads, published flow inspection/download and content ID/file helpers | `tests/test_content.py` |
+| `tableu_runs.py` | Output selection, plan, one submission and run tracking | `tests/test_runs.py` |
+| `tableu_sql.py` | Native draft identity, clone/preview, versioned SQL save and publication | `tests/test_sql.py` |
+
+Operational modules receive the HTTP client; they build requests and interpret
+state behind their own interface. The CLI owns input/output, while the client
+owns transport. SQL publication reuses the content download/inspection functions
+for read-back. The implementation has no dynamic command loader, plugin class
+hierarchy or per-endpoint wrapper layer to navigate.
+
+The contract registry is the single execution source for generic reads. Its
+`contracts` view uses the same records as route enforcement. Each record carries
+the method/path, observed statuses and request variants; the source inventory
+preserves historical evidence. A disabled-feature observation remains distinct
+from success. Treat examples as templates, with real IDs and pagination supplied
+from current results.
+
+Unverified and incomplete endpoint candidates stay in the
+[full research inventory](../docs/research/tableau-cloud-endpoint-inventory.md).
+The [dated check log](../docs/research/tableau-endpoint-checks.md) retains earlier
+attempts and defines future rechecks. Packaged contracts expose their historical
+`last_check`; inventory maintenance has its own timestamp. Neither local lookup
+nor a documentation update claims a fresh live verification.
+
+To extend the package, first verify the endpoint's semantics and record its
+evidence. Put a read contract in the registry; put new stateful behavior in its
+responsible operational module and expose a dedicated CLI command. Add behavior
+tests in the corresponding test file, update the relevant workflow reference,
+then run [validation](tests/README.md) and the repository packaging checks. Keep
+new workflow references behind a specific trigger in the main skill. This keeps
+routine agent context small as capabilities grow.
+
+## Changes and execution
+
+The user's request determines authorization. The CLI's `--execute` flag is an
+action control, not a requirement to ask twice. Read-only requests do not authorize
+SQL saves, publication or workflow execution. This package never runs outputs as
+part of setup, inspection, SQL preview or SQL publication.
+
+SQL preview can execute upstream queries using existing connection permissions.
+The helper screens for a single SELECT, but database functions can have effects;
+the screen is not a database sandbox. Preview uses an in-memory document clone.
+Resolving an editor draft can create authoring context even without publishing.
+SQL saves change only the selected node's query, preserve the complete document,
+use current versions and stop on conflict. Failed publication/read-back can leave
+a saved draft; inspect state rather than blindly retrying or restoring it.
+
+Flow runs support full, non-parameterized runs of explicitly selected output
+steps. Existing pending/running jobs block submission. Acceptance is not success;
+the CLI reports observed status and output errors. Concurrent runs can make
+correlation ambiguous. Timeout does not cancel a server operation. No request is
+automatically retried. Fix invalid saved source credentials separately before
+expecting a flow to succeed.
+
 ## Included capabilities
 
 | Operation | Command | Behavior |
 | --- | --- | --- |
-| Saved sites | `sites list`, `--site <content-url> sites remove` | List public metadata or remove one site's local session; remote commands explicitly select an actual site. |
-| Project folders and workflows | `projects`, `flows` | Paginated reads; project folders are distinct from database Catalog metadata. |
-| Flow details, steps and SQL | `flow`, `flow-outputs`, `flow-inspect` | Read published metadata/document; identify SQL nodes by UUID. |
-| Other verified site reads | `contracts`, `read`, `rpc` | Discover request shapes for 163 allowlisted method/path pairs locally, then execute a verified read. Includes observed empty/disabled/error contracts. |
-| Published datasource data | `data-metadata`, `data-query` | VDS fields, filters and bounded results; five rows by default. |
-| Lineage, tables and columns | `metadata-query` | Query-only Metadata GraphQL; permissions and Catalog licensing apply. |
-| SQL preview | `sql-preview` | Clone the document, execute to the selected node, return errors/schema/sample; no draft save, publish or output run. |
-| Save SQL | `sql-save` | Plan by default; explicit execution requires a private original-SQL backup and the current draft version. Publication is a separate flag. |
-| Execute workflow | `flow-run` | Plan selected outputs by default; explicit full run, one submission, observed completion reported separately. |
 | Download Prep flow | `flow-download` | Private local `.tfl`/`.tflx` file; existing files require explicit overwrite. |
+| Execute workflow | `flow-run` | Plan selected outputs by default; explicit full run, one submission, observed completion reported separately. |
+| Flow details, steps and SQL | `flow`, `flow-outputs`, `flow-inspect` | Read published metadata/document; identify SQL nodes by UUID. |
+| Lineage, tables and columns | `metadata-query` | Query-only Metadata GraphQL; permissions and Catalog licensing apply. |
+| Other verified site reads | `contracts`, `read`, `rpc` | Discover request shapes for 163 allowlisted method/path pairs locally, then execute a verified read. Includes observed empty/disabled/error contracts. |
+| Project folders and workflows | `projects`, `flows` | Paginated reads; project folders are distinct from database Catalog metadata. |
+| Published datasource data | `data-metadata`, `data-query` | VDS fields, filters and bounded results; five rows by default. |
+| Save SQL | `sql-save` | Plan by default; explicit execution requires a private original-SQL backup and the current draft version. Publication is a separate flag. |
+| Saved sites | `sites list`, `--site <content-url> sites remove` | List public metadata or remove one site's local session; remote commands explicitly select an actual site. |
+| SQL preview | `sql-preview` | Clone the document, execute to the selected node, return errors/schema/sample; no draft save, publish or output run. |
 
 The [read registry](skills/tableu-site/references/verified-reads.json) distinguishes
 observed success from errors and disabled features, and supplies sanitized
@@ -99,28 +166,6 @@ VDS queries use Tableau's field model, not arbitrary SQL. Other command contract
 [SQL](skills/tableu-site/references/sql.md),
 [workflow execution](skills/tableu-site/references/flows.md).
 
-## Changes and execution
-
-The user's request determines authorization. The CLI's `--execute` flag is an
-action control, not a requirement to ask twice. Read-only requests do not authorize
-SQL saves, publication or workflow execution. This package never runs outputs as
-part of setup, inspection, SQL preview or SQL publication.
-
-SQL preview can execute upstream queries using existing connection permissions.
-The helper screens for a single SELECT, but database functions can have effects;
-the screen is not a database sandbox. Preview uses an in-memory document clone.
-Resolving an editor draft can create authoring context even without publishing.
-SQL saves change only the selected node's query, preserve the complete document,
-use current versions and stop on conflict. Failed publication/read-back can leave
-a saved draft; inspect state rather than blindly retrying or restoring it.
-
-Flow runs support full, non-parameterized runs of explicitly selected output
-steps. Existing pending/running jobs block submission. Acceptance is not success;
-the CLI reports observed status and output errors. Concurrent runs can make
-correlation ambiguous. Timeout does not cancel a server operation. No request is
-automatically retried. Fix invalid saved source credentials separately before
-expecting a flow to succeed.
-
 ## Try this local unpublished package
 
 These working-tree changes are available from a local marketplace, not the
@@ -192,48 +237,3 @@ Local Claude manifest validation passes; its optional public-directory profile
 also flags missing license metadata. This repository has no declared license,
 so one has not been invented for this package. Public-directory submission is
 outside this implementation.
-
-## Architecture and extension points
-
-The package has two agent entry points: `tableu-site` selects an operational
-workflow; `tableu-site-setup` handles login/recovery. Workflow references carry
-the instructions needed for that branch. Agents use one CLI,
-`skills/tableu-site/scripts/tableu_api.py`; routine work does not require reading
-implementation files or the historical research inventory.
-
-| Module under `skills/tableu-site/scripts/` | Owns | Corresponding tests |
-| --- | --- | --- |
-| `tableu_api.py` | CLI arguments, input files, dispatch, output and exit codes | CLI cases alongside each responsible module |
-| `tableu_auth.py` | Runtime setup, capture parsing, locked multi-site native storage, migration and target validation | `tests/test_auth.py` |
-| `tableu_client.py` | Site-scoped HTTP, error interpretation, redaction, read enforcement and offline contract discovery | `tests/test_client.py` |
-| `tableu_content.py` | Content listing, bounded VDS reads, published flow inspection/download and content ID/file helpers | `tests/test_content.py` |
-| `tableu_runs.py` | Output selection, plan, one submission and run tracking | `tests/test_runs.py` |
-| `tableu_sql.py` | Native draft identity, clone/preview, versioned SQL save and publication | `tests/test_sql.py` |
-
-Operational modules receive the HTTP client; they build requests and interpret
-state behind their own interface. The CLI owns input/output, while the client
-owns transport. SQL publication reuses the content download/inspection functions
-for read-back. The implementation has no dynamic command loader, plugin class
-hierarchy or per-endpoint wrapper layer to navigate.
-
-The contract registry is the single execution source for generic reads. Its
-`contracts` view uses the same records as route enforcement. Each record carries
-the method/path, observed statuses and request variants; the source inventory
-preserves historical evidence. A disabled-feature observation remains distinct
-from success. Treat examples as templates, with real IDs and pagination supplied
-from current results.
-
-Unverified and incomplete endpoint candidates stay in the
-[full research inventory](../docs/research/tableau-cloud-endpoint-inventory.md).
-The [dated check log](../docs/research/tableau-endpoint-checks.md) retains earlier
-attempts and defines future rechecks. Packaged contracts expose their historical
-`last_check`; inventory maintenance has its own timestamp. Neither local lookup
-nor a documentation update claims a fresh live verification.
-
-To extend the package, first verify the endpoint's semantics and record its
-evidence. Put a read contract in the registry; put new stateful behavior in its
-responsible operational module and expose a dedicated CLI command. Add behavior
-tests in the corresponding test file, update the relevant workflow reference,
-then run [validation](tests/README.md) and the repository packaging checks. Keep
-new workflow references behind a specific trigger in the main skill. This keeps
-routine agent context small as capabilities grow.

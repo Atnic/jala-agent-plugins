@@ -4,186 +4,21 @@ A collection of portable Agent Plugins for JALA workflows.
 
 - [9Router JALA](9router-jala/README.md)
 - [App Store Connect](app-store-connect/README.md)
-- [JALA App](jala-app/README.md)
 - [Crisp JALA](crisp-jala/README.md)
 - [Felix Agent](felix-agent/README.md)
 - [Figma UI](figma-ui/README.md)
 - [Gog](gog/README.md)
 - [Google Play Console](google-play-console/README.md)
+- [JALA App](jala-app/README.md)
+- [Mattermost JALA](mattermost-jala/README.md)
 - [Matt Pocock Skills: Engineering](mattpocock-skills-engineering/README.md)
 - [Matt Pocock Skills: Productivity](mattpocock-skills-productivity/README.md)
-- [Mattermost JALA](mattermost-jala/README.md)
 - [Metabase JALA](metabase-jala/README.md)
 - [Microsoft Office](microsoft-office-addin/README.md)
 - [Odoo JALA Web](odoo-jala-web/README.md)
 - [Odoo JALA XML-RPC](odoo-jala-xmlrpc/README.md)
 - [Scheduler](scheduler/README.md)
 - [Tableu Site Plugin](tableu-site-plugin/README.md)
-
-## Plugins
-
-### `tableu-site-plugin`
-
-Use a Tableau Cloud browser login, verified once and saved in the native OS
-secret store, then operate through scripts. Includes project/flow discovery,
-verified site reads, bounded datasource queries, Prep SQL previews and explicit
-SQL saves/publication or full workflow runs. Requires Python 3.9+, shell
-execution and browser network inspection for setup. See the
-[local package and setup guide](tableu-site-plugin/README.md).
-Multiple saved sites are selected explicitly with `--site <actual-content-url>`,
-for example `--site dwiwahyu-dc8998a770`.
-
-### `9router-jala`
-
-Use the hosted JALA 9Router gateway for chat, image generation, speech,
-embeddings, web search, and URL extraction. This skills package bundles the
-upstream entry point, a harness provider setup skill, and seven capability
-skills with minimal JALA setup adaptations for Codex, OpenCode, and Claude
-Code. It requires Python 3.9+, `keyring`, and a per-user API key entered
-through a local HTML setup form, saved in macOS Keychain, Windows Credential
-Manager, or Linux Secret Service. The optional `9router-setup` skill writes
-provider settings for the prompted or detected harness (“Setup Codex” /
-“Setup OpenCode” / “Setup Claude”, bare “Setup” = current harness, and
-“Revert Setup …” counterparts): Codex `config.toml`, the OpenCode global
-config, or Claude Code `settings.json`, storing the API key in plaintext in
-that file; restart Codex/Claude Code to apply (OpenCode reloads automatically).
-
-See [`9router-jala/README.md`](9router-jala/README.md) for setup, attribution,
-and installation of the local unpublished package.
-
-### `jala-app`
-
-Work with authorized production JALA farms, cultivation data, stock and finance in Codex or Claude Code. See [setup](jala-app/README.md) for device sign-in and the REST client.
-
-### `app-store-connect`
-
-Use agent instructions and a Python REST CLI for App Store Connect. The agent looks up current endpoint details in Apple's documentation. The plugin supports team and individual API keys, stores credentials only in the OS secret store, and requires local browser approval for high-impact production changes.
-
-Individual purchase and refund evidence uses a separate, read-only App Store Server API connection with verified signed payloads.
-
-See [`app-store-connect/README.md`](app-store-connect/README.md) for both setup flows, key permissions, report downloads, and CLI usage.
-
-### `crisp-jala`
-
-REST API skills for JALA Crisp conversations, messages, people profiles, visitors,
-workspace settings, campaign templates, and analytics. Bundles the base Crisp
-skill and JALA credential overlay for Codex and Claude Code. Setup opens Crisp for user login, captures the session credential from an inbox
-request, and saves it in the OS secret store. Requires Python 3.9+ and browser
-network inspection. Credentials load automatically for subsequent requests.
-
-See [`crisp-jala/README.md`](crisp-jala/README.md) for setup and local installation.
-
-### `felix-agent`
-
-Set up and manage Felix deployments and custom skills, communicate with named local/remote instances through the full Agents API, or select a saved connection as the Codex or OpenCode provider. Provider setup prompts: “Setup Felix Codex”, “Setup Felix OpenCode”, bare “Setup Felix” (detected harness), and “Revert Setup Felix …” counterparts; Claude Code is not a supported Felix provider target yet (Felix serves Responses, not Anthropic Messages). API and client setup use Python 3.9+, local browser forms, and the OS credential store; local deployment management also requires Git and Docker Compose v2. See [setup and API access](felix-agent/README.md).
-
-### `figma-ui`
-
-Local Figma authoring through [`figma-ui-mcp`](https://github.com/TranHoaiHung/figma-ui-mcp), with skills for:
-
-- Auto Layout and HUG/FILL/FIXED sizing
-- reusable components and variants
-- variables, tokens, and design systems
-- container-first screen generation
-- iterative screenshot verification
-- design-to-code extraction from local Figma files
-- diagrams built from editable Figma nodes
-- prototype interactions and scroll behavior when exposed by the connected bridge, with static-state fallbacks when they are unavailable
-
-See [`figma-ui/README.md`](figma-ui/README.md) for requirements and installation.
-
-### `gog`
-
-Google Workspace work through the local [`gog`](https://github.com/openclaw/gogcli)
-CLI. This skills-only plugin covers Google services and common cross-service
-workflows. Accounts remain managed by `gog` locally; the plugin does not use
-MCP or Codex's Connected accounts UI.
-
-See [`gog/README.md`](gog/README.md) for setup and the skill inventory.
-
-### `google-play-console`
-
-Manage Play Console apps through one named, typed MCP action per published operation in Android Publisher v3 and Play Developer Reporting v1beta1/v1alpha1. The current catalog contains 195 actions. Use guided workflows for releases, listings, reviews, monetization, access, and analytics. The plugin supports Google user OAuth and optional service accounts, stores credentials only in the OS secret store, and marks edit commits and other high-impact writes for host approval.
-
-See [`google-play-console/README.md`](google-play-console/README.md) for setup, permissions, Codex approval configuration, and catalog updates.
-
-### `mattermost-jala`
-
-Searches messages, reads channel and thread history, looks up users and channel
-members, creates channels, adds members, and posts or replies in the JALA
-Mattermost workspace. The plugin bundles the endpoint and uses Mattermost OAuth
-for each user's sign-in; it does not include credentials or duplicate the
-server's tool definitions.
-
-See [`mattermost-jala/README.md`](mattermost-jala/README.md) for requirements,
-authentication, and installation.
-
-### `mattpocock-skills-engineering`
-
-A Codex plugin packaging 20 engineering skills from Matt Pocock's collection,
-including planning, implementation, testing, issue triage, and code review.
-
-See [`mattpocock-skills-engineering/README.md`](mattpocock-skills-engineering/README.md)
-for the skill inventory, setup requirements, upstream attribution, and installation.
-
-### `mattpocock-skills-productivity`
-
-A Codex plugin packaging the general workflow skills from Matt Pocock's
-Productivity collection: planning interviews, handoffs, teaching,
-questionnaires, plain-language explanations, and agent-facing writing.
-
-See [`mattpocock-skills-productivity/README.md`](mattpocock-skills-productivity/README.md)
-for the included skills, upstream attribution, and installation.
-
-### `metabase-jala`
-
-Connect to JALA’s shared Metabase instance through its built-in MCP server. OAuth calls run as the signed-in Metabase user and follow
-that account’s permissions. The plugin exposes content and query tools,
-including SQL where the account and database connection allow it; user, group,
-and permission administration are outside its scope.
-
-See [`metabase-jala/README.md`](metabase-jala/README.md) for installation,
-OAuth sign-in, and Metabase prerequisites.
-
-### `microsoft-office-addin`
-
-Includes chat inside the Office pane with a project folder picker, saved conversations, streamed replies,
-activity, and approvals through a local Codex CLI.
-
-Connects Codex to open Excel, Word, and PowerPoint documents through a local
-Office.js task pane. The package includes a local HTTPS bridge and stdio MCP
-tools for listing connected panes and running a requested JavaScript body in a
-selected document.
-
-See [`microsoft-office-addin/README.md`](microsoft-office-addin/README.md) for local setup,
-sideloading, supported hosts, and script execution limits.
-
-### `odoo-jala-web`
-
-Automate browser tasks on JALA’s Odoo 16 instance and learn reusable personal workflows from chat explanations and browser demonstrations.
-
-See [`odoo-jala-web/README.md`](odoo-jala-web/README.md) for browser requirements, personal skill storage, and export behavior.
-
-### `odoo-jala-xmlrpc`
-
-Query JALA Odoo records and inspect fields through a read-only XML-RPC Python
-client. Record changes and workflow actions are disabled. Discover visible installed addons
-and schemas, with a source-backed guide to JALA's custom Finance workflows.
-Requires Python 3.9+, an Odoo
-login, and an API key or password entered through a local setup page; the JALA
-database defaults to `jala_production`. Saved connections load automatically; native credential storage uses
-`keyring`, with a private-file fallback when unavailable.
-
-See [`odoo-jala-xmlrpc/README.md`](odoo-jala-xmlrpc/README.md) for authentication,
-request examples, and installation.
-
-### `scheduler`
-
-Schedule, list, edit, or stop a prompt in an existing ChatGPT/Codex desktop or
-Claude session. Desktop uses the available same-chat automation tool directly;
-Claude uses guarded hooks and a latest-only catch-up runner. No provider setup
-is required. Prerequisites and catch-up guarantees depend on the backend; see
-[setup and verified coverage](scheduler/README.md).
 
 ## Install in Claude Code
 
@@ -194,12 +29,12 @@ This repository also has a Claude Code marketplace at
 claude plugin marketplace add Atnic/jala-agent-plugins
 claude plugin install 9router-jala@jala-agent-plugins
 claude plugin install app-store-connect@jala-agent-plugins
-claude plugin install jala-app@jala-agent-plugins
 claude plugin install crisp-jala@jala-agent-plugins
 claude plugin install felix-agent@jala-agent-plugins
 claude plugin install figma-ui@jala-agent-plugins
 claude plugin install gog@jala-agent-plugins
 claude plugin install google-play-console@jala-agent-plugins
+claude plugin install jala-app@jala-agent-plugins
 claude plugin install mattermost-jala@jala-agent-plugins
 claude plugin install metabase-jala@jala-agent-plugins
 claude plugin install odoo-jala-web@jala-agent-plugins
@@ -250,13 +85,12 @@ Install the plugins you want; each command below installs one plugin:
 ```bash
 codex plugin add 9router-jala@jala-agent-plugins
 codex plugin add app-store-connect@jala-agent-plugins
-codex plugin add jala-app@jala-agent-plugins
 codex plugin add crisp-jala@jala-agent-plugins
-codex plugin add tableu-site-plugin@jala-agent-plugins
 codex plugin add felix-agent@jala-agent-plugins
 codex plugin add figma-ui@jala-agent-plugins
 codex plugin add gog@jala-agent-plugins
 codex plugin add google-play-console@jala-agent-plugins
+codex plugin add jala-app@jala-agent-plugins
 codex plugin add mattermost-jala@jala-agent-plugins
 codex plugin add mattpocock-skills-engineering@jala-agent-plugins
 codex plugin add mattpocock-skills-productivity@jala-agent-plugins
@@ -265,6 +99,7 @@ codex plugin add microsoft-office-addin@jala-agent-plugins
 codex plugin add odoo-jala-web@jala-agent-plugins
 codex plugin add odoo-jala-xmlrpc@jala-agent-plugins
 codex plugin add scheduler@jala-agent-plugins
+codex plugin add tableu-site-plugin@jala-agent-plugins
 ```
 
 The repository URL must point to the repository itself. Do not use a GitHub
@@ -307,14 +142,13 @@ Complete the selected plugin's requirements:
 | Plugin | Requirements |
 | --- | --- |
 | `9router-jala` | Python 3.9+, `keyring`, and a per-user API key; native saved-key support on macOS/Windows/Linux; see [setup](9router-jala/README.md). |
-| `jala-app` | Python 3.9+, an OS credential store, and the JALA-hosted sign-in service. See [setup](jala-app/README.md). |
 | `app-store-connect` | Python 3.9+, `pip` and network access for the first runtime install, App Store Connect API access and a team or individual `.p8` key; individual transaction reads additionally require an In-App Purchase key with matching issuer and app identifiers, plus Keychain, Windows Credential Manager, or Linux Secret Service; see [setup](app-store-connect/README.md). |
 | `crisp-jala` | Python 3.9+, native OS secret store, and browser network inspection for login-session capture; see [setup](crisp-jala/README.md). |
-| `tableu-site-plugin` | Python 3.9+, native OS secret store, shell execution and browser network inspection for session capture; see [setup](tableu-site-plugin/README.md). |
 | `felix-agent` | API: Python 3.9+, browser setup, and native OS credential store. Local deployment: also Docker Compose v2 and Git. See [setup](felix-agent/README.md). |
 | `figma-ui` | Figma Desktop and the local bridge; see [setup](figma-ui/README.md). |
 | `gog` | Local `gog` CLI and Google account authorization; see [setup](gog/README.md). |
 | `google-play-console` | Python 3.9+, `pip` and network access for the first runtime install, a Google Cloud Desktop OAuth client JSON file or optional service-account JSON, Play Console API permissions, and Keychain, Windows Credential Manager, or Linux Secret Service; see [setup](google-play-console/README.md). |
+| `jala-app` | Python 3.9+, an OS credential store, and the JALA-hosted sign-in service. See [setup](jala-app/README.md). |
 | `mattermost-jala` | Mattermost OAuth sign-in and server prerequisites; see [setup](mattermost-jala/README.md). |
 | `mattpocock-skills-engineering` | Set up the target repository and issue tracker; see the [skill inventory and setup](mattpocock-skills-engineering/README.md). |
 | `mattpocock-skills-productivity` | See the [skill inventory and usage](mattpocock-skills-productivity/README.md). |
@@ -323,6 +157,7 @@ Complete the selected plugin's requirements:
 | `odoo-jala-web` | An available browser capability and Odoo sign-in; see [setup](odoo-jala-web/README.md). The plugin does not install Browser itself. |
 | `odoo-jala-xmlrpc` | Python 3.9+, shell execution, and a connection saved through its local setup page; native credential storage uses `keyring`, with private-file fallback. See [setup](odoo-jala-xmlrpc/README.md). No MCP server. |
 | `scheduler` | Desktop: same-chat automation tool. Claude: native CLI/CronCreate, Python 3.11+ runtime and live hooks. See [backend requirements](scheduler/README.md). |
+| `tableu-site-plugin` | Python 3.9+, native OS secret store, shell execution and browser network inspection for session capture; see [setup](tableu-site-plugin/README.md). |
 
 For Odoo JALA Web, start with “Learn this workflow” or invoke
 `$odoo-jala-web-learn-workflow`. Generated personal skills are stored separately
@@ -589,12 +424,12 @@ canonical sources instead and regenerate:
 
 | Generated file | Count | Derived from |
 | --- | --- | --- |
-| `opencode.json` (repository root) | 1 | All OpenCode-selected plugins (scan/full-set runs only) |
-| `<plugin>/opencode.json` | 15 | That plugin's manifests (skills, MCP, identity); not for `microsoft-office-addin` |
 | `.agents/plugins/marketplace.json` | 1 catalog, 16 entries | Hosts declarations (membership), Codex `policy` template, root interface `category`; existing entry text/order preserved |
 | `.claude-plugin/marketplace.json` | 1 catalog, 13 entries | Hosts declarations (membership); existing entry text/order preserved |
-| `<plugin>/mcp.json` | 5 (`figma-ui`, `google-play-console`, `mattermost-jala`, `metabase-jala`, `microsoft-office-addin`) | Canonical `<plugin>/.mcp.json` (portable dialect: `$schema`, explicit stdio `type`, `http` → `streamable-http`) |
 | `<plugin>/.mcp.claude.json` | 4 (`figma-ui`, `google-play-console`, `mattermost-jala`, `metabase-jala`) | Canonical `<plugin>/.mcp.json` for Claude-selected MCP plugins (`${PLUGIN_ROOT}` → `${CLAUDE_PLUGIN_ROOT}`, no `cwd`); none for `microsoft-office-addin` |
+| `<plugin>/mcp.json` | 5 (`figma-ui`, `google-play-console`, `mattermost-jala`, `metabase-jala`, `microsoft-office-addin`) | Canonical `<plugin>/.mcp.json` (portable dialect: `$schema`, explicit stdio `type`, `http` → `streamable-http`) |
+| `<plugin>/opencode.json` | 15 | That plugin's manifests (skills, MCP, identity); not for `microsoft-office-addin` |
+| `opencode.json` (repository root) | 1 | All OpenCode-selected plugins (scan/full-set runs only) |
 
 Hand-owned (edit these): each root `plugin.json` including its
 `extensions.tech.jala.hosts` declaration, each
@@ -629,6 +464,171 @@ validator failures name the canonical file to edit and the command to run.
 See [`docs/adr/0008-multi-host-packaging.md`](docs/adr/0008-multi-host-packaging.md)
 for the decision and its accepted unverified runtime surfaces.
 
+## Plugins
+
+### `9router-jala`
+
+Use the hosted JALA 9Router gateway for chat, image generation, speech,
+embeddings, web search, and URL extraction. This skills package bundles the
+upstream entry point, a harness provider setup skill, and seven capability
+skills with minimal JALA setup adaptations for Codex, OpenCode, and Claude
+Code. It requires Python 3.9+, `keyring`, and a per-user API key entered
+through a local HTML setup form, saved in macOS Keychain, Windows Credential
+Manager, or Linux Secret Service. The optional `9router-setup` skill writes
+provider settings for the prompted or detected harness (“Setup Codex” /
+“Setup OpenCode” / “Setup Claude”, bare “Setup” = current harness, and
+“Revert Setup …” counterparts): Codex `config.toml`, the OpenCode global
+config, or Claude Code `settings.json`, storing the API key in plaintext in
+that file; restart Codex/Claude Code to apply (OpenCode reloads automatically).
+
+See [`9router-jala/README.md`](9router-jala/README.md) for setup, attribution,
+and installation of the local unpublished package.
+
+### `app-store-connect`
+
+Use agent instructions and a Python REST CLI for App Store Connect. The agent looks up current endpoint details in Apple's documentation. The plugin supports team and individual API keys, stores credentials only in the OS secret store, and requires local browser approval for high-impact production changes.
+
+Individual purchase and refund evidence uses a separate, read-only App Store Server API connection with verified signed payloads.
+
+See [`app-store-connect/README.md`](app-store-connect/README.md) for both setup flows, key permissions, report downloads, and CLI usage.
+
+### `crisp-jala`
+
+REST API skills for JALA Crisp conversations, messages, people profiles, visitors,
+workspace settings, campaign templates, and analytics. Bundles the base Crisp
+skill and JALA credential overlay for Codex and Claude Code. Setup opens Crisp for user login, captures the session credential from an inbox
+request, and saves it in the OS secret store. Requires Python 3.9+ and browser
+network inspection. Credentials load automatically for subsequent requests.
+
+See [`crisp-jala/README.md`](crisp-jala/README.md) for setup and local installation.
+
+### `felix-agent`
+
+Set up and manage Felix deployments and custom skills, communicate with named local/remote instances through the full Agents API, or select a saved connection as the Codex or OpenCode provider. Provider setup prompts: “Setup Felix Codex”, “Setup Felix OpenCode”, bare “Setup Felix” (detected harness), and “Revert Setup Felix …” counterparts; Claude Code is not a supported Felix provider target yet (Felix serves Responses, not Anthropic Messages). API and client setup use Python 3.9+, local browser forms, and the OS credential store; local deployment management also requires Git and Docker Compose v2. See [setup and API access](felix-agent/README.md).
+
+### `figma-ui`
+
+Local Figma authoring through [`figma-ui-mcp`](https://github.com/TranHoaiHung/figma-ui-mcp), with skills for:
+
+- Auto Layout and HUG/FILL/FIXED sizing
+- reusable components and variants
+- variables, tokens, and design systems
+- container-first screen generation
+- iterative screenshot verification
+- design-to-code extraction from local Figma files
+- diagrams built from editable Figma nodes
+- prototype interactions and scroll behavior when exposed by the connected bridge, with static-state fallbacks when they are unavailable
+
+See [`figma-ui/README.md`](figma-ui/README.md) for requirements and installation.
+
+### `gog`
+
+Google Workspace work through the local [`gog`](https://github.com/openclaw/gogcli)
+CLI. This skills-only plugin covers Google services and common cross-service
+workflows. Accounts remain managed by `gog` locally; the plugin does not use
+MCP or Codex's Connected accounts UI.
+
+See [`gog/README.md`](gog/README.md) for setup and the skill inventory.
+
+### `google-play-console`
+
+Manage Play Console apps through one named, typed MCP action per published operation in Android Publisher v3 and Play Developer Reporting v1beta1/v1alpha1. The current catalog contains 195 actions. Use guided workflows for releases, listings, reviews, monetization, access, and analytics. The plugin supports Google user OAuth and optional service accounts, stores credentials only in the OS secret store, and marks edit commits and other high-impact writes for host approval.
+
+See [`google-play-console/README.md`](google-play-console/README.md) for setup, permissions, Codex approval configuration, and catalog updates.
+
+### `jala-app`
+
+Work with authorized production JALA farms, cultivation data, stock and finance in Codex or Claude Code. See [setup](jala-app/README.md) for device sign-in and the REST client.
+
+### `mattermost-jala`
+
+Searches messages, reads channel and thread history, looks up users and channel
+members, creates channels, adds members, and posts or replies in the JALA
+Mattermost workspace. The plugin bundles the endpoint and uses Mattermost OAuth
+for each user's sign-in; it does not include credentials or duplicate the
+server's tool definitions.
+
+See [`mattermost-jala/README.md`](mattermost-jala/README.md) for requirements,
+authentication, and installation.
+
+### `mattpocock-skills-engineering`
+
+A Codex plugin packaging 20 engineering skills from Matt Pocock's collection,
+including planning, implementation, testing, issue triage, and code review.
+
+See [`mattpocock-skills-engineering/README.md`](mattpocock-skills-engineering/README.md)
+for the skill inventory, setup requirements, upstream attribution, and installation.
+
+### `mattpocock-skills-productivity`
+
+A Codex plugin packaging the general workflow skills from Matt Pocock's
+Productivity collection: planning interviews, handoffs, teaching,
+questionnaires, plain-language explanations, and agent-facing writing.
+
+See [`mattpocock-skills-productivity/README.md`](mattpocock-skills-productivity/README.md)
+for the included skills, upstream attribution, and installation.
+
+### `metabase-jala`
+
+Connect to JALA’s shared Metabase instance through its built-in MCP server. OAuth calls run as the signed-in Metabase user and follow
+that account’s permissions. The plugin exposes content and query tools,
+including SQL where the account and database connection allow it; user, group,
+and permission administration are outside its scope.
+
+See [`metabase-jala/README.md`](metabase-jala/README.md) for installation,
+OAuth sign-in, and Metabase prerequisites.
+
+### `microsoft-office-addin`
+
+Includes chat inside the Office pane with a project folder picker, saved conversations, streamed replies,
+activity, and approvals through a local Codex CLI.
+
+Connects Codex to open Excel, Word, and PowerPoint documents through a local
+Office.js task pane. The package includes a local HTTPS bridge and stdio MCP
+tools for listing connected panes and running a requested JavaScript body in a
+selected document.
+
+See [`microsoft-office-addin/README.md`](microsoft-office-addin/README.md) for local setup,
+sideloading, supported hosts, and script execution limits.
+
+### `odoo-jala-web`
+
+Automate browser tasks on JALA’s Odoo 16 instance and learn reusable personal workflows from chat explanations and browser demonstrations.
+
+See [`odoo-jala-web/README.md`](odoo-jala-web/README.md) for browser requirements, personal skill storage, and export behavior.
+
+### `odoo-jala-xmlrpc`
+
+Query JALA Odoo records and inspect fields through a read-only XML-RPC Python
+client. Record changes and workflow actions are disabled. Discover visible installed addons
+and schemas, with a source-backed guide to JALA's custom Finance workflows.
+Requires Python 3.9+, an Odoo
+login, and an API key or password entered through a local setup page; the JALA
+database defaults to `jala_production`. Saved connections load automatically; native credential storage uses
+`keyring`, with a private-file fallback when unavailable.
+
+See [`odoo-jala-xmlrpc/README.md`](odoo-jala-xmlrpc/README.md) for authentication,
+request examples, and installation.
+
+### `scheduler`
+
+Schedule, list, edit, or stop a prompt in an existing ChatGPT/Codex desktop or
+Claude session. Desktop uses the available same-chat automation tool directly;
+Claude uses guarded hooks and a latest-only catch-up runner. No provider setup
+is required. Prerequisites and catch-up guarantees depend on the backend; see
+[setup and verified coverage](scheduler/README.md).
+
+### `tableu-site-plugin`
+
+Use a Tableau Cloud browser login, verified once and saved in the native OS
+secret store, then operate through scripts. Includes project/flow discovery,
+verified site reads, bounded datasource queries, Prep SQL previews and explicit
+SQL saves/publication or full workflow runs. Requires Python 3.9+, shell
+execution and browser network inspection for setup. See the
+[local package and setup guide](tableu-site-plugin/README.md).
+Multiple saved sites are selected explicitly with `--site <actual-content-url>`,
+for example `--site dwiwahyu-dc8998a770`.
+
 ## Repository layout
 
 The root repository is a plugin collection, not itself a plugin. Each top-level
@@ -641,12 +641,12 @@ jala-agent-plugins/
 ├── .claude-plugin/marketplace.json
 ├── 9router-jala/
 ├── app-store-connect/
-├── jala-app/
 ├── crisp-jala/
 ├── felix-agent/
 ├── figma-ui/
 ├── gog/
 ├── google-play-console/
+├── jala-app/
 ├── mattermost-jala/
 ├── mattpocock-skills-engineering/
 ├── mattpocock-skills-productivity/
