@@ -17,6 +17,7 @@ Agents changing this package start with the
 
 | Operation | Command | Behavior |
 | --- | --- | --- |
+| Saved sites | `sites list`, `--site <content-url> sites remove` | List public metadata or remove one site's local session; remote commands explicitly select an actual site. |
 | Project folders and workflows | `projects`, `flows` | Paginated reads; project folders are distinct from database Catalog metadata. |
 | Flow details, steps and SQL | `flow`, `flow-outputs`, `flow-inspect` | Read published metadata/document; identify SQL nodes by UUID. |
 | Other verified site reads | `contracts`, `read`, `rpc` | Discover request shapes for 163 allowlisted method/path pairs locally, then execute a verified read. Includes observed empty/disabled/error contracts. |
@@ -47,7 +48,23 @@ Ask: **“Use tableu-site-setup to connect my Tableau site using Chrome Support
 Jala.”** Setup honors your selected browser/profile and account permissions.
 Complete login/MFA yourself. The default site is
 [the researched JALA Cloud site](https://prod-apsoutheast-a.online.tableau.com/#/site/dwiwahyu-dc8998a770/home).
-One verified Cloud site connection is saved at a time.
+Save multiple Cloud sites using their actual content URLs, for example
+`dwiwahyu-dc8998a770`. Every session/remote command requires
+`--site <content-url>` before the command; site selection is explicit each time.
+`<SITE>` in examples means this actual value. For instance:
+
+```bash
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py sites list
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py --site dwiwahyu-dc8998a770 flows
+```
+
+Each saved site retains its own origin, identifiers and session/XSRF pair in the
+native secret store. Adding/refreshing/removing one preserves others, and a
+missing or expired target never falls back to another site. The original
+single-site credential remains readable under its actual content URL and is
+migrated on the next successful save. Local updates are locked and read-back
+verified. A content URL already saved on another pod must be explicitly removed
+before replacing it; duplicate content URLs across pods are unsupported.
 
 The setup skill captures only a `getSessionInfo` request. Transfer headers through
 private subprocess stdin when the browser runtime supports it. Native Computer
@@ -62,17 +79,17 @@ Bootstrap from the installed `tableu-site` skill directory:
 
 ```bash
 python3 <SKILL_DIR>/scripts/tableu_api.py install-runtime
-<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py status --verify
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py --site <SITE> status --verify
 ```
 
 Use the returned runtime Python path for subsequent commands. After setup:
 
 ```bash
-<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py projects --limit 100
-<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py flows --limit 100
-<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py flow-inspect --flow-id <numeric-id>
-<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py data-metadata --datasource-luid <uuid>
-<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py data-query --datasource-luid <uuid> --query fields.json --limit 5
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py --site <SITE> projects --limit 100
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py --site <SITE> flows --limit 100
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py --site <SITE> flow-inspect --flow-id <numeric-id>
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py --site <SITE> data-metadata --datasource-luid <uuid>
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py --site <SITE> data-query --datasource-luid <uuid> --query fields.json --limit 5
 ```
 
 For example, `fields.json` can contain
@@ -156,9 +173,11 @@ the native storage interface was replaced with process memory; actual session
 verification, CLI dispatch and HTTPS requests ran. No credentials were persisted,
 SQL changed or outputs run. See [the repeatable procedure](tests/README.md).
 Installed-host setup, native-store persistence, async preview polling and
-additional tenants need further live checks.
+simultaneous sessions for two real sites need further live checks. The follow-up
+multi-site implementation has offline isolation/migration coverage; it did not
+repeat the earlier single-site live proof.
 
-Private Tableau endpoints can change. Self-hosted Server, multiple saved sites,
+Private Tableau endpoints can change. Self-hosted Server,
 session refresh, connection changes, parameterized/incremental flow runs and
 CSV/Excel/PDF/image exports are outside version 0.1.0. Fully quitting Chrome and
 session lifetime beyond the documented idle timeout were not established.
@@ -179,7 +198,7 @@ implementation files or the historical research inventory.
 | Module under `skills/tableu-site/scripts/` | Owns | Corresponding tests |
 | --- | --- | --- |
 | `tableu_api.py` | CLI arguments, input files, dispatch, output and exit codes | CLI cases alongside each responsible module |
-| `tableu_auth.py` | Runtime setup, capture parsing, native storage and connection validation | `tests/test_auth.py` |
+| `tableu_auth.py` | Runtime setup, capture parsing, locked multi-site native storage, migration and target validation | `tests/test_auth.py` |
 | `tableu_client.py` | Site-scoped HTTP, error interpretation, redaction, read enforcement and offline contract discovery | `tests/test_client.py` |
 | `tableu_content.py` | Content listing, bounded VDS reads, published flow inspection/download and content ID/file helpers | `tests/test_content.py` |
 | `tableu_runs.py` | Output selection, plan, one submission and run tracking | `tests/test_runs.py` |

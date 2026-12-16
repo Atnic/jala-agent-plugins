@@ -24,13 +24,13 @@ def main():
         if len(source) > auth.MAX_IMPORT:
             raise auth.ApiError("Capture exceeds its size limit.")
         with patch.object(client, "save_connection", side_effect=lambda value: captured.update(value)):
-            client.import_session(auth.parse_curl(source))
+            client.import_session(auth.parse_curl(source), auth.site_location(auth.DEFAULT_SITE)[1])
         results = []
         for args in (["status", "--verify"], ["projects", "--limit", "1"], ["flows", "--limit", "1"]):
             output, errors = io.StringIO(), io.StringIO()
             with patch.object(cli, "load_connection", return_value=captured), \
                     contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
-                code = cli.main(args)
+                code = cli.main(["--site", captured["site_content_url"], *args])
             if code:
                 print(errors.getvalue(), file=sys.stderr, end="")
                 return code

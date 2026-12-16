@@ -8,7 +8,7 @@ from http.cookies import SimpleCookie
 from pathlib import Path
 
 from tableu_auth import (ApiError, DEFAULT_SITE, cookie_pair, public_connection,
-                         save_connection, site_location, text, validate_connection)
+                         save_connection, site_location, site_name, text, validate_connection)
 
 MAX_RESPONSE = 64 * 1024 * 1024
 REGISTRY = Path(__file__).parents[1] / "references/verified-reads.json"
@@ -218,11 +218,15 @@ def validate_graphql(body):
         raise ApiError("Only GraphQL queries are supported; mutations and subscriptions are excluded.")
 
 
-def import_session(value):
+def import_session(value, selected_site):
+    selected_site = site_name(selected_site)
     fields = {"request_url", "cookie", "xsrf_token", "site_url"}
     if not isinstance(value, dict) or set(value) - fields or not fields - {"site_url"} <= set(value):
         raise ApiError("Expected request_url, cookie, xsrf_token and optional site_url on private stdin.")
     origin, content_url = site_location(value.get("site_url", DEFAULT_SITE))
+    if content_url != selected_site:
+        raise ApiError("--site must match the actual content URL in the selected site URL; no verification or save sent.",
+                       "site_mismatch")
     url = urllib.parse.urlsplit(text(value["request_url"], "request URL", 4096))
     if (url.scheme + "://" + url.netloc != origin or url.path != "/vizportal/api/web/v1/getSessionInfo"
             or url.query or url.fragment):

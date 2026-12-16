@@ -1,6 +1,7 @@
 # Explicit workflow execution
 
 Commands use `<PY>` and `<API>` resolved by the `tableu-site` skill.
+Bind output IDs and observed run IDs to the selected actual `<SITE>` throughout.
 
 Read only for a user-requested run or run-status investigation. Workflow output
 execution writes its configured destinations; data inspection or SQL preview
@@ -11,14 +12,14 @@ intended output steps. A dry run validates membership, run permission, current
 activity and the reviewed request without submitting it:
 
 ```bash
-<PY> <API> flow-run --flow-id 373165 --output-step 364991
+<PY> <API> --site <SITE> flow-run --flow-id 373165 --output-step 364991
 ```
 
 When the user has requested that execution, use the same selection:
 
 ```bash
-<PY> <API> flow-run --flow-id 373165 --output-step 364991 --execute --wait --timeout 180
-<PY> <API> flow-status --flow-id 373165 --run-id <observed-run-id>
+<PY> <API> --site <SITE> flow-run --flow-id 373165 --output-step 364991 --execute --wait --timeout 180
+<PY> <API> --site <SITE> flow-status --flow-id 373165 --run-id <observed-run-id>
 ```
 
 Repeat `--output-step` for several chosen outputs. `--all-outputs` is an explicit

@@ -30,6 +30,8 @@ verified site reads, bounded datasource queries, Prep SQL previews and explicit
 SQL saves/publication or full workflow runs. Requires Python 3.9+, shell
 execution and browser network inspection for setup. See the
 [local package and setup guide](tableu-site-plugin/README.md).
+Multiple saved sites are selected explicitly with `--site <actual-content-url>`,
+for example `--site dwiwahyu-dc8998a770`.
 
 ### `9router-jala`
 

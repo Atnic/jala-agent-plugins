@@ -3,14 +3,16 @@
 Read for projects/catalogs, flow metadata, other menu reads, VDS or GraphQL.
 Commands below use `<PY>` for the persistent runtime Python and `<API>` for the
 installed `scripts/tableu_api.py`.
+`<SITE>` is the selected site's actual content URL, e.g. `dwiwahyu-dc8998a770`.
+`sites list` discovers saved sites locally; remote reads require explicit selection.
 
 ```bash
-<PY> <API> projects --limit 100 --start 0
-<PY> <API> projects --top-level --limit 100
-<PY> <API> flows --limit 100
-<PY> <API> flow --flow-id 373165
-<PY> <API> flow-outputs --flow-id 373165
-<PY> <API> flow-inspect --flow-id 373165
+<PY> <API> --site <SITE> projects --limit 100 --start 0
+<PY> <API> --site <SITE> projects --top-level --limit 100
+<PY> <API> --site <SITE> flows --limit 100
+<PY> <API> --site <SITE> flow --flow-id 373165
+<PY> <API> --site <SITE> flow-outputs --flow-id 373165
+<PY> <API> --site <SITE> flow-inspect --flow-id 373165
 ```
 
 Numeric flow/project IDs differ from UUID/LUIDs used for REST, VDS and drafts.
@@ -31,9 +33,9 @@ writes are rejected. Requests are never automatically retried.
 ```bash
 <PY> <API> contracts --match getBackgroundJobs
 <PY> <API> contracts --match /pulse/ --method GET --limit 5
-<PY> <API> rpc getBackgroundJobs --params jobs-query.json
-<PY> <API> read '/api/3.9/sites/{siteLuid}/workbookdrafts/count'
-<PY> <API> read '/collections/collections?start_index=0&max_items=5'
+<PY> <API> --site <SITE> rpc getBackgroundJobs --params jobs-query.json
+<PY> <API> --site <SITE> read '/api/3.9/sites/{siteLuid}/workbookdrafts/count'
+<PY> <API> --site <SITE> read '/collections/collections?start_index=0&max_items=5'
 ```
 
 `rpc` takes the RPC's **params object**, not the `{method,params}` envelope.
@@ -76,8 +78,8 @@ Do not classify a route as a read solely because its method/name looks familiar.
 ## Published datasource queries
 
 ```bash
-<PY> <API> data-metadata --datasource-luid <datasource-luid>
-<PY> <API> data-query --datasource-luid <datasource-luid> --query query.json --limit 5
+<PY> <API> --site <SITE> data-metadata --datasource-luid <datasource-luid>
+<PY> <API> --site <SITE> data-query --datasource-luid <datasource-luid> --query query.json --limit 5
 ```
 
 Create `query.json` from returned field captions. Example shape:
@@ -96,7 +98,7 @@ VDS queries use Tableau's model; they do not execute arbitrary SQL or edit Prep.
 ## Metadata GraphQL
 
 ```bash
-<PY> <API> metadata-query --body metadata-query.json
+<PY> <API> --site <SITE> metadata-query --body metadata-query.json
 ```
 
 ```json
@@ -113,7 +115,7 @@ or settings to make a blocked route succeed.
 ## Export
 
 ```bash
-<PY> <API> flow-download --flow-id 373165 --output /chosen/private/directory/flow.tfl
+<PY> <API> --site <SITE> flow-download --flow-id 373165 --output /chosen/private/directory/flow.tfl
 ```
 
 The original published flow bytes are preserved. Choose an existing destination

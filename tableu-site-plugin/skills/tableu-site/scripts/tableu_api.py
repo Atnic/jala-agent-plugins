@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from tableu_auth import (ApiError, DEFAULT_SITE, MAX_IMPORT, forget, install_runtime,
-                         load_connection, parse_curl, public_connection, read_clipboard)
+                         list_sites, load_connection, parse_curl, public_connection, read_clipboard, site_location, site_name)
 from tableu_client import Client, import_session, read_contracts, safe_output, validate_graphql
 from tableu_content import data_query, download_flow, inspect_flow, list_resource, luid, numeric, write_private
 from tableu_runs import run_flow, run_status
@@ -41,6 +41,7 @@ def read_json(path):
 
 def parser():
     root = Parser(description=__doc__)
+    root.add_argument("--site", help="Actual Tableau site content URL; required before every session/remote command")
     sub = root.add_subparsers(dest="command", required=True)
     sub.add_parser("install-runtime")
     sub.add_parser("import-session", help="Verify structured session capture from private JSON stdin")
@@ -49,7 +50,10 @@ def parser():
     imp.add_argument("--site-url", default=DEFAULT_SITE)
     status = sub.add_parser("status")
     status.add_argument("--verify", action="store_true")
-    sub.add_parser("forget")
+    p = sub.add_parser("sites", help="Manage saved sites by their actual content URLs")
+    sites = p.add_subparsers(dest="site_action", required=True)
+    sites.add_parser("list")
+    sites.add_parser("remove", help="Remove only the --site session from local storage")
     p = sub.add_parser("contracts", help="Discover verified read requests locally; no session needed")
     p.add_argument("--match", default="", help="Case-insensitive path/RPC-name fragment")
     p.add_argument("--method", choices=("GET", "POST"))
@@ -165,6 +169,8 @@ def main(argv=None):
     connection = None
     try:
         args = parser().parse_args(argv)
+        local = args.command in ("install-runtime", "contracts") or args.command == "sites" and args.site_action == "list"
+        selected_site = site_name(args.site) if args.site is not None or not local else None
         if args.command == "install-runtime":
             result = install_runtime()
         elif args.command == "import-session":
@@ -173,16 +179,18 @@ def main(argv=None):
                 value = json.loads(raw)
             except ValueError:
                 raise ApiError("Session import must be JSON on private stdin.") from None
-            result = import_session(value)
+            result = import_session(value, selected_site)
         elif args.command == "import-curl":
+            if site_location(args.site_url)[1] != selected_site:
+                raise ApiError("--site and --site-url must identify the same actual site.", "site_mismatch")
             source = read_clipboard() if args.clipboard else read_text("-", MAX_IMPORT)
-            result = import_session(parse_curl(source, args.site_url))
-        elif args.command == "forget":
-            result = forget()
+            result = import_session(parse_curl(source, args.site_url), selected_site)
+        elif args.command == "sites":
+            result = list_sites() if args.site_action == "list" else forget(selected_site)
         elif args.command == "contracts":
             result = read_contracts(args.match, args.method, args.start, args.limit)
         else:
-            connection = load_connection()
+            connection = load_connection(selected_site)
             client = Client(connection)
             if args.command == "status":
                 result = {"configured": True, "storage": "native", **public_connection(connection)}

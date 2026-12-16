@@ -1,6 +1,7 @@
 # Prep SELECT inspection, preview and explicit save
 
 Commands use `<PY>` and `<API>` resolved by the `tableu-site` skill.
+Use the same actual `<SITE>` for draft lookup, preview, save and read-back.
 
 Read for SQL work. Exported flow SQL and native editor SQL can differ in encoding;
 use the fresh native draft wrapper as the editing source. Preserve every other
@@ -10,8 +11,8 @@ human step names exist, so always bind a node UUID.
 ## Draft context
 
 ```bash
-<PY> <API> draft-for-flow --flow-luid <published-flow-luid>
-<PY> <API> draft-read --draft-luid <draft-luid>
+<PY> <API> --site <SITE> draft-for-flow --flow-luid <published-flow-luid>
+<PY> <API> --site <SITE> draft-read --draft-luid <draft-luid>
 ```
 
 Resolving an editor draft can create transient authoring state, as the native UI
@@ -22,7 +23,7 @@ concurrent authoring work in mind; do not open/modify unrelated drafts.
 ## Preview
 
 ```bash
-<PY> <API> sql-preview --draft-luid <draft-luid> --node-id <node-uuid> --sql-file proposed.sql --limit 5
+<PY> <API> --site <SITE> sql-preview --draft-luid <draft-luid> --node-id <node-uuid> --sql-file proposed.sql --limit 5
 ```
 
 The helper clones the native Loom document, replaces only this node's query,
@@ -49,7 +50,7 @@ limit bounds returned rows, not necessarily the full upstream computation.
 ## Review and save only when requested
 
 ```bash
-<PY> <API> sql-save --flow-id <numeric-id> --draft-luid <draft-luid> --node-id <node-uuid> --sql-file proposed.sql --expected-version <version>
+<PY> <API> --site <SITE> sql-save --flow-id <numeric-id> --draft-luid <draft-luid> --node-id <node-uuid> --sql-file proposed.sql --expected-version <version>
 ```
 
 The default reports original/proposed SQL and native version without writing.

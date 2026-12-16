@@ -51,7 +51,7 @@ class RunsTests(unittest.TestCase):
         with patch.object(cli, "load_connection", return_value=CONNECTION), patch.object(cli.Client, "verify_site"), \
                 patch.object(cli, "dispatch", return_value={"observed_status": "CANCELLED"}), \
                 patch("sys.stdout", new_callable=io.StringIO):
-            self.assertEqual(cli.main(["flow-run", "--flow-id", "123", "--all-outputs", "--execute"]), 2)
+            self.assertEqual(cli.main(["--site", "test", "flow-run", "--flow-id", "123", "--all-outputs", "--execute"]), 2)
 
     def test_ack_is_not_completion_and_failed_workflow_is_reported(self):
         client = self.make_runner()

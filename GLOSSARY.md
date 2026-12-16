@@ -25,7 +25,8 @@ metadata. Saving a draft and publishing a flow are separate actions.
 
 **Browser-session connection**:
 A verified origin/site binding and expiring session/XSRF pair captured after
-browser login, saved in the native OS secret store for script requests.
+browser login, saved in the native OS secret store for script requests. Saved
+Tableau sessions are selected by the actual site content URL using `--site`.
 
 **Numeric Tableau ID and LUID**:
 Separate identifier namespaces: internal RPCs often use numeric IDs; public REST,

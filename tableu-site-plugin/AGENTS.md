@@ -7,6 +7,9 @@ changing implementation. Agent operation starts at
 
 - Keep one CLI entry point. Put request construction and state handling in the
   responsible module; keep CLI dispatch to argument/input/result handling.
+- Select sites by actual content URL using `--site`; preserve per-request site
+  verification, isolated native entries and legacy single-site readability.
+  Keep concurrent native updates locked and preserve other sites on failure.
 - For a new endpoint, establish read/write semantics and live evidence first.
   Update the verified contract registry for a read, or add a dedicated workflow
   for a mutation. Source discovery alone does not qualify a route for execution.

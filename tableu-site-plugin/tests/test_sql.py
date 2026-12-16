@@ -63,7 +63,7 @@ class SqlTests(unittest.TestCase):
         with patch.object(cli, "load_connection", return_value=CONNECTION), patch.object(cli.Client, "verify_site"), \
                 patch.object(cli, "dispatch", return_value={"status": "Finished", "errors": {NODE: ["bad field"]}}), \
                 patch("sys.stdout", new_callable=io.StringIO):
-            self.assertEqual(cli.main(["sql-preview", "--draft-luid", DRAFT, "--node-id", NODE,
+            self.assertEqual(cli.main(["--site", "test", "sql-preview", "--draft-luid", DRAFT, "--node-id", NODE,
                                        "--sql-file", "unused.sql"]), 2)
 
     def test_draft_resolution_returns_metadata_without_connection_document(self):

@@ -6,7 +6,7 @@ the repository root. They require neither login nor an OS secret store.
 
 | Test file | Responsibility |
 | --- | --- |
-| `test_auth.py` | Private session import, XSRF pairing, storage failure and redaction |
+| `test_auth.py` | Site selection/isolation, legacy migration, locked storage, import, XSRF and redaction |
 | `test_client.py` | HTTP/site scope, read enforcement, local contract discovery and errors |
 | `test_content.py` | Bounded data, flow archive reading and private downloads |
 | `test_runs.py` | Plans, single submission, active/unknown statuses and terminal outcomes |
@@ -18,10 +18,12 @@ when moving implementation between files.
 
 `live_smoke.py` is a separate, opt-in check of the real CLI/HTTP code against
 the default researched Cloud site. It verifies `getSessionInfo`, then invokes
-`status --verify`, `projects --limit 1` and `flows --limit 1`. Credentials remain
-in process memory; the smoke replaces only the native store interface. No editor,
+`status --verify`, `projects --limit 1` and `flows --limit 1`. Each CLI invocation explicitly selects the captured actual site with `--site`.
+Credentials remain in process memory; the smoke replaces only the native store interface. No editor,
 SQL preview, save, publish or output run is invoked. Successful smoke therefore
 does not verify keyring persistence or installed-host workflows.
+It checks one actual site; independence of two live browser-derived sessions
+requires a separate read-only verification with both sites.
 
 Use the [setup capture procedure](../skills/tableu-site/references/connection.md)
 to obtain one getSessionInfo cURL through the intended browser/profile. Transfer

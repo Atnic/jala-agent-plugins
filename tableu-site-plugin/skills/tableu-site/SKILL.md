@@ -15,6 +15,13 @@ Setup is complete only after session verification and a bounded read succeed.
 Honor the selected browser/profile, site and account permissions; routine
 operations use scripts after login.
 
+Select `<SITE>` from the actual site content URL in `#/site/<SITE>/...`, for
+example `dwiwahyu-dc8998a770`. Start with `sites list` for saved site metadata,
+then pass `--site <SITE>` **before** every session/remote command:
+`<PY> <API> --site dwiwahyu-dc8998a770 flows`. Site selection is explicit on each
+operation; there is no shared active site. `contracts` is local and needs no
+selector. For ambiguous targets, resolve the intended actual site before work.
+
 | User intent | Start with | Read before proceeding |
 | --- | --- | --- |
 | List catalogs/project folders or workflows | `projects`, `flows` | [Content reads](references/reads.md) |

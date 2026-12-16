@@ -6,7 +6,7 @@ Tableau content. The implementation checks preceded PR preparation.
 
 | Check | Result |
 | --- | --- |
-| Plugin offline tests, Python 3.9.6 | 41 passed after structure review; all original 39 retained |
+| Plugin offline tests, Python 3.9.6 | 52 passed after multi-site support; all original 39 retained |
 | Repository generator/catalog tests | 52 passed; includes local OpenCode config loading |
 | Full generation followed by `--check` | In sync; only new package registration/config membership changed |
 | `validate_plugin.py tableu-site-plugin` | Passed |
@@ -56,3 +56,15 @@ for all 163 recorded method/path pairs, so installed agents can look up a reques
 without loading the source repository's research inventory. The two added tests
 exercise discovery without credentials/network and preserve the read-only scope.
 No live mutations or new live login capture were made for this structure review.
+
+Multi-site follow-up uses the actual content URL as `--site`, preserves the
+legacy native credential, migrates it on a successful save, and locks registry
+updates. Eleven added tests cover selection, migration, refresh/removal isolation,
+verified/uncertain rollback, origin collisions, lock contention and expiry isolation.
+No native credential mutation or live two-site experiment was made for that
+follow-up. The single-site live proof above predates the selector change.
+
+The first PR CI run passed Python 3.12 but Python 3.9 setup failed before tests:
+`ubuntu-latest` resolved to Ubuntu 26.04 with no available 3.9 build. This workflow
+now pins Ubuntu 22.04; the published actions/python-versions manifest confirms
+an x64 Python 3.9.25 build for that runner. Follow-up CI results belong to the PR.

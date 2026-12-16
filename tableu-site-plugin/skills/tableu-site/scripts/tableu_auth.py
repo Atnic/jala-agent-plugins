@@ -1,11 +1,13 @@
 """Browser-session handoff and native storage; never execute captured shell text."""
 import hmac
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import venv
+from contextlib import contextmanager
 from http.cookies import SimpleCookie
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -27,8 +29,12 @@ class ApiError(ValueError):
                 "codes": self.codes, "outcome_uncertain": self.uncertain}
 
 
+def state_dir():
+    return Path.home() / ".config/tableu-site-plugin"
+
+
 def runtime_python():
-    root = Path.home() / ".config/tableu-site-plugin/runtime"
+    root = state_dir() / "runtime"
     return root / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
 
 
@@ -80,6 +86,13 @@ def text(value, label, limit=16384):
     return value
 
 
+def site_name(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,4096}", value):
+        raise ApiError("Provide --site with the actual Tableau site content URL, e.g. dwiwahyu-dc8998a770.",
+                       "site_required")
+    return value
+
+
 def site_location(url):
     parsed = urlsplit(text(url, "Tableau Cloud site URL", 4096))
     if (parsed.scheme != "https" or not re.fullmatch(r"[a-z0-9-]+\.online\.tableau\.com", parsed.netloc)
@@ -126,39 +139,128 @@ def validate_connection(value):
     return value
 
 
-def load_connection():
-    raw = store_operation("get_password")
+def decode_sites(raw):
+    """Read the original single-site value or the versioned multi-site native value."""
     if raw is None:
-        raise ApiError("No saved session. Run the tableu-site-setup workflow.", "setup_required")
+        return {}
     try:
-        return validate_connection(json.loads(raw))
+        value = json.loads(raw)
+        if isinstance(value, dict) and "schema_version" not in value:
+            connection = validate_connection(value)
+            return {connection["site_content_url"]: connection}
+        if (not isinstance(value, dict) or set(value) != {"schema_version", "sites"}
+                or type(value["schema_version"]) is not int or value["schema_version"] != 2
+                or not isinstance(value["sites"], dict)):
+            raise ValueError()
+        for name, connection in value["sites"].items():
+            if site_name(name) != validate_connection(connection)["site_content_url"]:
+                raise ValueError()
+        return value["sites"]
     except (ValueError, TypeError, KeyError):
-        raise ApiError("Invalid saved session. Repeat browser setup.", "setup_required") from None
+        raise ApiError("Invalid saved site registry; existing credentials were preserved.", "secret_store") from None
 
 
-def save_connection(connection):
-    serialized = json.dumps(validate_connection(connection), sort_keys=True)
-    old = store_operation("get_password")
+def load_connection(site):
+    name = site_name(site)
+    sites = decode_sites(store_operation("get_password"))
+    if name not in sites:
+        raise ApiError("No saved session for the selected site. Run tableu-site-setup for its actual site URL.",
+                       "setup_required")
+    return sites[name]
+
+
+def list_sites():
+    sites = decode_sites(store_operation("get_password"))
+    return {"sites": [public_connection(sites[name]) for name in sorted(sites)],
+            "note": "Saved site metadata only; use --site <content-url> status --verify to check its session."}
+
+
+@contextmanager
+def site_store_lock():
+    """Serialize native-store read/modify/write across this plugin's local processes."""
+    directory = state_dir()
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if directory.is_symlink():
+        raise ApiError("The local site-state directory must not be a symlink.", "secret_store")
+    path = directory / "sites.lock"
+    flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+    with os.fdopen(os.open(path, flags, 0o600), "r+b") as stream:
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+                if stream.seek(0, 2) == 0:
+                    stream.write(b"0")
+                    stream.flush()
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise ApiError("Another local site update is in progress. Retry after it finishes.", "site_store_busy") from None
+        try:
+            yield
+        finally:
+            if sys.platform == "win32":
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+            # Closing the handle releases the advisory lock, including on process exit.
+
+
+def replace_sites(sites, old):
+    """Commit a locked native-store update, verifying read-back and restoring on failure."""
+    serialized = json.dumps({"schema_version": 2, "sites": sites}, sort_keys=True) if sites else None
     try:
-        store_operation("set_password", serialized)
+        if serialized is None:
+            store_operation("delete_password")
+        else:
+            store_operation("set_password", serialized)
         actual = store_operation("get_password")
-        if not isinstance(actual, str) or not hmac.compare_digest(actual.encode(), serialized.encode()):
-            raise ApiError("Could not verify saved session.", "secret_store")
+        matches = actual is None if serialized is None else (
+            isinstance(actual, str) and hmac.compare_digest(actual.encode(), serialized.encode()))
+        if not matches:
+            raise ApiError("Could not verify the saved site registry.", "secret_store")
     except ApiError:
         try:
             if old is not None:
                 store_operation("set_password", old)
             else:
                 store_operation("delete_password")
+            restored = store_operation("get_password")
+            matches = restored is None if old is None else (
+                isinstance(restored, str) and hmac.compare_digest(restored.encode(), old.encode()))
+            if not matches:
+                raise ApiError("Native rollback read-back failed.", "secret_store")
         except ApiError:
-            pass
+            raise ApiError("Native site update and rollback could not be verified; inspect saved sites before retrying.",
+                           "secret_store", uncertain=True) from None
         raise
 
 
-def forget():
-    if store_operation("get_password") is not None:
-        store_operation("delete_password")
-    return {"forgotten": True, "note": "Local session removed; Tableau session is not revoked."}
+def save_connection(connection):
+    connection = validate_connection(connection)
+    name = connection["site_content_url"]
+    with site_store_lock():
+        old = store_operation("get_password")
+        sites = decode_sites(old)
+        if name in sites and sites[name]["origin"] != connection["origin"]:
+            raise ApiError("This site content URL is already saved on a different pod. Remove that saved site before replacing it.",
+                           "site_mismatch")
+        sites[name] = connection
+        replace_sites(sites, old)
+
+
+def forget(site):
+    name = site_name(site)
+    with site_store_lock():
+        old = store_operation("get_password")
+        sites = decode_sites(old)
+        if name not in sites:
+            raise ApiError("The selected site has no saved session; nothing was removed.", "setup_required")
+        del sites[name]
+        replace_sites(sites, old)
+    return {"forgotten": True, "site_content_url": name,
+            "note": "Only this site's local session was removed; Tableau sessions are not revoked."}
 
 
 def public_connection(connection):

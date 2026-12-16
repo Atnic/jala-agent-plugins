@@ -19,22 +19,38 @@ Dependencies are pinned to compatible major/minor ranges in `requirements.txt`.
 Runtime and credentials survive plugin-cache updates. No environment variables
 or credential files are needed.
 
+`<SITE>` is the actual content URL in the selected `#/site/<SITE>/...` URL.
+For example, use `--site dwiwahyu-dc8998a770`. Put it before every session or
+remote command; `install-runtime`, `sites list` and `contracts` are local and
+need no selector.
+
 ```bash
-<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py status
-<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py status --verify
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py sites list
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py --site <SITE> status
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py --site <SITE> status --verify
 ```
 
 Native backends: macOS Keychain, Windows Credential Manager, Linux Secret
 Service. An unlocked/available backend is required. Service:
-`tech.jala.tableu-site-plugin`; account: `connection`. One site connection is
-saved at a time; a verified replacement switches this plugin to that site.
+`tech.jala.tableu-site-plugin`; account: `connection`. Each actual site content
+URL has its own session within a versioned native registry. A new site preserves
+other entries; refresh/removal affects the selected site only. Site selection
+has no implicit default or global active state. The original single session
+remains readable under its actual content URL; the next successful save migrates
+it to the registry. Updates hold a local process lock, verify read-back and
+restore the previous native value on failure.
+
+One content URL maps to one pod origin. If that content URL is already stored
+on another pod, import stops; explicitly remove the saved site before replacing
+it. Entries with the same content URL on different pods are not supported by
+this selector.
 
 ## Capture and import
 
 Default login URL:
 `https://prod-apsoutheast-a.online.tableau.com/#/site/dwiwahyu-dc8998a770/home`.
 Other Tableau Cloud site URLs can be selected explicitly. Self-hosted Tableau
-Server, arbitrary origins, cross-site session switching and public REST token
+Server, arbitrary origins, automatic cross-site session switching and public REST token
 sign-in are outside version 0.1.0.
 
 The supported capture is the observed getSessionInfo POST, with its normal
@@ -56,7 +72,8 @@ const input = JSON.stringify({
   site_url: selectedSiteUrl
 });
 const {spawnSync} = await import('node:child_process');
-const result = spawnSync(runtimePython, [helperPath, 'import-session'], {
+const siteContentUrl = new URL(selectedSiteUrl).hash.split('/')[2];
+const result = spawnSync(runtimePython, [helperPath, '--site', siteContentUrl, 'import-session'], {
   input, encoding: 'utf8', timeout: 60000
 });
 // Do not emit input, headers, request objects or the complete subprocess object.
@@ -75,10 +92,12 @@ For the native Computer/Chrome DevTools path used in the research:
 3. Invoke the helper immediately:
 
 ```bash
-<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py import-curl --clipboard
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py --site <SITE> import-curl --clipboard
 ```
 
 For a different explicitly chosen Cloud site, append `--site-url <site-url>`.
+Its content URL must match `--site <SITE>`; a mismatch stops before clipboard
+access or verification. Structured stdin imports are checked before HTTP/save.
 The CLI reads/clears the clipboard using pbpaste/pbcopy, PowerShell, wl-paste/
 wl-copy, or xclip when available. This is a temporary OS clipboard handoff;
 clipboard managers may retain history, so prefer memory-to-stdin when available.
@@ -89,6 +108,11 @@ For a private runtime-held cURL string, omit `--clipboard` and supply it on stdi
 The helper verifies origin, site content URL, site LUID/numeric ID and read
 access before saving. Only the two required cookies and matching XSRF header are
 saved. Failed verification leaves existing saved credentials untouched.
+
+A site's failed session never selects another saved entry. Per-request site
+verification applies to the explicit target. We have not live-tested two sites'
+session independence after browser switching; if a stored session fails, repeat
+capture for that site while preserving others.
 
 ## Expiry and recovery
 
@@ -104,5 +128,5 @@ acknowledgment must be reconciled first: the helper never retries it. Delete the
 local saved session only when requested:
 
 ```bash
-<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py forget
+<RUNTIME_PYTHON> <SKILL_DIR>/scripts/tableu_api.py --site <SITE> sites remove
 ```
