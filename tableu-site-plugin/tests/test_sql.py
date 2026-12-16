@@ -13,6 +13,42 @@ import tableu_sql as editor
 
 
 class SqlTests(unittest.TestCase):
+    def test_dirty_or_unverifiable_published_baseline_blocks_all_writes(self):
+        dirty = copy.deepcopy(WRAPPER)
+        dirty["loomDoc"]["nodes"]["output"]["config"]["unchanged"] = False
+        for baseline in (dirty, WRAPPER["loomDoc"]):
+            client = MagicMock()
+            client.rpc.return_value = {"luid": FLOW}
+            client.request.return_value = copy.deepcopy(DRAFT_RESULT)
+            with self.subTest(baseline=baseline), tempfile.TemporaryDirectory() as directory, \
+                    patch.object(editor, "download_flow", return_value=({}, json.dumps(baseline).encode())):
+                backup = Path(directory)/"backup"
+                with self.assertRaises(auth.ApiError):
+                    editor.save_sql(client, "123", DRAFT, NODE, "SELECT 2", execute=True, publish=True, backup=backup)
+                self.assertFalse(backup.exists())
+                self.assertTrue(all(c.args[0] == "GET" for c in client.request.call_args_list))
+
+    def test_malformed_readback_after_save_reports_partial_outcome_and_stops_publish(self):
+        for malformed in ({"metadata": {}, "doc": editor.replace_sql(WRAPPER, NODE, "SELECT 2")[0]},
+                          {"metadata": {}, "doc": None}):
+            client = MagicMock()
+            client.rpc.return_value = {"luid": FLOW}
+            client.request.side_effect = [copy.deepcopy(DRAFT_RESULT), {}, malformed]
+            with self.subTest(malformed=malformed), tempfile.TemporaryDirectory() as directory, patch.object(editor, "download_flow", return_value=({}, json.dumps(WRAPPER).encode())):
+                with self.assertRaises(auth.ApiError) as caught:
+                    editor.save_sql(client, "123", DRAFT, NODE, "SELECT 2", execute=True,
+                                    publish=True, backup=Path(directory)/"backup")
+                self.assertEqual(caught.exception.kind, "partial_save")
+                self.assertTrue(caught.exception.uncertain)
+                self.assertEqual(sum(c.args[0] == "POST" for c in client.request.call_args_list), 1)
+
+    def test_published_query_mismatch_has_nonzero_cli_exit(self):
+        with patch.object(cli, "load_connection", return_value=CONNECTION), patch.object(cli.Client, "verify_site"), \
+                patch.object(cli, "dispatch", return_value={"published": True, "published_query_matches": False}), \
+                patch("sys.stdout", new_callable=io.StringIO):
+            self.assertEqual(cli.main(["--site", "test", "sql-save", "--flow-id", "123", "--draft-luid", DRAFT,
+                                       "--node-id", NODE, "--sql-file", "unused"]), 2)
+
     def test_sql_preview_never_saves_and_handles_http_200_validation_failure(self):
         client = MagicMock()
         client.request.side_effect = [copy.deepcopy(DRAFT_RESULT), {"flowState": {
@@ -109,7 +145,7 @@ class SqlTests(unittest.TestCase):
         client = MagicMock()
         client.rpc.return_value = {"luid": FLOW}
         client.request.side_effect = [copy.deepcopy(DRAFT_RESULT), {}, auth.ApiError("conflict", status=409)]
-        with tempfile.TemporaryDirectory() as directory, self.assertRaises(auth.ApiError) as caught:
+        with tempfile.TemporaryDirectory() as directory, self.assertRaises(auth.ApiError) as caught, patch.object(editor, "download_flow", return_value=({}, json.dumps(WRAPPER).encode())):
             editor.save_sql(client, "123", DRAFT, NODE, "SELECT 2", execute=True, publish=True, backup=Path(directory)/"backup")
         self.assertEqual(caught.exception.kind, "partial_save")
         self.assertEqual(sum(c.args[0] == "POST" for c in client.request.call_args_list), 1)
@@ -133,8 +169,8 @@ class SqlTests(unittest.TestCase):
         client.request.side_effect = [copy.deepcopy(DRAFT_RESULT), {},
             {"metadata": {"draftLuid": DRAFT, "draftVersion": 8}, "doc": edited},
             (b"original-png", "image/png"), {}]
-        with tempfile.TemporaryDirectory() as directory, patch.object(editor, "download_flow", return_value=(
-                {}, json.dumps(edited["loomDoc"]).encode())):
+        with tempfile.TemporaryDirectory() as directory, patch.object(editor, "download_flow", side_effect=[({}, json.dumps(WRAPPER).encode()),
+                ({}, json.dumps(edited["loomDoc"]).encode())]):
             result = editor.save_sql(client, "123", DRAFT, NODE, "SELECT 2 WHERE TRUE", execute=True,
                                    publish=True, backup=Path(directory)/"backup")
         self.assertTrue(result["published_query_matches"])
@@ -151,7 +187,7 @@ class SqlTests(unittest.TestCase):
         client = MagicMock()
         client.rpc.return_value = {"luid": FLOW}
         client.request.side_effect = [copy.deepcopy(DRAFT_RESULT), {}, copy.deepcopy(DRAFT_RESULT)]
-        with tempfile.TemporaryDirectory() as directory, self.assertRaises(auth.ApiError) as caught:
+        with tempfile.TemporaryDirectory() as directory, self.assertRaises(auth.ApiError) as caught, patch.object(editor, "download_flow", return_value=({}, json.dumps(WRAPPER).encode())):
             editor.save_sql(client, "123", DRAFT, NODE, "SELECT 2", execute=True, publish=True,
                           backup=Path(directory)/"backup")
         self.assertEqual(caught.exception.kind, "partial_save")

@@ -144,6 +144,13 @@ def save_sql(client, flow_id, draft_id, node_id, sql, execute=False, publish=Fal
             "publication_requested": publish}
     if not execute:
         return plan
+    if publish:
+        # A draft can already contain another author's unsaved work. Publishing
+        # its entire wrapper is safe only with an exact published baseline.
+        _, baseline = download_flow(client, flow_id)
+        if canonical(published_document(baseline, keep_wrapper=True)) != canonical(draft["doc"]):
+            raise ApiError("Draft differs from the published native document; publication would include unrelated changes. No write sent.",
+                           "dirty_draft")
     if not backup:
         raise ApiError("Select a private backup path for the original SQL before saving.")
     write_private(backup, json.dumps({"flow_id": flow_id, "draft_luid": draft_id, "node_id": node_id,
@@ -160,7 +167,10 @@ def save_sql(client, flow_id, draft_id, node_id, sql, execute=False, publish=Fal
         saved = draft_read(client, draft_id)
         if canonical(saved["doc"]) != canonical(edited):
             raise ApiError("Saved draft differs from the reviewed document; publication stopped.", "version_conflict")
-        plan["draft_version"] = saved["metadata"]["draftVersion"]
+        saved_version = saved["metadata"].get("draftVersion")
+        if type(saved_version) is not int or saved_version < 0:
+            raise ApiError("Saved draft omitted a valid version; publication stopped.", "unsupported_contract")
+        plan["draft_version"] = saved_version
         if publish:
             graph = flow.get("flowGraphImageUrl", "")
             graph_prefix = "/t/" + client.connection["site_content_url"] + "/flows/" + flow_id + "/flowGraphImage.png"
@@ -180,7 +190,7 @@ def save_sql(client, flow_id, draft_id, node_id, sql, execute=False, publish=Fal
             plan["published_query_matches"] = actual == sql
             if actual != sql:
                 plan["verification_note"] = "Published query differs or is export-encoded. Inspect before any further write."
-    except ApiError as error:
+    except (ApiError, KeyError, TypeError, AttributeError, OSError, ValueError) as error:
         raise ApiError("Draft save was acknowledged; publication/read-back did not complete. Inspect draft and published state before retrying.",
-                       "partial_save", error.status, error.codes, uncertain=True) from None
+                       "partial_save", getattr(error, "status", None), getattr(error, "codes", None), uncertain=True) from None
     return plan

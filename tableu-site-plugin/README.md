@@ -70,7 +70,9 @@ The helper screens for a single SELECT, but database functions can have effects;
 the screen is not a database sandbox. Preview uses an in-memory document clone.
 Resolving an editor draft can create authoring context even without publishing.
 SQL saves change only the selected node's query, preserve the complete document,
-use current versions and stop on conflict. Failed publication/read-back can leave
+use current versions and stop on conflict. Publication additionally requires an
+exact full native published baseline before any write; dirty drafts, graph-only
+exports and encoding mismatches stop for review. Failed publication/read-back can leave
 a saved draft; inspect state rather than blindly retrying or restoring it.
 
 Flow runs support full, non-parameterized runs of explicitly selected output

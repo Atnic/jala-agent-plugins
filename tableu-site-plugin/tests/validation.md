@@ -8,7 +8,7 @@ Tableau content. The implementation checks preceded PR preparation.
 | --- | --- |
 | `claude plugin validate tableu-site-plugin` | Passed local validation; two skills detected |
 | Full generation followed by `--check` | In sync; only new package registration/config membership changed |
-| Plugin offline tests, Python 3.9.6 | 52 passed after multi-site support; all original 39 retained |
+| Plugin offline tests, Python 3.9.6 | 55 passed after PR review; all original 39 retained |
 | Published OpenCode JSON schema, root and plugin configs | Passed |
 | Repository generator/catalog tests | 52 passed; includes local OpenCode config loading |
 | Skill creator `quick_validate.py`, both skills | Passed |
@@ -77,3 +77,8 @@ The first PR CI run passed Python 3.12 but Python 3.9 setup failed before tests:
 `ubuntu-latest` resolved to Ubuntu 26.04 with no available 3.9 build. This workflow
 now pins Ubuntu 22.04; the published actions/python-versions manifest confirms
 an x64 Python 3.9.25 build for that runner. Follow-up plugin CI passed on Python 3.9 and 3.12.
+
+PR review fixed three issues: uncertain outcomes for malformed post-save responses,
+nonzero exit on published-query mismatch, and a pre-write clean-native-baseline
+guard against publishing unrelated pending draft edits. Three regression tests
+cover these cases. Graph-only/encoded published exports stop before any save.

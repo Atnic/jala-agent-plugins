@@ -96,7 +96,7 @@ def download_flow(client, flow_id):
 
 
 
-def published_document(raw):
+def published_document(raw, keep_wrapper=False):
     try:
         if zipfile.is_zipfile(io.BytesIO(raw)):
             with zipfile.ZipFile(io.BytesIO(raw)) as archive:
@@ -107,11 +107,20 @@ def published_document(raw):
         if len(raw) > 16 * 1024 * 1024:
             raise ApiError("Flow JSON exceeds the 16 MiB inspection limit.")
         document = json.loads(raw)
+        if not isinstance(document, dict):
+            raise ApiError("Unsupported published document shape.", "unexpected_response")
+        if keep_wrapper:
+            loom = document.get("loomDoc")
+            if not isinstance(loom, dict) or not isinstance(loom.get("nodes"), dict):
+                raise ApiError("Export does not expose a full native wrapper; clean-draft publication cannot be verified.", "unsupported_contract")
+            return document
         if "loomDoc" in document:
             document = document["loomDoc"]
         if not isinstance(document.get("nodes"), dict):
             raise ApiError("Unsupported published document shape.")
         return document
+    except ApiError:
+        raise
     except (ValueError, KeyError, zipfile.BadZipFile, UnicodeError):
         raise ApiError("Cannot parse this flow archive/document.", "unexpected_response") from None
 

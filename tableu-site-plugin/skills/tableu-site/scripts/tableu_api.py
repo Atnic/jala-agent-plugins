@@ -202,6 +202,7 @@ def main(argv=None):
                 result = dispatch(args, client)
         print(json.dumps(safe_output(result, connection), ensure_ascii=False))
         if isinstance(result, dict) and (result.get("observed_status") in ("FAILED", "CANCELLED", "CANCELED")
+                or result.get("published_query_matches") is False
                 or args.command == "sql-preview" and (result.get("status") != "Finished"
                     or any((result.get("errors") or {}).values()))):
             return 2

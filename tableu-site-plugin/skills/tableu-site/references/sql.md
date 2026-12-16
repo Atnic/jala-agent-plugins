@@ -56,7 +56,11 @@ limit bounds returned rows, not necessarily the full upstream computation.
 The default reports original/proposed SQL and native version without writing.
 For an explicitly requested **draft save**, add `--execute --backup <new-path>`.
 For an explicitly requested change to the **published flow**, also add
-`--publish`. A private SQL-only backup is required; its path must not already
+`--publish`. Before any write, the helper requires the published export to expose
+the complete native wrapper and match the current draft exactly. A dirty draft,
+graph-only export or encoding difference stops publication before saving. This
+prevents publishing another author's unrelated pending edits; unsupported exports
+need further contract verification rather than bypassing the guard. A private SQL-only backup is required; its path must not already
 exist. It contains the original query and identifiers/version, not the full
 draft or connection credentials.
 
@@ -77,3 +81,6 @@ partial outcome: the draft may be changed, and published state must be checked.
 Restoring the backup is a separately requested save/publish through the same
 version guards. It creates another revision and must not overwrite concurrent
 work. No output is run by saving or publishing through these commands.
+
+Malformed post-save responses retain the uncertain `partial_save` outcome. A
+published-query mismatch returns exit 2; inspect state before further writes.
