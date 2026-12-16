@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tableu Site Setup"
+  short_description: "Connect Tableau through an existing browser login"
+  default_prompt: "Use $tableu-site-setup to verify and save my Tableau Cloud browser session in the native OS secret store."

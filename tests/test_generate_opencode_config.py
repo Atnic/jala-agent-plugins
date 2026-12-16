@@ -391,16 +391,16 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                       result.stderr.decode('utf-8', errors='replace'))
         self.assertFalse((self.repo / 'opencode.json').exists())
 
-    def test_committed_root_config_covers_exactly_the_15_included_plugins(self):
+    def test_committed_root_config_covers_exactly_the_16_included_plugins(self):
         included = {
             'gog', '9router-jala', 'app-store-connect', 'crisp-jala',
             'felix-agent', 'jala-app', 'odoo-jala-xmlrpc',
             'mattpocock-skills-engineering',
             'mattpocock-skills-productivity', 'odoo-jala-web',
             'figma-ui', 'mattermost-jala', 'metabase-jala',
-            'google-play-console', 'scheduler',
+            'google-play-console', 'scheduler', 'tableu-site-plugin',
         }
-        self.assertEqual(len(included), 15)
+        self.assertEqual(len(included), 16)
         generated = json.loads(
             (REPO_ROOT / 'opencode.json').read_text(encoding='utf-8'))
         self.assertEqual(generated, {
@@ -419,6 +419,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                 './odoo-jala-web/skills',
                 './odoo-jala-xmlrpc/skills',
                 './scheduler/skills',
+                './tableu-site-plugin/skills',
             ],
             'mcp': {'servers': {
                 'figma_ui_mcp': {
@@ -442,7 +443,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
         skills_plugins = {entry.split('/')[1] for entry in generated['skills']}
         self.assertEqual(
             skills_plugins, included - {'mattermost-jala', 'metabase-jala'})
-        self.assertEqual(len(generated['skills']), 13)
+        self.assertEqual(len(generated['skills']), 14)
         self.assertNotIn('microsoft-office-addin', json.dumps(generated))
         self.assertFalse(
             (REPO_ROOT / 'microsoft-office-addin/opencode.json').exists())
@@ -450,11 +451,11 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
     def test_committed_catalogs_match_selected_hosts_declarations(self):
         # Independent parse of the root declarations (the generator is
         # not imported): every root manifest declares all three hosts,
-        # the matrix is Codex 16 / Claude Code 13 / OpenCode 15, and
+        # the matrix is Codex 17 / Claude Code 14 / OpenCode 16, and
         # every exclusion carries a reason.
         discovered = sorted(
             path.parent.name for path in REPO_ROOT.glob('*/plugin.json'))
-        self.assertEqual(len(discovered), 16)
+        self.assertEqual(len(discovered), 17)
         selected = {'codex': set(), 'claude': set(), 'opencode': set()}
         categories = {}
         for name in discovered:
@@ -473,7 +474,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
                 'interface']['category']
         self.assertEqual(
             {host: len(names) for host, names in selected.items()},
-            {'codex': 16, 'claude': 13, 'opencode': 15})
+            {'codex': 17, 'claude': 14, 'opencode': 16})
         self.assertEqual(selected['claude'], set(discovered) - {
             'microsoft-office-addin', 'mattpocock-skills-engineering',
             'mattpocock-skills-productivity'})
@@ -508,6 +509,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
             'odoo-jala-web': 'Automate personal Odoo JALA browser tasks and turn taught workflows into reusable personal skills.',
             'odoo-jala-xmlrpc': 'Read JALA Odoo records and discover schemas through a read-only XML-RPC client and workflow guidance.',
             'scheduler': 'Schedule prompts in existing ChatGPT/Codex desktop and Claude sessions with capability-aware setup.',
+            'tableu-site-plugin': 'Query Tableau data and manage Prep workflows.',
         }
         claude_catalog = json.loads((REPO_ROOT / '.claude-plugin'
                                      / 'marketplace.json').read_text(
@@ -671,6 +673,7 @@ class GenerateOpenCodeConfigTests(unittest.TestCase):
             './odoo-jala-web/skills',
             './odoo-jala-xmlrpc/skills',
             './scheduler/skills',
+            './tableu-site-plugin/skills',
         ])
         self.assertEqual(set(info.get('mcp', {}).get('servers', {})),
                          {'figma_ui_mcp', 'mattermost_jala', 'metabase_jala',

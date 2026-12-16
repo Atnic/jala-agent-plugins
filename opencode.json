@@ -13,7 +13,8 @@
     "./mattpocock-skills-productivity/skills",
     "./odoo-jala-web/skills",
     "./odoo-jala-xmlrpc/skills",
-    "./scheduler/skills"
+    "./scheduler/skills",
+    "./tableu-site-plugin/skills"
   ],
   "mcp": {
     "servers": {

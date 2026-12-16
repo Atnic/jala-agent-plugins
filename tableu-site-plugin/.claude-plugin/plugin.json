@@ -1,0 +1,9 @@
+{
+  "name": "tableu-site-plugin",
+  "version": "0.1.0",
+  "description": "Operate a Tableau Cloud site through verified browser-session APIs for content, data, Prep SQL and explicit flow runs.",
+  "author": {
+    "name": "JALA"
+  },
+  "repository": "https://github.com/Atnic/jala-agent-plugins"
+}

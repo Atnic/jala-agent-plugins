@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tableu Site"
+  short_description: "Query Tableau data and operate Prep flows"
+  default_prompt: "Use $tableu-site to work with my connected Tableau Cloud site through session-based scripts."

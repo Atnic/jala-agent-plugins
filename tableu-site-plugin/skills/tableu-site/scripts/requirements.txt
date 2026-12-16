@@ -1,0 +1,4 @@
+keyring>=25.6,<26
+SecretStorage>=3.3,<4; sys_platform == "linux"
+graphql-core>=3.2,<3.3
+sqlparse>=0.5,<0.6

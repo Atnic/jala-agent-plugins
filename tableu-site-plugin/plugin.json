@@ -1,0 +1,52 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tableu-site-plugin",
+  "version": "0.1.0",
+  "description": "Operate a Tableau Cloud site through verified browser-session APIs for content, data, Prep SQL and explicit flow runs.",
+  "author": {
+    "name": "JALA"
+  },
+  "repository": "https://github.com/Atnic/jala-agent-plugins",
+  "keywords": [
+    "tableau",
+    "tableu",
+    "business-intelligence",
+    "prep",
+    "browser-session"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Tableu Site",
+        "shortDescription": "Query Tableau data and manage Prep workflows.",
+        "longDescription": "Use a browser login saved in the native OS secret store, then run site-bound Python commands for verified reads, bounded data queries, Prep SQL previews and explicitly requested changes. Requires Python 3.9+, shell execution and browser network inspection.",
+        "developerName": "JALA",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "defaultPrompt": [
+          "Connect my Tableau Cloud site using browser login.",
+          "List projects and flows, then inspect a flow SQL step.",
+          "Read a bounded sample from a published datasource."
+        ],
+        "composerIcon": "./assets/tableau-icon.png",
+        "logo": "./assets/tableau-icon.png"
+      }
+    },
+    "tech.jala": {
+      "hosts": {
+        "codex": {
+          "selected": true
+        },
+        "claude": {
+          "selected": true
+        },
+        "opencode": {
+          "selected": true
+        }
+      }
+    }
+  }
+}

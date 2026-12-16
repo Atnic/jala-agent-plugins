@@ -69,6 +69,11 @@
       "name": "scheduler",
       "source": "./scheduler",
       "description": "Schedule prompts in existing ChatGPT/Codex desktop and Claude sessions with capability-aware setup."
+    },
+    {
+      "name": "tableu-site-plugin",
+      "source": "./tableu-site-plugin",
+      "description": "Query Tableau data and manage Prep workflows."
     }
   ]
 }
