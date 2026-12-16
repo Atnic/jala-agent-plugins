@@ -1,0 +1,45 @@
+{
+  "site_content_url": "dwiwahyu-dc8998a770",
+  "browser": "Existing Chrome Support Jala profile",
+  "credential_storage": "macOS Keychain via production helper; no storage mocks",
+  "runtime": "Persistent per-user runtime; each command ran in a new subprocess",
+  "results": [
+    {
+      "command": "sites list",
+      "exit_code": 0,
+      "started_at": "2026-12-16T06:19:04.189Z",
+      "checked_at": "2026-12-16T06:19:04.300Z",
+      "saved_site_count": 1,
+      "selected_site_present": true
+    },
+    {
+      "command": "--site dwiwahyu-dc8998a770 status --verify",
+      "exit_code": 0,
+      "started_at": "2026-12-16T06:19:04.300Z",
+      "checked_at": "2026-12-16T06:19:05.022Z",
+      "verified": true,
+      "storage": "native",
+      "site_content_url": "dwiwahyu-dc8998a770"
+    },
+    {
+      "command": "--site dwiwahyu-dc8998a770 projects --limit 1",
+      "exit_code": 0,
+      "started_at": "2026-12-16T06:19:05.022Z",
+      "checked_at": "2026-12-16T06:19:06.287Z",
+      "returned_count": 1,
+      "total_count": 16
+    },
+    {
+      "command": "--site dwiwahyu-dc8998a770 flows --limit 1",
+      "exit_code": 0,
+      "started_at": "2026-12-16T06:19:06.287Z",
+      "checked_at": "2026-12-16T06:19:07.237Z",
+      "returned_count": 1,
+      "total_count": 16
+    }
+  ],
+  "sql_changed": false,
+  "outputs_run": false,
+  "browser_quit_tested": false,
+  "multiple_live_sites_tested": false
+}

@@ -4059,12 +4059,15 @@
       "example_count": 3,
       "first_recorded_on": "2026-12-16",
       "last_check": {
-        "check_id": "nested-read-129",
-        "checked_at": "2026-12-16T03:16:53.576Z",
+        "check_id": "chrome-keychain-20261216-getFlows",
+        "checked_at": "2026-12-16T06:19:07.237Z",
         "checked_on": "2026-12-16",
         "time_precision": "instant",
-        "http_status": 200,
-        "application_error_code": null
+        "time_basis": "cli_process_completed",
+        "http_status": null,
+        "application_error_code": null,
+        "command_exit_code": 0,
+        "kind": "packaged_cli_result"
       }
     },
     {
@@ -4784,12 +4787,15 @@
       "example_count": 4,
       "first_recorded_on": "2026-12-16",
       "last_check": {
-        "check_id": "nested-read-124",
-        "checked_at": "2026-12-16T03:16:52.857Z",
+        "check_id": "chrome-keychain-20261216-getProjects",
+        "checked_at": "2026-12-16T06:19:06.287Z",
         "checked_on": "2026-12-16",
         "time_precision": "instant",
-        "http_status": 200,
-        "application_error_code": null
+        "time_basis": "cli_process_completed",
+        "http_status": null,
+        "application_error_code": null,
+        "command_exit_code": 0,
+        "kind": "packaged_cli_result"
       }
     },
     {
@@ -5076,12 +5082,15 @@
       "example_count": 3,
       "first_recorded_on": "2026-12-16",
       "last_check": {
-        "check_id": "nested-read-223",
-        "checked_at": "2026-12-16T03:17:00.956Z",
+        "check_id": "chrome-keychain-20261216-getSessionInfo",
+        "checked_at": "2026-12-16T06:19:05.022Z",
         "checked_on": "2026-12-16",
         "time_precision": "instant",
-        "http_status": 200,
-        "application_error_code": null
+        "time_basis": "cli_process_completed",
+        "http_status": null,
+        "application_error_code": null,
+        "command_exit_code": 0,
+        "kind": "packaged_cli_result"
       }
     },
     {
@@ -6416,7 +6425,7 @@
   ],
   "example_note": "Examples are sanitized observed request shapes, not defaults or a complete schema. Replace resource placeholders and preserve pagination. Empty examples means use a dedicated command or verify the contract before calling. Up to three variants are packaged per route.",
   "provenance": "docs/research/tableau-cloud-endpoint-inventory.md: sanitized observed menu/nested request variants and extra live Metadata/VDS read proofs.",
-  "inventory_updated_at": "2026-12-16T05:21:34Z",
+  "inventory_updated_at": "2026-12-16T06:20:05Z",
   "timestamp_note": "inventory_updated_at dates the documentation update, not a live recheck. last_check comes from retained historical evidence; checked_at is null when only the day was retained. HTTP status alone does not establish application success. All instant timestamps are UTC; source first_recorded_on uses the research snapshot day in Asia/Jakarta.",
   "check_history": "docs/research/tableau-endpoint-checks.jsonl (source repository; historical evidence, not an execution allowlist)"
 }

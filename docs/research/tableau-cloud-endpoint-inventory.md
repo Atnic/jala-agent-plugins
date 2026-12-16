@@ -2,7 +2,7 @@
 
 Research snapshot: **16 December 2026, Asia/Jakarta**. This discovery inventory retains verified results, unverified routes and unresolved candidates for future Tableu Site Plugin work. Implementation support is recorded separately in the plugin.
 
-Inventory metadata updated: **2026-12-16T05:21:34Z** (UTC). This maintenance update did not repeat live requests.
+Inventory metadata updated: **2026-12-16T06:20:05Z** (UTC). The latest authorized live check below used the packaged CLI with macOS Keychain.
 
 ## Retention, timestamps and future checks
 
@@ -13,7 +13,7 @@ establish availability or authorize execution. The plugin's reviewed read
 allowlist is a subset, not a replacement for this full inventory.
 
 The append-only [endpoint check log](tableau-endpoint-checks.jsonl) preserves
-439 historical check/observation records, including HTTP errors, empty reads,
+442 check/observation records, including HTTP errors, empty reads,
 application-error observations and the controlled failed workflow execution.
 It records method/path and timestamps without session headers, row data or SQL.
 The [log guide](tableau-endpoint-checks.md) defines fields and how to append a
@@ -28,6 +28,16 @@ future check. Reading the inventory does not refresh a check timestamp.
 | Nested read audit | Per-check instants; snapshot `2026-12-16T03:20:07.471Z` | Nested read checks; targeted extras retain the day plus snapshot time where their exact check time was lost. |
 | Controlled workflow submission | `2026-12-16T03:51:28.111Z` | Accepted submission; terminal execution failed at `2026-12-16T03:52:20.498Z`. |
 | Earlier Prep preview/save/restore | 16 December 2026; exact check times not retained | Date-level historical evidence; no time has been invented. |
+| Existing Chrome + native Keychain CLI check | `2026-12-16T06:19:04.300Z`–`2026-12-16T06:19:07.237Z` | Saved site listed, session verified, one project and flow returned; 16 total each. |
+
+The [latest sanitized evidence](../../tableu-site-plugin/tests/evidence/chrome-keychain-2026-12-16T061904Z.json)
+uses the existing Chrome Support Jala tab, the persistent runtime and real native
+storage. Every read ran in a separate process with explicit site selection.
+The log adds three primary endpoint observations to the original 439 records;
+local `sites list` is not an HTTP check. CLI exit codes and returned counts are
+retained; HTTP codes are null because this CLI does not expose them. Chrome
+remained open. No SQL changes or workflow outputs were executed, and a second
+real site was not tested.
 
 Each packaged read contract now exposes `first_recorded_on` and `last_check`.
 `checked_at` is a retained UTC instant; when only a day is known it is null,

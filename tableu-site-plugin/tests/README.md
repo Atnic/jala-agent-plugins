@@ -25,6 +25,13 @@ does not verify keyring persistence or installed-host workflows.
 It checks one actual site; independence of two live browser-derived sessions
 requires a separate read-only verification with both sites.
 
+The [06:19 UTC native Keychain proof](evidence/chrome-keychain-2026-12-16T061904Z.json)
+is separate from that memory-only smoke: it used the production import command,
+then new persistent-runtime processes for saved-site listing, verification and
+bounded project/flow reads. It contains timestamps and counts only. macOS native
+persistence is established for that site; two-site independence and fully quitting
+Chrome remain unverified.
+
 Use the [setup capture procedure](../skills/tableu-site/references/connection.md)
 to obtain one getSessionInfo cURL through the intended browser/profile. Transfer
 that capture on private stdin to the dependency environment's Python running

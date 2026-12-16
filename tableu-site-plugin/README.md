@@ -172,10 +172,16 @@ existing Chrome Support Jala session. Both lists reported 16 total items. Only
 the native storage interface was replaced with process memory; actual session
 verification, CLI dispatch and HTTPS requests ran. No credentials were persisted,
 SQL changed or outputs run. See [the repeatable procedure](tests/README.md).
-Installed-host setup, native-store persistence, async preview polling and
-simultaneous sessions for two real sites need further live checks. The follow-up
-multi-site implementation has offline isolation/migration coverage; it did not
-repeat the earlier single-site live proof.
+At 06:19 UTC on the same day, the current multi-site CLI passed a second live
+check using the existing Chrome Support Jala tab and **real macOS Keychain**.
+The captured session was saved under `dwiwahyu-dc8998a770`; separate persistent-
+runtime processes successfully listed saved sites, verified that site and read
+one project and one flow (16 total each). No storage interface was mocked.
+See [the timestamped evidence](tests/evidence/chrome-keychain-2026-12-16T061904Z.json).
+
+Installed-host discovery, native storage on Windows/Linux, async preview polling
+and simultaneous sessions for two real sites still need live checks. Chrome
+remained open; no SQL or workflow outputs were changed.
 
 Private Tableau endpoints can change. Self-hosted Server,
 session refresh, connection changes, parameterized/incremental flow runs and

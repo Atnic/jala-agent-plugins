@@ -39,10 +39,19 @@ The original checkout retained its `feat/supports-search-tool-true` branch and
 `ba7c068e6ed83dd29cada82e131ab57378cd7c4e` HEAD, with only the pre-existing
 untracked research directory.
 
-Limits: packaged native-store persistence and installed-host setup are untested;
+At 06:19 UTC, the current helper was also tested with the existing Chrome Support
+Jala login and actual native macOS Keychain. Import verified and saved the site
+under `dwiwahyu-dc8998a770`. New subprocesses using the persistent per-user runtime
+then passed `sites list`, explicit-site `status --verify`, `projects --limit 1`
+and `flows --limit 1`, with both lists reporting 16 total items. See
+[the sanitized timestamped results](evidence/chrome-keychain-2026-12-16T061904Z.json).
+Credentials remained in Keychain; no native storage mocks were used. Chrome
+remained open. No SQL, authoring saves, publication or output runs were requested.
+
+Limits: installed-host discovery and native storage on Windows/Linux are untested;
 SQL and run command behavior has offline coverage backed by prior endpoint
-research, not new production mutations. Async preview polling, additional
-tenants and fully quitting Chrome remain unverified. CI includes Python 3.9 and
+research, not new production mutations. Async preview polling, simultaneous
+sessions for two real sites and fully quitting Chrome remain unverified. CI includes Python 3.9 and
 3.12; only 3.9.6 ran locally. Claude's separate public-directory profile reports
 missing license metadata and artwork; local plugin validation passes. No license
 or artwork has been invented.
@@ -67,4 +76,4 @@ follow-up. The single-site live proof above predates the selector change.
 The first PR CI run passed Python 3.12 but Python 3.9 setup failed before tests:
 `ubuntu-latest` resolved to Ubuntu 26.04 with no available 3.9 build. This workflow
 now pins Ubuntu 22.04; the published actions/python-versions manifest confirms
-an x64 Python 3.9.25 build for that runner. Follow-up CI results belong to the PR.
+an x64 Python 3.9.25 build for that runner. Follow-up plugin CI passed on Python 3.9 and 3.12.
