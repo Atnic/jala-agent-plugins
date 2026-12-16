@@ -58,6 +58,17 @@ then run [validation](tests/README.md) and the repository packaging checks. Keep
 new workflow references behind a specific trigger in the main skill. This keeps
 routine agent context small as capabilities grow.
 
+## Branding
+
+The plugin uses the Tableau mark visible in the existing Tableau Cloud Chrome
+session. Original artwork: [Tableau Cloud SVG](https://prod-apsoutheast-a.online.tableau.com/img/Tableau_Logo_Mark.svg),
+retrieved on 2026-12-16 without authentication. The unchanged source is retained
+in `assets/tableau-logo-mark.svg`; `assets/tableau-icon.png` renders it on a
+transparent 512 × 512 canvas with padding and preserved proportions.
+Light and dark background previews were inspected at 24, 48 and 128 pixels;
+installed host rendering has not been verified. Tableau artwork remains the
+property of its respective owner; this plugin is maintained by JALA.
+
 ## Changes and execution
 
 The user's request determines authorization. The CLI's `--execute` flag is an

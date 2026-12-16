@@ -30,7 +30,9 @@
           "Connect my Tableau Cloud site using browser login.",
           "List projects and flows, then inspect a flow SQL step.",
           "Read a bounded sample from a published datasource."
-        ]
+        ],
+        "composerIcon": "./assets/tableau-icon.png",
+        "logo": "./assets/tableau-icon.png"
       }
     },
     "tech.jala": {

@@ -16,6 +16,8 @@
     "capabilities": [
       "Read",
       "Write"
-    ]
+    ],
+    "composerIcon": "./assets/tableau-icon.png",
+    "logo": "./assets/tableau-icon.png"
   }
 }
