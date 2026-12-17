@@ -26,8 +26,8 @@ class SavedConnection:
 def connect(connections, name, payload, *, auth_mode='chatgpt', transport='websocket', config=None):
     name = profile_name(name)
     if (not isinstance(payload, dict) or set(payload) != {'base_url', 'api_key', 'model_name', 'client'}
-            or not isinstance(payload['client'], str) or payload['client'] not in {'codex', 'opencode'}):
-        raise FelixError('Enter the URL and API key, then choose Codex or OpenCode.')
+            or not isinstance(payload['client'], str) or payload['client'] not in {'codex', 'opencode', 'claude'}):
+        raise FelixError('Enter the URL and API key, then choose Codex, OpenCode, or Claude Code.')
     label = model_label(payload['model_name'])
     key = payload['api_key']
     if not isinstance(key, str) or not 8 <= len(key) <= 4096 or not all(33 <= ord(c) <= 126 for c in key):
@@ -40,6 +40,10 @@ def connect(connections, name, payload, *, auth_mode='chatgpt', transport='webso
         if payload['client'] == 'codex':
             from codex_setup import configure
             result = configure(selected, name, auth_mode, transport, label)
+        elif payload['client'] == 'claude':
+            # Claude Code always uses the configured model; a display label has no wire effect.
+            from claude_setup import configure
+            result = configure(selected, name)
         else:
             from opencode_setup import configure
             result = configure(selected, name, config, transport, label)
@@ -54,8 +58,8 @@ def connect(connections, name, payload, *, auth_mode='chatgpt', transport='webso
 def setup_server(connections, name, *, client=None, model_name=None, auth_mode='chatgpt', transport='websocket', config=None):
     from local_setup import setup_server as form_server
     name = profile_name(name) if name else None
-    if client not in {None, 'codex', 'opencode'}:
-        raise FelixError('Choose Codex or OpenCode.')
+    if client not in {None, 'codex', 'opencode', 'claude'}:
+        raise FelixError('Choose Codex, OpenCode, or Claude Code.')
     label = model_label(model_name)
     choices = [item for item in connections.list() if not item.get('invalid')]
     if not choices:
@@ -66,7 +70,7 @@ def setup_server(connections, name, *, client=None, model_name=None, auth_mode='
     for item in choices:
         connection_options += '<option value="' + html.escape(item['name'], quote=True) + '"' + (' selected' if item['name'] == name else '') + '>' + html.escape(item['name'] + ' - ' + item['base_url']) + '</option>'
     client_options = '<option value="" disabled' + ('' if client else ' selected') + '>Choose a client</option>'
-    for value, title in [('codex', 'Codex'), ('opencode', 'OpenCode')]:
+    for value, title in [('codex', 'Codex'), ('opencode', 'OpenCode'), ('claude', 'Claude Code')]:
         client_options += '<option value="' + value + '"' + (' selected' if client == value else '') + '>' + title + '</option>'
     def process(payload):
         if not isinstance(payload, dict) or set(payload) != {'connection', 'client', 'model_name'}:
@@ -81,7 +85,10 @@ def setup_server(connections, name, *, client=None, model_name=None, auth_mode='
         if selected_client == 'opencode':
             from opencode_setup import configure
             return {**configure(connections, selected, config, transport, payload['model_name']), 'client': 'opencode'}
-        raise FelixError('Choose Codex or OpenCode.')
+        if selected_client == 'claude':
+            from claude_setup import configure
+            return {**configure(connections, selected), 'client': 'claude'}
+        raise FelixError('Choose Codex, OpenCode, or Claude Code.')
     return form_server(name or 'client-setup', connections=connections, process=process,
                        form_path=Path(__file__).parents[1] / 'assets/client-setup.html',
                        replacements={'__MODEL_NAME__': html.escape(label or '', quote=True),

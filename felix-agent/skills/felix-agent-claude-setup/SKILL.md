@@ -1,39 +1,25 @@
 ---
 name: felix-agent-claude-setup
-description: Explain why Claude Code cannot use a Felix connection yet, and point to the supported Codex/OpenCode setup. Use for the prompts "Setup Felix Claude", "Setup Claude Felix", bare "Setup Felix" while running in Claude Code, and their "Revert Setup Felix Claude" counterparts.
+description: Configure, switch, inspect, or revert Claude Code's Felix Messages endpoint using a saved local or remote connection and its API key from the OS credential store. Use for the prompts "Setup Felix Claude", "Setup Claude Felix", bare "Setup Felix" while running in Claude Code, "Revert Setup Felix Claude", or bare "Revert Setup Felix" in Claude Code.
 ---
 
-# Felix in Claude Code: not supported yet
+# Set up Claude Code with a Felix connection
 
-Felix inference serves the OpenAI **Responses API** (used by the Codex and
-OpenCode provider setups). Claude Code requires the **Anthropic Messages
-API**, which Felix does not expose — this plugin's supported API catalog has
-no Anthropic route, and a probed instance answers `POST /v1/messages` with
-`unsupported_operation` while `/v1/responses` is its live inference route.
-There is therefore no Claude Code provider configuration to write: do not
-point Claude's `ANTHROPIC_BASE_URL` at a Felix instance, and do not write a
-Felix token into Claude settings.
+Use this skill when the user asks to make Claude Code itself use Felix, switch the Felix instance answering Claude Code, or undo that setup. A request to connect the Felix API skill alone uses `felix-agent-api`. This workflow changes Claude Code's API endpoint settings; ordinary API commands still require an explicit connection.
 
-Prompt mapping:
+Prompt mapping: “Setup Felix Claude” and “Setup Claude Felix” always mean this skill. A bare “Setup Felix” while you are running in Claude Code also means this skill (Claude Code is the detected client; `manage.py setup-detected` is the helper fallback, and `setup-detected --reuse-saved-key` needs an explicit `--connection NAME`). “Revert Setup Felix Claude”, or bare “Revert Setup Felix” in Claude Code, means the revert below. Installing or managing a local Felix deployment itself is `felix-agent-setup`, not this skill.
 
-- “Setup Felix Claude”, “Setup Claude Felix”, or bare “Setup Felix” while
-  running in Claude Code: explain the Responses-vs-Messages limitation and
-  offer the supported paths below. Running
-  `python3 <plugin-root>/scripts/manage.py setup-claude` prints the same
-  sanitized explanation (exit 1) without needing a connection.
-- “Revert Setup Felix Claude” or bare “Revert Setup Felix” in Claude Code:
-  nothing was ever configured for Claude Code, so there is nothing to revert
-  there. Run `manage.py revert-claude` only to surface the same explanation.
+Connection prerequisite — read this before any setup/detected/revert step: provider setup configures Claude Code to use an already-saved connection; it never creates one, and the client form never collects credentials. So first run `connections list`. If there is no saved connection, or the connection the user named is not listed, stop and add it: launch `python3 <plugin-root>/scripts/manage.py connections add` and let the user enter the connection name, instance URL, and API Contact key in that local form (never ask for the key in chat). Then re-run `connections list` to confirm it saved, and only then open the client setup form (or `setup-detected`). If a setup attempt fails with “No saved Felix connections” or “The selected Felix connection is not configured”, treat that as this prerequisite — run `connections add`, confirm with `connections list`, and retry setup; do not report provider setup itself as failed. With several saved connections, the form lets the user choose; direct `--reuse-saved-key` activation needs the named `--connection`.
 
-Supported alternatives, including from this Claude Code session (they edit
-the other harness's own config files):
+Use the unified client setup form for interactive Claude Code setup. It preselects Claude Code and can also preselect a saved connection; it never collects or replaces connection credentials. The form's **Model name** field has no effect for Claude Code: Felix requires every Messages request to name the Owner-configured model, so setup pins that model itself.
 
-- Codex: `felix-agent-codex-setup` — “Setup Felix Codex”.
-- OpenCode: `felix-agent-opencode-setup` — “Setup Felix OpenCode”.
-- Detected: `manage.py setup-detected` / `revert-detected` resolve the
-  current harness and delegate to the Codex/OpenCode commands above; in
-  Claude Code they report this same limitation.
+1. Locate `<plugin-root>/scripts/manage.py` from this skill's installed directory, two levels above it. Run `python3 <plugin-root>/scripts/manage.py connections list`. If the needed connection is missing, add it with `connections add` first.
+2. Open the shared form with `python3 <plugin-root>/scripts/manage.py setup-client --client claude`. Add `--connection NAME` when the user named a saved connection. The form preselects Claude Code and lets the user choose the saved connection. The helper installs or repairs its isolated Python credential runtime when necessary.
+3. Use `python3 <plugin-root>/scripts/manage.py --connection NAME setup-claude --reuse-saved-key` only when the user explicitly requests direct, noninteractive activation of a named saved connection. This verifies agent discovery, reads the configured model from it, and probes the Messages route with a `count_tokens` request that admits no work (today's honest 400 unsupported proves the route; a 404 refuses setup until Felix is upgraded). It then writes Claude Code's `env` settings in `settings.json` — honoring `CLAUDE_CONFIG_DIR`, otherwise `~/.claude` — and activates them. Configuration parsing happens locally; keep existing tokens and full configuration contents out of model context.
+4. Check the sanitized result. Report the selected connection and configured model, and tell the user to start a new Claude Code session after changing instances. Use `python3 <plugin-root>/scripts/manage.py claude-status` (optionally with `--connection NAME`) to inspect the active selection without showing credentials. Successful setup verifies discovery, the configured model, and the Messages route — not a real model turn.
 
-If a future Felix release exposes an Anthropic Messages-compatible route,
-replace this skill with a real `setup-claude` that verifies that route
-before writing Claude settings, mirroring the Codex/OpenCode lifecycles.
+The OS store remains the credential source. As with Codex setup, Claude Code receives a plaintext copy in its private `settings.json` (mode 0600) as `ANTHROPIC_AUTH_TOKEN`. Never read, display or log that value; use the helper. After rotating the saved key, run setup again for that connection to refresh Claude Code's copy. Do not print setup links or ask for credentials in chat. `connections forget` does not remove an already configured Claude Code token; use `revert-claude` as well when the user requests removing both.
+
+Felix inference for Claude Code uses its **Messages API**: setup points `ANTHROPIC_BASE_URL` at the connection's mount (without the trailing `/v1`, which Claude Code appends itself) and pins both `ANTHROPIC_MODEL` and `ANTHROPIC_SMALL_FAST_MODEL` to the configured model, because Felix rejects any other model on every Messages request, including auxiliary small/fast calls. Claude Code owns the stateless wire protocol from there — full-history resends, client-tool pause/resume, and Anthropic SSE all run between Claude Code and Felix. Felix's `count_tokens` always returns 400 unsupported today; limits and deviations live in the server's [Messages runtime contract](https://github.com/frdteknikelektro/felix-agent/blob/5bb710a0/docs/agents/messages-api.md), which stays authoritative.
+
+For undo, run `python3 <plugin-root>/scripts/manage.py --connection NAME revert-claude`. It removes only the env values this helper applied, restores the values present before setup (other `env` entries and settings untouched), preserves later customizations, and retains OS credentials. Malformed settings, symlinks, credential failures, and failed verification leave configuration unchanged; multi-file write failures attempt rollback and report its outcome.

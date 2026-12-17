@@ -52,42 +52,57 @@ class DetectHostTests(unittest.TestCase):
             {"OPENCODE_SESSION_ID": "a", "CODEX_THREAD_ID": "c"}), "opencode")
 
 
-class ClaudeUnsupportedTests(unittest.TestCase):
+class ClaudeSetupDelegationTests(unittest.TestCase):
     def run_args(self, *argv):
         return manage.run(manage.parser().parse_args(list(argv)), Mock())
 
-    def test_setup_claude_reports_responses_vs_messages(self):
-        with self.assertRaises(FelixError) as caught:
-            self.run_args("setup-claude")
-        message = str(caught.exception)
-        self.assertIn("Anthropic Messages API", message)
-        self.assertIn("setup-codex", message)
-        self.assertIn("setup-opencode", message)
+    def test_setup_claude_reuse_key_configures_claude(self):
+        import claude_setup
+        with patch.object(claude_setup, "configure", return_value={"client": "claude"}) as configure:
+            result = self.run_args("--connection", "one", "setup-claude", "--reuse-saved-key")
+        self.assertEqual(result, {"client": "claude"})
+        self.assertEqual(configure.call_args.args[1], "one")
 
-    def test_revert_claude_reports_unsupported(self):
+    def test_setup_claude_without_reuse_opens_unified_form_for_claude(self):
+        with patch.object(unified_setup, "setup_web", return_value={"client": "claude"}) as form:
+            result = self.run_args("setup-claude")
+        self.assertEqual(result, {"client": "claude"})
+        self.assertEqual(form.call_args.kwargs["client"], "claude")
+
+    def test_revert_claude_delegates_with_connection(self):
+        import claude_setup
+        with patch.object(claude_setup, "revert", return_value={"reverted": True}) as revert:
+            result = self.run_args("--connection", "one", "revert-claude")
+        self.assertEqual(result, {"reverted": True})
+        self.assertEqual(revert.call_args.args[1], "one")
+
+    def test_revert_claude_requires_connection(self):
         with self.assertRaises(FelixError) as caught:
             self.run_args("revert-claude")
-        self.assertIn("Anthropic Messages API", str(caught.exception))
+        self.assertIn("--connection NAME", str(caught.exception))
 
-    def test_setup_detected_in_claude_code_reports_unsupported(self):
-        with patch.dict(os.environ, {"CLAUDECODE": "1"}):
-            with self.assertRaises(FelixError) as caught:
-                self.run_args("setup-detected")
-        self.assertIn("Anthropic Messages API", str(caught.exception))
+    def test_setup_detected_in_claude_code_opens_form_for_claude(self):
+        with patch.dict(os.environ, {"CLAUDECODE": "1"}), \
+                patch.object(unified_setup, "setup_web", return_value={"client": "claude"}) as form:
+            result = self.run_args("setup-detected")
+        self.assertEqual(result, {"client": "claude"})
+        self.assertEqual(form.call_args.kwargs["client"], "claude")
 
-    def test_setup_detected_explicit_claude_client_wins_over_marker(self):
-        with patch.dict(os.environ, {"OPENCODE_SESSION_ID": "session"}, clear=True):
-            with self.assertRaises(FelixError) as caught:
-                self.run_args("setup-detected", "--client", "claude")
-        self.assertIn("Anthropic Messages API", str(caught.exception))
+    def test_setup_detected_explicit_claude_reuse_delegates_to_configure(self):
+        import claude_setup
+        with patch.dict(os.environ, {"OPENCODE_SESSION_ID": "session"}, clear=True), \
+                patch.object(claude_setup, "configure", return_value={"client": "claude"}) as configure:
+            result = self.run_args("--connection", "one", "setup-detected", "--client", "claude", "--reuse-saved-key")
+        self.assertEqual(result, {"client": "claude"})
+        self.assertEqual(configure.call_args.args[1], "one")
 
-    def test_revert_detected_in_claude_code_reports_nothing_to_revert(self):
-        with patch.dict(os.environ, {"CLAUDECODE": "1"}):
-            with self.assertRaises(FelixError) as caught:
-                self.run_args("--connection", "one", "revert-detected")
-        message = str(caught.exception)
-        self.assertIn("nothing to revert", message)
-        self.assertIn("revert-codex", message)
+    def test_revert_detected_in_claude_code_delegates(self):
+        import claude_setup
+        with patch.dict(os.environ, {"CLAUDECODE": "1"}), \
+                patch.object(claude_setup, "revert", return_value={"reverted": True}) as revert:
+            result = self.run_args("--connection", "one", "revert-detected")
+        self.assertEqual(result, {"reverted": True})
+        self.assertEqual(revert.call_args.args[1], "one")
 
     def test_setup_detected_without_marker_fails_with_client_hint(self):
         with patch.dict(os.environ, {}, clear=True):
@@ -95,13 +110,16 @@ class ClaudeUnsupportedTests(unittest.TestCase):
                 self.run_args("setup-detected")
         self.assertIn("Could not detect the current harness", str(caught.exception))
 
-    def test_main_setup_claude_prints_json_error_and_returns_1(self):
+    def test_main_setup_claude_without_connections_prints_json_error_and_returns_1(self):
         output = io.StringIO()
-        with patch.object(importlib.util, "find_spec", return_value=object()), \
+        empty_store = Mock()
+        empty_store.list.return_value = []
+        with patch.object(manage, "Connections", return_value=empty_store), \
+                patch.object(importlib.util, "find_spec", return_value=object()), \
                 patch.object(sys, "stdout", output):
             result = manage.main(["setup-claude"])
         self.assertEqual(result, 1)
-        self.assertIn("Anthropic Messages API", json.loads(output.getvalue())["error"])
+        self.assertIn("connections add", json.loads(output.getvalue())["error"])
 
 
 class DetectedDelegationTests(unittest.TestCase):

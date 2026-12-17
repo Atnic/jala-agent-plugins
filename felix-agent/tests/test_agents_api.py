@@ -242,6 +242,211 @@ class TransportTests(StateCase):
             Client({"base_url": "http://localhost:1", "api_key": TEST_KEY}).pages("turns.list", query=[("before", "turn_before")])
 
 
+class InferenceTransportTests(StateCase):
+    """Messages and Responses operations ride the same bounded transport."""
+
+    def client(self, server):
+        return Client({"base_url": f"http://127.0.0.1:{server.server_port}/mounted/v1", "api_key": TEST_KEY, "revision": "test"})
+
+    def test_catalog_includes_messages_and_responses_operations(self):
+        expectations = {
+            "messages.create": ("POST", "/messages"),
+            "messages.create-stream": ("POST", "/messages"),
+            "messages.count_tokens": ("POST", "/messages/count_tokens"),
+            "responses.create": ("POST", "/responses"),
+            "responses.create-stream": ("POST", "/responses"),
+            "responses.get": ("GET", "/responses/{response_id}"),
+            "responses.cancel": ("POST", "/responses/{response_id}/cancel"),
+            "responses.delete": ("DELETE", "/responses/{response_id}"),
+        }
+        for name, (method, path) in expectations.items():
+            with self.subTest(name=name):
+                self.assertIn(name, OPERATIONS)
+                self.assertEqual((OPERATIONS[name].method, OPERATIONS[name].path), (method, path))
+
+    def test_messages_create_sends_bearer_body_and_returns_message(self):
+        received = []
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_args): pass
+            def do_POST(self):
+                raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                received.append((self.path, self.headers.get("Authorization"), json.loads(raw)))
+                payload = json.dumps({"id": "msg_1", "type": "message", "role": "assistant", "model": "m1",
+                                      "content": [{"type": "text", "text": "hi"}], "stop_reason": "end_turn"}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+        body = {"model": "m1", "max_tokens": 16, "messages": [{"role": "user", "content": "hi"}]}
+        with serve(Handler) as server:
+            result = self.client(server).request("messages.create", body=body)
+        self.assertEqual(result["id"], "msg_1")
+        self.assertEqual(received, [("/mounted/v1/messages", "Bearer " + TEST_KEY, body)])
+
+    def test_messages_stream_parses_event_lines_and_ping(self):
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, *_args): pass
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                self.wfile.write(b'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_1"}}\n\n')
+                self.wfile.write(b'event: ping\ndata: {"type": "ping"}\n\n')
+                self.wfile.write(b'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"hi"}}\n\n')
+                self.wfile.write(b'event: message_stop\ndata: {"type":"message_stop"}\n\n')
+                self.wfile.flush()
+                self.close_connection = True
+        with serve(Handler) as server:
+            result = self.client(server).request("messages.create-stream",
+                                                 body={"model": "m1", "max_tokens": 16,
+                                                       "messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual([event["type"] for event in result["events"]],
+                         ["message_start", "ping", "content_block_delta", "message_stop"])
+        self.assertTrue(result["stream_ended"])
+        self.assertNotIn("completion_requires_durable_turn", result)
+
+    def test_count_tokens_400_surfaces_status_and_error_type(self):
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_args): pass
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                payload = b'{"type":"error","error":{"type":"invalid_request_error","message":"Token counting is unsupported"}}'
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+        with serve(Handler) as server, self.assertRaises(FelixError) as caught:
+            self.client(server).request("messages.count_tokens",
+                                        body={"model": "m1", "messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual(caught.exception.details["status"], 400)
+        self.assertEqual(caught.exception.details["error_type"], "invalid_request_error")
+        self.assertNotIn(TEST_KEY, str(caught.exception) + json.dumps(caught.exception.details))
+
+    def test_failed_messages_post_is_never_automatically_retried(self):
+        calls = []
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_args): pass
+            def do_POST(self):
+                calls.append(self.path)
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                payload = b'{"type":"error","error":{"type":"api_error","message":"boom"}}'
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("x-should-retry", "false")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+        with serve(Handler) as server, self.assertRaises(FelixError) as caught:
+            self.client(server).request("messages.create",
+                                        body={"model": "m1", "max_tokens": 16,
+                                              "messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(caught.exception.details["mutation_may_have_been_admitted"])
+        self.assertFalse(caught.exception.details["should_retry"])
+
+    def test_idempotency_key_scoped_to_work_creating_operations(self):
+        client = Client({"base_url": "http://localhost:1", "api_key": TEST_KEY})
+        body = {"model": "m1", "max_tokens": 16, "messages": [{"role": "user", "content": "hi"}]}
+        with self.assertRaises(FelixError):
+            client.request("messages.count_tokens", body=body, idempotency_key="k1")
+        with self.assertRaises(FelixError):
+            client.request("responses.get", params={"response_id": "resp_1"}, idempotency_key="k1")
+        with self.assertRaises(FelixError):
+            client.request("messages.create", body=body, idempotency_key="bad key")
+
+    def test_anthropic_headers_pass_through_and_reject_control_characters(self):
+        received = []
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_args): pass
+            def do_POST(self):
+                received.append((self.headers.get("anthropic-version"), self.headers.get("anthropic-beta"),
+                                 self.headers.get("Idempotency-Key")))
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                payload = b'{"id":"msg_1","type":"message"}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+        body = {"model": "m1", "max_tokens": 16, "messages": [{"role": "user", "content": "hi"}]}
+        with serve(Handler) as server:
+            self.client(server).request("messages.create", body=body, idempotency_key="key-1",
+                                        anthropic_version="2023-06-01", anthropic_beta="files-api-2025-04-14")
+        self.assertEqual(received, [("2023-06-01", "files-api-2025-04-14", "key-1")])
+        with self.assertRaises(FelixError):
+            Client({"base_url": "http://localhost:1", "api_key": TEST_KEY}).request(
+                "messages.create", body=body, anthropic_version="2023-06-01\r\nX-Injected: 1")
+
+    def test_manage_api_passes_response_id_and_anthropic_headers(self):
+        self.store.save("test", "http://localhost:1", TEST_KEY)
+        captured = {}
+        def fake_request(_name, **kwargs):
+            captured.update(kwargs)
+            return {"id": "msg_1"}
+        body = self.home / "body.json"
+        body.write_text(json.dumps({"model": "m1", "max_tokens": 8, "messages": []}))
+        with patch("manage.Client.request", side_effect=fake_request):
+            result = run(parser().parse_args(
+                ["--connection", "test", "api", "messages.create", "--body-file", str(body),
+                 "--anthropic-version", "2023-06-01", "--anthropic-beta", "files-api-2025-04-14"]), self.store)
+        self.assertEqual(result["result"]["id"], "msg_1")
+        self.assertEqual(captured["anthropic_version"], "2023-06-01")
+        self.assertEqual(captured["anthropic_beta"], "files-api-2025-04-14")
+        captured.clear()
+        with patch("manage.Client.request", side_effect=fake_request):
+            run(parser().parse_args(["--connection", "test", "api", "responses.get", "--response-id", "resp_9"]), self.store)
+        self.assertEqual(captured["params"]["response_id"], "resp_9")
+
+    def test_manage_api_inference_stream_skips_agents_reconciliation(self):
+        self.store.save("test", "http://localhost:1", TEST_KEY)
+        body = self.home / "body.json"
+        body.write_text(json.dumps({"input": "hi"}))
+        stream_result = {"events": [{"type": "response.completed"}], "stream_ended": True, "stop_reason": "eof"}
+        calls = []
+        def fake_request(name, **_kwargs):
+            calls.append(name)
+            return stream_result
+        with patch("manage.Client.request", side_effect=fake_request), patch("manage.Client.pages", return_value=[]):
+            result = run(parser().parse_args(
+                ["--connection", "test", "api", "responses.create-stream", "--body-file", str(body)]), self.store)
+        self.assertNotIn("durable", result)
+        self.assertEqual(calls, ["responses.create-stream"])
+
+    def test_responses_paths_and_stream(self):
+        received = []
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, *_args): pass
+            def do_GET(self):
+                received.append(self.path)
+                payload = b'{"id":"resp_1","object":"response","status":"completed","model":"felix"}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            def do_POST(self):
+                received.append(self.path)
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                self.wfile.write(b'data: {"type":"response.created","response":{"id":"resp_2"}}\n\n')
+                self.wfile.write(b'data: {"type":"response.completed","response":{"id":"resp_2"}}\n\n')
+                self.wfile.flush()
+                self.close_connection = True
+        with serve(Handler) as server:
+            client = self.client(server)
+            self.assertEqual(client.request("responses.get", params={"response_id": "resp_1"})["model"], "felix")
+            streamed = client.request("responses.create-stream", body={"input": "hi"})
+        self.assertEqual(received, ["/mounted/v1/responses/resp_1", "/mounted/v1/responses"])
+        self.assertEqual([event["type"] for event in streamed["events"]], ["response.created", "response.completed"])
+
+
 class WorkflowTests(StateCase):
     def workflow(self, prior=None, new=None, status="completed"):
         class FakeClient:
@@ -471,10 +676,15 @@ class UpstreamContractTests(StateCase):
         self.assertEqual(self.client.request("sessions.get", params={"session_id": session_id})["status"], "idle")
 
     def test_catalog_covers_all_route_patterns_in_upstream_sources(self):
-        # Literal source routes plus the two source-generated route families.
+        # Literal source routes plus the source-generated route families.
         patterns = set()
-        for name in ["routes.ts", "sessions.ts", "files.ts"]:
-            text = (self.root / "src/server/agents-api" / name).read_text()
+        route_files = [self.root / "src/server/agents-api" / name for name in ["routes.ts", "sessions.ts", "files.ts"]]
+        # Inference APIs share the catalog; their HTTP routes are plain literals.
+        # (The Responses WebSocket transport has no HTTP operation and stays out.)
+        route_files += [self.root / "src/server/messages-api/routes.ts",
+                        self.root / "src/server/responses-api/routes.ts"]
+        for route_file in route_files:
+            text = route_file.read_text()
             for method, path in re.findall(r'method: "(GET|POST|DELETE)", pattern: "(/v1/[^"\n]+)"', text):
                 patterns.add((method, re.sub(r":([A-Za-z]+)", "{}", path)))
         patterns.update({("GET", "/v1/agents/sessions/{}/" + kind) for kind in ["items", "turns"]})
@@ -482,6 +692,65 @@ class UpstreamContractTests(StateCase):
         patterns.update({("GET", "/v1/agents/sessions/{}/artifacts/{}" + suffix) for suffix in ["", "/content"]})
         catalog = {(op.method, re.sub(r"{\w+}", "{}", "/v1" + op.path)) for op in OPERATIONS.values()}
         self.assertEqual(patterns, catalog)
+
+    def test_real_messages_create_replay_continuation_and_count_tokens(self):
+        model = self.client.request("agents.get", params={"agent_id": "agent_felix"})["model"]
+        body = {"model": model, "max_tokens": 64, "messages": [{"role": "user", "content": "Say hello"}]}
+        message = self.client.request("messages.create", body=body)
+        self.assertEqual(message["type"], "message")
+        self.assertEqual(message["role"], "assistant")
+        self.assertEqual(message["model"], model)
+        self.assertEqual(message["content"][0]["text"], "ok")
+        self.assertEqual(message["stop_reason"], "end_turn")
+        # Exact-duplicate resends replay the stored Message without new work.
+        replay = self.client.request("messages.create", body=body)
+        self.assertEqual(replay["id"], message["id"])
+        # Stateless continuation: resend full history plus one user suffix.
+        continued = self.client.request("messages.create", body={
+            **body, "messages": body["messages"] + [
+                {"role": "assistant", "content": message["content"]},
+                {"role": "user", "content": "Continue"}]})
+        self.assertNotEqual(continued["id"], message["id"])
+        self.assertEqual(continued["content"][0]["text"], "ok")
+        # Idempotency-Key replays are checked before prefix matching.
+        keyed_body = {"model": model, "max_tokens": 64, "messages": [{"role": "user", "content": "Keyed hello"}]}
+        keyed = self.client.request("messages.create", body=keyed_body, idempotency_key="contract-msg-key")
+        keyed_replay = self.client.request("messages.create", body=keyed_body, idempotency_key="contract-msg-key")
+        self.assertEqual(keyed_replay["id"], keyed["id"])
+        # count_tokens never counts today: a plain, honest 400 in the Anthropic envelope.
+        with self.assertRaises(FelixError) as caught:
+            self.client.request("messages.count_tokens", body={"model": model, "messages": body["messages"]})
+        self.assertEqual(caught.exception.details["status"], 400)
+        self.assertEqual(caught.exception.details["error_type"], "invalid_request_error")
+        # A wrong model is rejected before admission.
+        with self.assertRaises(FelixError) as caught:
+            self.client.request("messages.create", body={**body, "model": "not-the-configured-model"})
+        self.assertEqual(caught.exception.details["status"], 400)
+
+    def test_real_messages_stream_is_standard_anthropic_sse(self):
+        model = self.client.request("agents.get", params={"agent_id": "agent_felix"})["model"]
+        result = self.client.request("messages.create-stream", seconds=10, body={
+            "model": model, "max_tokens": 64, "messages": [{"role": "user", "content": "Stream hello"}]})
+        types = [event["type"] for event in result["events"]]
+        self.assertEqual(types[0], "message_start")
+        self.assertEqual(types[-1], "message_stop")
+        self.assertIn("content_block_delta", types)
+        self.assertTrue(result["stream_ended"])
+
+    def test_real_responses_create_stream_get_and_delete(self):
+        response = self.client.request("responses.create", body={"input": "Say hello", "store": True})
+        self.assertEqual(response["object"], "response")
+        self.assertEqual(response["model"], "felix")
+        self.assertEqual(response["status"], "completed")
+        fetched = self.client.request("responses.get", params={"response_id": response["id"]})
+        self.assertEqual(fetched["id"], response["id"])
+        streamed = self.client.request("responses.create-stream", seconds=10,
+                                       body={"input": "Stream hello", "store": True})
+        streamed_types = [event["type"] for event in streamed["events"]]
+        self.assertEqual(streamed_types[0], "response.created")
+        self.assertIn("response.completed", streamed_types)
+        deleted = self.client.request("responses.delete", params={"response_id": response["id"]})
+        self.assertTrue(deleted["deleted"])
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Felix Agent management and Agents API
 
-A skill and Python CLI plugin for Codex and Claude Code to manage [Felix Agent](https://felix-agent.farid-inawan.dev/) and communicate with multiple named local or remote instances. `felix-agent-api` covers the supported Agents API: discovery, sessions, turns, events, files, environment file staging, and published artifacts. `felix-agent-opencode-setup` configures OpenCode and launches it with a saved credential. `felix-agent-codex-setup` selects a saved Felix connection as Codex's active model provider. `felix-agent-claude-setup` explains why Claude Code cannot use Felix yet (Responses API vs Anthropic Messages API). `felix-agent-setup` manages local installations with the [official Docker Compose starter](https://github.com/frdteknikelektro/felix-agent-starter), connections, and custom skills.
+A skill and Python CLI plugin for Codex and Claude Code to manage [Felix Agent](https://felix-agent.farid-inawan.dev/) and communicate with multiple named local or remote instances. `felix-agent-api` covers the supported Agents API (discovery, sessions, turns, events, files, environment file staging, published artifacts) plus the stateless Messages and Responses inference APIs. `felix-agent-opencode-setup` configures OpenCode and launches it with a saved credential. `felix-agent-codex-setup` selects a saved Felix connection as Codex's active model provider. `felix-agent-claude-setup` selects a saved Felix connection as Claude Code's Messages endpoint. `felix-agent-setup` manages local installations with the [official Docker Compose starter](https://github.com/frdteknikelektro/felix-agent-starter), connections, and custom skills.
 
 ## Add connections and set up clients
 
@@ -13,12 +13,13 @@ python3 felix-agent/scripts/manage.py connections list
 
 The key is verified and saved in the OS credential store. To update an existing connection's URL or key, use `--connection NAME connections setup`.
 
-Set up a client through the shared form. Select a saved connection and choose Codex or OpenCode, or preselect the client:
+Set up a client through the shared form. Select a saved connection and choose Codex, OpenCode, or Claude Code, or preselect the client:
 
 ```sh
 python3 felix-agent/scripts/manage.py setup-client
 python3 felix-agent/scripts/manage.py setup-client --client codex
 python3 felix-agent/scripts/manage.py setup-client --client opencode
+python3 felix-agent/scripts/manage.py setup-client --client claude
 ```
 
 The interactive `setup-codex` and `setup-opencode` commands are compatibility aliases for the same form, with the client preselected. Add `--connection NAME` to preselect a saved connection. For scripted direct activation, use the client-specific command with `--connection NAME --reuse-saved-key`. Use `--model-name "My assistant"` to set the displayed model label; the API model ID remains `felix`. Codex receives its documented private bearer copy.
@@ -29,7 +30,7 @@ Setup prompts select the client; a bare prompt targets the harness the agent is 
 |---|---|
 | “Setup Felix Codex” / “Revert Setup Felix Codex” | Codex |
 | “Setup Felix OpenCode” / “Revert Setup Felix OpenCode” | OpenCode |
-| “Setup Felix Claude” / “Revert Setup Felix Claude” | Claude Code — unsupported (see below) |
+| “Setup Felix Claude” / “Revert Setup Felix Claude” | Claude Code (Messages API) |
 | “Setup Felix” / “Revert Setup Felix” | Detected current harness |
 
 ```sh
@@ -55,7 +56,7 @@ The user enters each instance's URL and Owner-generated API Contact key in a tem
 
 Conversation helpers wait up to 20 seconds by default, then return saved session/turn IDs so this harness can keep checking. Timeout leaves work running. Private local receipts retain submission IDs and idempotency keys; writes are never retried automatically. The Agents API uses Contact permissions: it cannot administer the Owner Console, approve protected requests, or create/configure agents. Turn completion can contain permission prose, so the harness checks the reply before declaring a task complete.
 
-Use `api OPERATION` for complete route access, including filters, metadata updates, deletion, uploads, downloads, and bounded SSE. See [the skill](skills/felix-agent-api/SKILL.md) and [API workflows](skills/felix-agent-api/references/api.md) for request bodies, recovery, file staging, and pagination. `operations` includes the currently empty subagent/trace read surfaces and their 404 lookup behavior. Availability still depends on the installed release and Contact permissions.
+Use `api OPERATION` for complete route access, including filters, metadata updates, deletion, uploads, downloads, and bounded SSE. The catalog also carries the stateless inference APIs on the same saved connections: `messages.create` / `messages.create-stream` / `messages.count_tokens` (Anthropic-shaped; the model must equal the configured model reported by `agents.get`, and `count_tokens` always returns 400 unsupported today) and `responses.create` / `responses.create-stream` / `responses.get` / `responses.cancel` / `responses.delete` (OpenAI-shaped, `felix` model alias). Pass `--anthropic-version` to `files.upload` for the Anthropic-shaped file the Messages API consumes by `file_id`. See [the skill](skills/felix-agent-api/SKILL.md) and [API workflows](skills/felix-agent-api/references/api.md) for request bodies, recovery, file staging, pagination, and continuation rules. `operations` includes the currently empty subagent/trace read surfaces and their 404 lookup behavior. Availability still depends on the installed release and Contact permissions; instances older than the Messages release (upstream `5bb710a0`) do not serve the Messages routes.
 
 ## Use Felix as Codex's provider
 
@@ -100,9 +101,18 @@ Stable client identity or eligible response IDs can retain Felix continuity. `st
 
 The shared client setup form defaults the displayed model name to **Felix**. It accepts an optional **Model name**, also available as `--model-name "My assistant"` on `setup-client`, `setup-codex`, or `setup-opencode`; the API model ID remains `felix`. Existing connection-specific provider IDs stay stable. Later setup runs preserve a custom label when the option is omitted.
 
-## Claude Code: not supported yet
+## Claude Code: the Messages API
 
-Claude Code cannot use a Felix connection today. Felix inference serves the OpenAI Responses API, while Claude Code requires the Anthropic Messages API, which Felix does not expose (the supported API catalog has no Anthropic route; a probed instance answers `POST /v1/messages` with `unsupported_operation`). `manage.py setup-claude` and `revert-claude` print this explanation without needing a connection, and `setup-detected` / `revert-detected` in a Claude Code shell report it as well. Nothing is written to Claude settings. To use Felix from Claude Code, configure Codex or OpenCode instead — the client-specific commands also run from a Claude Code session and edit those harnesses' own config files. See [Claude setup](skills/felix-agent-claude-setup/SKILL.md).
+Claude Code uses a saved Felix connection through Felix's Anthropic-shaped Messages API. Set it up through the shared chooser or directly:
+
+```sh
+python3 felix-agent/scripts/manage.py setup-client --client claude
+python3 felix-agent/scripts/manage.py --connection NAME setup-claude --reuse-saved-key
+python3 felix-agent/scripts/manage.py claude-status
+python3 felix-agent/scripts/manage.py --connection NAME revert-claude
+```
+
+Setup verifies agent discovery, reads the configured model from `agents.get`, and probes the Messages route with a no-work `count_tokens` request (its 400 unsupported is the expected proof; a 404 refuses setup until Felix is upgraded). It writes `env` settings into Claude Code's `settings.json` (honoring `CLAUDE_CONFIG_DIR`, otherwise `~/.claude`): `ANTHROPIC_BASE_URL` at the connection mount without `/v1`, the saved key as `ANTHROPIC_AUTH_TOKEN` in the private settings file, and both `ANTHROPIC_MODEL` and `ANTHROPIC_SMALL_FAST_MODEL` pinned to the configured model, which Felix requires on every Messages request. Revert restores the env values from before setup and preserves later customizations; other settings and OS credentials stay untouched. Restart Claude Code (new session) after switching instances. See [Claude setup](skills/felix-agent-claude-setup/SKILL.md) and the server's [Messages runtime contract](https://github.com/frdteknikelektro/felix-agent/blob/5bb710a0/docs/agents/messages-api.md) for limits.
 
 ## Local installation management
 
@@ -131,7 +141,7 @@ python3 -m unittest discover -s felix-agent/tests -v
 FELIX_SOURCE_ROOT=/absolute/felix-source python3 -m unittest discover -s felix-agent/tests -v
 ```
 
-The optional source-backed suite starts a real Felix HTTP/WebSocket server and engine in a temporary workspace with test Contacts and a fake Harness; it does not access a live installation. It requires that checkout's Node dependencies. Native transport tests can select client binaries explicitly:
+The optional source-backed suite starts a real Felix HTTP/WebSocket server and engine in a temporary workspace with test Contacts and a fake Harness; it does not access a live installation. It requires that checkout's Node dependencies, and against a Messages-capable checkout (upstream `5bb710a0` or later) it also exercises the Messages and Responses catalog operations against the real server. Native transport tests can select client binaries explicitly:
 
 ```sh
 FELIX_SOURCE_ROOT=/absolute/felix-source \
