@@ -14,7 +14,12 @@ from runtime import FelixError, local_lock, normalize_url, profile_name
 
 
 STATE_FILE = "felix-agent-claude.json"
-ENV_KEYS = ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL")
+TOKEN_KEY = "ANTHROPIC_AUTH_TOKEN"
+ENV_KEYS = ("ANTHROPIC_BASE_URL", TOKEN_KEY, "ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL")
+# Non-secret env values whose prior state revert restores. The auth token is
+# never persisted in state (mirroring codex_setup's SETTINGS exclusion): revert
+# removes the applied token instead of restoring a previous one.
+VALUE_KEYS = tuple(key for key in ENV_KEYS if key != TOKEN_KEY)
 
 
 def claude_home():
@@ -50,10 +55,10 @@ def state_document(raw):
             raise ValueError()
         if value.get("applied_token_sha256") is not None and not isinstance(value["applied_token_sha256"], str):
             raise ValueError()
-        if any(key not in ENV_KEYS for key in value["before"]):
+        # No token value is ever stored in state, before or applied; only its digest.
+        if any(key not in VALUE_KEYS for key in value["before"]):
             raise ValueError()
-        # The applied Felix token is never stored; only its SHA-256 digest is.
-        if any(key not in ENV_KEYS or key == "ANTHROPIC_AUTH_TOKEN" for key in value["applied"]):
+        if any(key not in VALUE_KEYS for key in value["applied"]):
             raise ValueError()
         for item in value["before"].values():
             if not isinstance(item, dict) or type(item.get("present")) is not bool:
@@ -89,6 +94,12 @@ def commit(doc, state, raw, state_raw):
                   {claude_home() / STATE_FILE: state_raw, settings_path(): raw})
 
 
+def is_applied_value(key, env, state):
+    if key == TOKEN_KEY:
+        return token_digest(env.get(key)) == state.get("applied_token_sha256")
+    return env.get(key) == state["applied"].get(key)
+
+
 def current_env(doc):
     env = doc.get(("env",))
     return {} if env is MISSING else {key: value for key, value in env.items() if isinstance(value, str)}
@@ -108,10 +119,12 @@ def verify_messages(connection):
         raise FelixError("Felix did not report a configured model. No configuration was changed.")
     try:
         client.request("messages.count_tokens",
-                       body={"model": model, "max_tokens": 1, "messages": [{"role": "user", "content": "ping"}]})
+                       body={"model": model, "messages": [{"role": "user", "content": "ping"}]})
     except FelixError as error:
         status = error.details.get("status")
-        if status == 400:
+        # Only the Anthropic-envelope unsupported answer proves this is the Messages route
+        # with the right model; any other 400 (validation, gateway) must not pass setup.
+        if status == 400 and error.details.get("error_type") == "invalid_request_error":
             return model
         if status == 404:
             raise FelixError("This Felix instance does not expose the Anthropic Messages API. "
@@ -139,14 +152,12 @@ def configure(connections, name):
                    "ANTHROPIC_SMALL_FAST_MODEL": model}
         if state["connection"] is None:
             state["before"] = {key: ({"present": True, "value": env[key]} if key in env else {"present": False})
-                               for key in ENV_KEYS}
+                               for key in VALUE_KEYS}
             state["env_before_present"] = doc.get(("env",)) is not MISSING
         else:
-            for key in ENV_KEYS:
+            for key in VALUE_KEYS:
                 current = {"present": True, "value": env[key]} if key in env else {"present": False}
-                is_applied = token_digest(env.get(key)) == state.get("applied_token_sha256") \
-                    if key == "ANTHROPIC_AUTH_TOKEN" else env.get(key) == state["applied"].get(key)
-                if not is_applied and current != state["before"].get(key):
+                if not is_applied_value(key, env, state) and current != state["before"].get(key):
                     state["before"][key] = current
         for key, value in applied.items():
             doc = doc.edit(("env", key), value)
@@ -193,10 +204,9 @@ def revert(connections, name):
         env = current_env(doc)
         restored, retained = [], []
         for key in ENV_KEYS:
-            is_applied = token_digest(env.get(key)) == state.get("applied_token_sha256") \
-                if key == "ANTHROPIC_AUTH_TOKEN" else env.get(key) == state["applied"].get(key)
-            if is_applied:
-                previous = state["before"].get(key, {"present": False})
+            if is_applied_value(key, env, state):
+                # The applied token is removed, never restored to a stored prior value.
+                previous = state["before"].get(key, {"present": False}) if key != TOKEN_KEY else {"present": False}
                 doc = doc.edit(("env", key), previous["value"]) if previous["present"] else doc.edit(("env", key))
                 restored.append(key)
             elif key in env:

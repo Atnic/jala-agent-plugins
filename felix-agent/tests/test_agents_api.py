@@ -4,6 +4,7 @@ Set FELIX_SOURCE_ROOT to a Felix source checkout with installed Node dependencie
 to additionally test against its real HTTP server and engine with a fake Harness.
 """
 
+import base64
 from contextlib import contextmanager
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -416,13 +417,35 @@ class InferenceTransportTests(StateCase):
         self.assertNotIn("durable", result)
         self.assertEqual(calls, ["responses.create-stream"])
 
+    def test_inference_sse_timeout_is_bounded_and_describes_deadline(self):
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, *_args): pass
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                self.wfile.write(b'event: ping\ndata: {"type":"ping"}\n\n')
+                self.wfile.flush()
+                time.sleep(.3)
+        with serve(Handler) as server:
+            started = time.monotonic()
+            result = self.client(server).request("messages.create-stream", seconds=.05,
+                                                 body={"model": "m1", "max_tokens": 8,
+                                                       "messages": [{"role": "user", "content": "hi"}]})
+            self.assertLess(time.monotonic() - started, .5)
+        self.assertFalse(result["stream_ended"])
+        self.assertEqual(result["stop_reason"], "deadline")
+        self.assertEqual([event["type"] for event in result["events"]], ["ping"])
+
     def test_responses_paths_and_stream(self):
         received = []
         class Handler(BaseHTTPRequestHandler):
             protocol_version = "HTTP/1.1"
             def log_message(self, *_args): pass
             def do_GET(self):
-                received.append(self.path)
+                received.append((self.path, self.headers.get("Authorization")))
                 payload = b'{"id":"resp_1","object":"response","status":"completed","model":"felix"}'
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -443,7 +466,7 @@ class InferenceTransportTests(StateCase):
             client = self.client(server)
             self.assertEqual(client.request("responses.get", params={"response_id": "resp_1"})["model"], "felix")
             streamed = client.request("responses.create-stream", body={"input": "hi"})
-        self.assertEqual(received, ["/mounted/v1/responses/resp_1", "/mounted/v1/responses"])
+        self.assertEqual(received, [("/mounted/v1/responses/resp_1", "Bearer " + TEST_KEY), "/mounted/v1/responses"])
         self.assertEqual([event["type"] for event in streamed["events"]], ["response.created", "response.completed"])
 
 
@@ -751,6 +774,100 @@ class UpstreamContractTests(StateCase):
         self.assertIn("response.completed", streamed_types)
         deleted = self.client.request("responses.delete", params={"response_id": response["id"]})
         self.assertTrue(deleted["deleted"])
+
+    def test_real_messages_divergent_history_is_terminal_409(self):
+        model = self.client.request("agents.get", params={"agent_id": "agent_felix"})["model"]
+        body = {"model": model, "max_tokens": 64, "messages": [{"role": "user", "content": "Divergence probe"}]}
+        created = self.client.request("messages.create", body=body)
+        continued = self.client.request("messages.create", body={
+            **body, "messages": body["messages"] + [
+                {"role": "assistant", "content": created["content"]},
+                {"role": "user", "content": "Second turn"}]})
+        self.assertNotEqual(continued["id"], created["id"])
+        # Tampering with stored assistant history diverges: terminal 409, never a resync.
+        with self.assertRaises(FelixError) as caught:
+            self.client.request("messages.create", body={
+                **body, "messages": [
+                    {"role": "user", "content": "Divergence probe"},
+                    {"role": "assistant", "content": [{"type": "text", "text": "tampered"}]},
+                    {"role": "user", "content": "Third turn"}]})
+        self.assertEqual(caught.exception.details["status"], 409)
+        self.assertEqual(caught.exception.details["error_type"], "conflict_error")
+        self.assertFalse(caught.exception.details["should_retry"])
+
+    def test_real_messages_media_and_anthropic_file_upload_slice(self):
+        model = self.client.request("agents.get", params={"agent_id": "agent_felix"})["model"]
+        png = self.home / "dot.png"
+        # 1x1 transparent PNG.
+        png.write_bytes(base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="))
+        uploaded = self.client.request("files.upload", upload=png, anthropic_version="2023-06-01")
+        self.assertEqual(uploaded["type"], "file")
+        self.assertTrue(uploaded["id"].startswith("file_"))
+        self.assertFalse(uploaded["downloadable"])
+        self.assertIsNone(uploaded["expires_at"])
+        via_file = self.client.request("messages.create", body={
+            "model": model, "max_tokens": 64, "messages": [{"role": "user", "content": [
+                {"type": "image", "source": {"type": "file", "file_id": uploaded["id"]}},
+                {"type": "text", "text": "Describe this"}]}]})
+        self.assertEqual(via_file["content"][0]["text"], "ok")
+        via_base64 = self.client.request("messages.create", body={
+            "model": model, "max_tokens": 64, "messages": [{"role": "user", "content": [
+                {"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                              "data": base64.b64encode(png.read_bytes()).decode()}},
+                {"type": "text", "text": "Describe this too"}]}]})
+        self.assertEqual(via_base64["content"][0]["text"], "ok")
+        # Without the anthropic-version header the upload keeps its OpenAI shape.
+        plain = self.client.request("files.upload", upload=png)
+        self.assertNotIn("downloadable", plain)
+
+    def test_real_responses_cancel_rejects_nonempty_body_and_completed_response(self):
+        created = self.client.request("responses.create", body={"input": "Cancel probe", "store": True, "background": True})
+        for _ in range(100):
+            current = self.client.request("responses.get", params={"response_id": created["id"]})
+            if current["status"] == "completed":
+                break
+            time.sleep(.05)
+        self.assertEqual(current["status"], "completed")
+        with self.assertRaises(FelixError) as caught:
+            self.client.request("responses.cancel", params={"response_id": created["id"]}, body={"bogus": 1})
+        self.assertEqual(caught.exception.details["status"], 400)
+        with self.assertRaises(FelixError) as caught:
+            self.client.request("responses.cancel", params={"response_id": created["id"]}, body={})
+        self.assertEqual(caught.exception.details["status"], 409)
+        self.assertEqual(caught.exception.details["code"], "response_not_cancellable")
+
+
+@unittest.skipUnless(os.environ.get("FELIX_SOURCE_ROOT"), "Set FELIX_SOURCE_ROOT for scripted-harness contract tests")
+class ScriptedUpstreamContractTests(UpstreamContractTests):
+    """Tool pause/resume needs the scripted harness; every other turn replies "ok"."""
+
+    native_mode = "scripted"
+
+    def test_real_messages_client_tool_pause_resume_and_forced_choice(self):
+        model = self.client.request("agents.get", params={"agent_id": "agent_felix"})["model"]
+        tools = [{"name": "get_weather", "description": "Read a city's weather",
+                  "input_schema": {"type": "object", "properties": {"city": {"type": "string"}},
+                                   "required": ["city"], "additionalProperties": False}}]
+        body = {"model": model, "max_tokens": 64, "tools": tools,
+                "messages": [{"role": "user", "content": "Weather in Jakarta?"}]}
+        paused = self.client.request("messages.create", body=body)
+        self.assertEqual(paused["stop_reason"], "tool_use")
+        tool_use = next(block for block in paused["content"] if block["type"] == "tool_use")
+        self.assertEqual(tool_use["name"], "get_weather")
+        self.assertEqual(tool_use["input"], {"city": "Jakarta"})
+        resumed = self.client.request("messages.create", body={
+            **body, "messages": body["messages"] + [
+                {"role": "assistant", "content": paused["content"]},
+                {"role": "user", "content": [
+                    {"type": "tool_result", "tool_use_id": tool_use["id"], "content": "sunny"}]}]})
+        self.assertEqual(resumed["stop_reason"], "end_turn")
+        self.assertEqual(resumed["content"][0]["text"], "ok")
+        # Forced tool_choice is unsupported pre-admission.
+        for choice in ("any", {"type": "tool", "name": "get_weather"}):
+            with self.subTest(choice=choice), self.assertRaises(FelixError) as caught:
+                self.client.request("messages.create", body={**body, "tool_choice": choice})
+            self.assertEqual(caught.exception.details["status"], 400)
 
 
 if __name__ == "__main__":

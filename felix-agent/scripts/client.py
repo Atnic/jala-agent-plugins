@@ -71,6 +71,11 @@ OPERATIONS = {
 IDEMPOTENT_CREATES = {"messages.create", "messages.create-stream", "responses.create", "responses.create-stream"}
 
 
+def is_durable_stream(name):
+    """Agents API streams reconcile durable session state; inference streams do not."""
+    return OPERATIONS[name].kind == "events" or name == "sessions.create"
+
+
 def resource_path(operation, params):
     fields = re.findall(r"{(\w+)}", operation.path)
     for field in fields:
@@ -173,7 +178,7 @@ class Client:
             if stream:
                 if not response.getheader("Content-Type", "").lower().startswith("text/event-stream"):
                     raise FelixError("Felix did not return an event stream. Retrieve durable session state.")
-                durable = operation.kind == "events" or name == "sessions.create"
+                durable = is_durable_stream(name)
                 try:
                     return read_events(response, transport_socket, seconds, durable=durable)
                 finally:

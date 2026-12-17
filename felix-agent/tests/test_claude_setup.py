@@ -85,6 +85,26 @@ class ClaudeSetupTests(fixtures.StateCase):
         self.assertEqual(self.settings.read_text(), original)
         self.assertFalse((self.root / claude_setup.STATE_FILE).exists())
 
+    def test_unrelated_400_does_not_prove_messages_route(self):
+        self.settings.write_text("{}\n")
+
+        def gateway_request(name, **kwargs):
+            if name == "agents.get":
+                return {"id": "agent_felix", "model": "configured-model-x"}
+            raise FelixError("Felix returned HTTP 400 for messages.count_tokens.", status=400,
+                             error_type="api_error", operation="messages.count_tokens")
+
+        with patch("claude_setup.Client.request", side_effect=gateway_request):
+            with self.assertRaises(FelixError) as caught:
+                claude_setup.configure(self.store, "one")
+        self.assertIn("Could not verify", str(caught.exception))
+        self.assertEqual(self.settings.read_text(), "{}\n")
+
+    def test_probe_body_carries_no_count_tokens_foreign_fields(self):
+        claude_setup.configure(self.store, "one")
+        probe = self.calls[1][1]["body"]
+        self.assertEqual(set(probe), {"model", "messages"})
+
     def test_switch_then_revert_restores_original_env(self):
         self.settings.write_text(json.dumps({"env": {"ANTHROPIC_MODEL": "orig-model", "OTHER_SETTING": "keep"}}))
         claude_setup.configure(self.store, "one")
@@ -119,6 +139,17 @@ class ClaudeSetupTests(fixtures.StateCase):
         self.assertEqual(status["model"], "configured-model-x")
         self.assertTrue(status["credential_in_config"])
         self.assertNotIn(fixtures.TEST_KEY, json.dumps(status))
+
+    def test_prior_token_is_never_persisted_and_revert_removes_applied_token(self):
+        prior = "user-prior-token-value"
+        self.settings.write_text(json.dumps({"env": {"ANTHROPIC_AUTH_TOKEN": prior}}))
+        claude_setup.configure(self.store, "one")
+        state_text = (self.root / claude_setup.STATE_FILE).read_text()
+        self.assertNotIn(prior, state_text)
+        self.assertNotIn(fixtures.TEST_KEY, state_text)
+        result = claude_setup.revert(self.store, "one")
+        self.assertIn("ANTHROPIC_AUTH_TOKEN", result["restored_env_keys"])
+        self.assertNotIn("ANTHROPIC_AUTH_TOKEN", self.settings_doc().get("env", {}))
 
     def test_missing_configured_model_stops_before_writing(self):
         with patch("claude_setup.Client.request", return_value={"id": "agent_felix", "model": ""}):

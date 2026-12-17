@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 import sys
 
-from client import Client, OPERATIONS
+from client import Client, OPERATIONS, is_durable_stream
 from runtime import Connections, FelixError, credential_runtime, detect_host, profile_name, state_dir
 from sessions import Sessions
 
@@ -258,8 +258,7 @@ def run(args, connections, saved_connection=None):
                                   expires_after=args.expires_after, output=args.output, seconds=args.seconds,
                                   anthropic_version=args.anthropic_version, anthropic_beta=args.anthropic_beta)
         result = {"connection": args.connection, "result": response}
-        if (isinstance(response, dict) and "events" in response
-                and (OPERATIONS[args.operation].kind == "events" or args.operation == "sessions.create")):
+        if isinstance(response, dict) and "events" in response and is_durable_stream(args.operation):
             session_ids = {e.get("session_id") or (e["session"].get("id") if isinstance(e.get("session"), dict) else None)
                            for e in response["events"] if isinstance(e, dict)}
             if args.session_id:
