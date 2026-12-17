@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "felix-agent",
-  "version": "0.4.7",
+  "version": "0.5.0",
   "description": "Manage Felix deployments and API connections, or configure Codex or OpenCode to use a saved Felix instance.",
   "author": {
     "name": "JALA"
@@ -19,7 +19,7 @@
       "interface": {
         "displayName": "Felix Agent",
         "shortDescription": "Manage Felix and configure Codex or OpenCode.",
-        "longDescription": "Manage Felix deployments and custom skills, communicate through the full Agents API, or select a saved connection as the Codex or OpenCode provider using its OS-stored API key.",
+        "longDescription": "Manage Felix deployments and custom skills, communicate through the Agents, Messages, and Responses APIs, or select a saved connection as the Codex, OpenCode, or Claude Code provider using its OS-stored API key.",
         "developerName": "JALA",
         "websiteURL": "https://felix-agent.farid-inawan.dev/",
         "category": "Productivity",
