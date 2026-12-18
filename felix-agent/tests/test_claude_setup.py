@@ -72,6 +72,7 @@ class ClaudeSetupTests(fixtures.StateCase):
         self.assertEqual(env["ANTHROPIC_AUTH_TOKEN"], fixtures.TEST_KEY + "_two")
         self.assertEqual(env["ANTHROPIC_MODEL"], "claude-felix")
         self.assertEqual(env["ANTHROPIC_SMALL_FAST_MODEL"], "claude-felix")
+        self.assertEqual(env["DISABLE_AUTO_COMPACT"], "1")
         self.assertEqual(env["OTHER_SETTING"], "keep")
         self.assertEqual(self.settings_doc()["model"], "keep-me")
         self.assertEqual(result["model"], "claude-felix")
@@ -96,6 +97,7 @@ class ClaudeSetupTests(fixtures.StateCase):
         self.assertEqual(env["ANTHROPIC_BASE_URL"], "https://one.example")
         self.assertEqual(env["ANTHROPIC_MODEL"], "configured-model-x")
         self.assertEqual(env["ANTHROPIC_SMALL_FAST_MODEL"], "configured-model-x")
+        self.assertEqual(env["DISABLE_AUTO_COMPACT"], "1")
         self.assertIn("older server has no /anthropic mount", result["note"])
         self.assertEqual([name for name, _ in self.calls],
                          ["anthropic.models.list", "agents.get", "messages.count_tokens"])

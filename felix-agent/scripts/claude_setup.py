@@ -15,7 +15,8 @@ from runtime import FelixError, local_lock, normalize_url, profile_name
 
 STATE_FILE = "felix-agent-claude.json"
 TOKEN_KEY = "ANTHROPIC_AUTH_TOKEN"
-ENV_KEYS = ("ANTHROPIC_BASE_URL", TOKEN_KEY, "ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL")
+ENV_KEYS = ("ANTHROPIC_BASE_URL", TOKEN_KEY, "ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL",
+            "DISABLE_AUTO_COMPACT")
 # Non-secret env values whose prior state revert restores. The auth token is
 # never persisted in state (mirroring codex_setup's SETTINGS exclusion): revert
 # removes the applied token instead of restoring a previous one.
@@ -213,9 +214,13 @@ def configure(connections, name):
         env = current_env(doc)
         connection = connections.load(name)
         model, use_anthropic = verify_messages(connection)
+        # Automatic compaction keys off Claude Code's locally assumed window for
+        # gateway IDs, which need not match the serving model — disable it by
+        # default on this setup path; manual /compact remains available.
         applied = {"ANTHROPIC_BASE_URL": anthropic_base_url(connection, use_anthropic),
                    "ANTHROPIC_MODEL": model,
-                   "ANTHROPIC_SMALL_FAST_MODEL": model}
+                   "ANTHROPIC_SMALL_FAST_MODEL": model,
+                   "DISABLE_AUTO_COMPACT": "1"}
         if state["connection"] is None:
             state["before"] = {key: ({"present": True, "value": env[key]} if key in env else {"present": False})
                                for key in VALUE_KEYS}
@@ -239,12 +244,16 @@ def configure(connections, name):
         note = ("Start a new Claude Code session after switching instances. Setup verified the /anthropic "
                 "model listing and a no-work count_tokens probe without running a model turn; the advertised "
                 "model ID is stable across server model changes. Live turns require server bbe8a9b2 (#618) "
-                "or later for system-role acceptance (included in every server with the /anthropic mount).")
+                "or later for system-role acceptance (included in every server with the /anthropic mount). "
+                "Automatic compaction is disabled for this setup (DISABLE_AUTO_COMPACT=1); manual /compact "
+                "still works.")
     else:
         note = ("Start a new Claude Code session after switching instances. This older server has no "
                 "/anthropic mount: configured the classic endpoint with the configured model from agent "
                 "discovery. Rerun setup after upgrading the server to 0027fbb6 or later to switch to the "
-                "stable model ID. Live turns require server bbe8a9b2 (#618) or later for system-role acceptance.")
+                "stable model ID. Live turns require server bbe8a9b2 (#618) or later for system-role acceptance. "
+                "Automatic compaction is disabled for this setup (DISABLE_AUTO_COMPACT=1); manual /compact "
+                "still works.")
     return {"connection": name, "model": model, "base_url": applied["ANTHROPIC_BASE_URL"],
             "config_path": str(settings_path()), "active": True,
             "credential_source": "native", "credential_copied_to_private_config": True,
