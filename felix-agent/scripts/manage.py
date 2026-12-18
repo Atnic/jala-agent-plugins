@@ -20,9 +20,9 @@ def parser():
     result.add_argument("--connection", help="Explicit named Felix instance/API Contact; no default")
     commands = result.add_subparsers(dest="command", required=True)
     commands.add_parser("operations", help="List every supported API operation and route")
-    unified = commands.add_parser("setup-client", help="Choose a saved connection and configure Codex, OpenCode, or Claude Code")
+    unified = commands.add_parser("setup-client", help="Choose a saved connection and configure Codex, OpenCode, Claude Code, or Claude Desktop")
     unified.add_argument("--connection", dest="client_connection", help="Preselect a saved connection")
-    unified.add_argument("--client", choices=["codex", "opencode", "claude"], help="Preselect the client")
+    unified.add_argument("--client", choices=["codex", "opencode", "claude", "claude-desktop"], help="Preselect the client")
     unified.add_argument("--model-name", help="Pre-fill the model display name; API ID stays felix")
     unified.add_argument("--auth-mode", choices=["chatgpt", "api"], default="chatgpt")
     unified.add_argument("--transport", choices=["websocket", "http"], default="websocket")
@@ -48,9 +48,13 @@ def parser():
     launcher.add_argument("arguments", nargs=argparse.REMAINDER, help="OpenCode arguments after --")
     claude = commands.add_parser("setup-claude", help="Open shared client setup with Claude Code preselected, or apply a saved connection")
     claude.add_argument("--reuse-saved-key", action="store_true", help="Apply --connection directly without opening the chooser")
+    claude_desktop = commands.add_parser("setup-claude-desktop", help="Open shared client setup with Claude Desktop preselected, or apply a saved connection")
+    claude_desktop.add_argument("--reuse-saved-key", action="store_true", help="Apply --connection directly without opening the chooser")
     commands.add_parser("claude-status", help="Inspect the saved Felix Claude Code setup without exposing keys")
+    commands.add_parser("claude-desktop-status", help="Inspect the saved Felix Claude Desktop profile without exposing keys")
     commands.add_parser("claude-desktop-values", help="Print non-secret Claude Desktop gateway values for a saved connection")
     commands.add_parser("revert-claude", help="Remove the Felix Messages endpoint from Claude Code settings")
+    commands.add_parser("revert-claude-desktop", help="Remove the Felix Claude Desktop profile or restore the previous configuration")
     detected = commands.add_parser("setup-detected", help="Configure the detected harness (Codex, OpenCode, or Claude Code) to use Felix")
     detected.add_argument("--client", choices=["auto", "codex", "opencode", "claude"], default="auto",
                           help="Client to configure (default: detect from the environment)")
@@ -141,9 +145,20 @@ def run(args, connections, saved_connection=None):
             return configure(connections, args.connection)
         from unified_setup import setup_web
         return setup_web(connections, args.connection, client="claude")
+    if args.command == "setup-claude-desktop":
+        if args.reuse_saved_key:
+            if not args.connection:
+                raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
+            from claude_setup import configure_desktop
+            return configure_desktop(connections, args.connection)
+        from unified_setup import setup_web
+        return setup_web(connections, args.connection, client="claude-desktop")
     if args.command == "claude-status":
         from claude_setup import status
         return status(args.connection)
+    if args.command == "claude-desktop-status":
+        from claude_setup import desktop_status
+        return desktop_status(args.connection)
     if args.command == "claude-desktop-values":
         if not args.connection:
             raise FelixError("Choose an explicit --connection NAME.")
@@ -155,6 +170,11 @@ def run(args, connections, saved_connection=None):
             raise FelixError("Choose an explicit --connection NAME.")
         from claude_setup import revert
         return revert(connections, args.connection)
+    if args.command == "revert-claude-desktop":
+        if not args.connection:
+            raise FelixError("Choose an explicit --connection NAME.")
+        from claude_setup import revert_desktop
+        return revert_desktop(connections, args.connection)
     if args.command == "setup-detected":
         client = _detected_client(args.client)
         if args.reuse_saved_key and not args.connection:
@@ -321,17 +341,17 @@ def main(argv=None):
             except FelixError:
                 detected_client = None
         codex_command = args.command in {"setup-client", "setup-codex", "codex-status", "revert-codex"} or detected_client == "codex"
-        local_command = args.command in {"operations", "setup-client", "codex-status", "setup-codex", "opencode-status", "setup-opencode", "install-env", "run-opencode", "revert-opencode", "setup-claude", "claude-status", "revert-claude", "setup-detected", "revert-detected"} or (args.command == "connections" and args.action in {"add", "list"})
+        local_command = args.command in {"operations", "setup-client", "codex-status", "setup-codex", "opencode-status", "setup-opencode", "install-env", "run-opencode", "revert-opencode", "setup-claude", "claude-status", "revert-claude", "setup-claude-desktop", "claude-desktop-status", "revert-claude-desktop", "setup-detected", "revert-detected"} or (args.command == "connections" and args.action in {"add", "list"})
         if not local_command and not args.connection:
             raise FelixError("Every connection operation requires an explicit --connection NAME before the command.")
         if args.connection and args.command != "setup-client":
             profile_name(args.connection)
-        if args.command in {"setup-codex", "setup-opencode", "setup-claude"} and args.reuse_saved_key and not args.connection:
+        if args.command in {"setup-codex", "setup-opencode", "setup-claude", "setup-claude-desktop"} and args.reuse_saved_key and not args.connection:
             raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
         # Reuse this plugin's isolated dependency runtime without changing host Python.
         python = state_dir() / "runtime" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         if importlib.util.find_spec("keyring") is None or (codex_command and importlib.util.find_spec("tomlkit") is None):
-            if args.command in {"setup-client", "setup-codex", "setup-opencode", "setup-claude", "setup-detected"} or (args.command == "connections" and args.action in {"add", "setup"}):
+            if args.command in {"setup-client", "setup-codex", "setup-opencode", "setup-claude", "setup-claude-desktop", "setup-detected"} or (args.command == "connections" and args.action in {"add", "setup"}):
                 python = credential_runtime()
             if python.exists() and Path(sys.prefix).resolve() != python.parent.parent.resolve():
                 os.execv(str(python), [str(python), str(Path(__file__).resolve()), *(argv if argv is not None else sys.argv[1:])])

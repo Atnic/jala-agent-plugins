@@ -1,6 +1,6 @@
 {
   "name": "felix-agent",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Manage Felix deployments and API connections, or configure Codex, OpenCode, or Claude Code to use a saved Felix instance.",
   "author": {
     "name": "JALA"

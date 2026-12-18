@@ -81,6 +81,38 @@ class ClaudeSetupDelegationTests(unittest.TestCase):
             self.run_args("revert-claude")
         self.assertIn("--connection NAME", str(caught.exception))
 
+    def test_setup_claude_desktop_reuse_key_configures_desktop(self):
+        import claude_setup
+        with patch.object(claude_setup, "configure_desktop", return_value={"client": "claude-desktop"}) as configure:
+            result = self.run_args("--connection", "one", "setup-claude-desktop", "--reuse-saved-key")
+        self.assertEqual(result, {"client": "claude-desktop"})
+        self.assertEqual(configure.call_args.args[1], "one")
+
+    def test_setup_claude_desktop_without_reuse_opens_unified_form_for_desktop(self):
+        with patch.object(unified_setup, "setup_web", return_value={"client": "claude-desktop"}) as form:
+            result = self.run_args("setup-claude-desktop")
+        self.assertEqual(result, {"client": "claude-desktop"})
+        self.assertEqual(form.call_args.kwargs["client"], "claude-desktop")
+
+    def test_revert_claude_desktop_delegates_with_connection(self):
+        import claude_setup
+        with patch.object(claude_setup, "revert_desktop", return_value={"reverted": True}) as revert:
+            result = self.run_args("--connection", "one", "revert-claude-desktop")
+        self.assertEqual(result, {"reverted": True})
+        self.assertEqual(revert.call_args.args[1], "one")
+
+    def test_revert_claude_desktop_requires_connection(self):
+        with self.assertRaises(FelixError) as caught:
+            self.run_args("revert-claude-desktop")
+        self.assertIn("--connection NAME", str(caught.exception))
+
+    def test_claude_desktop_status_delegates(self):
+        import claude_setup
+        with patch.object(claude_setup, "desktop_status", return_value={"configured": True}) as status:
+            result = self.run_args("claude-desktop-status")
+        self.assertEqual(result, {"configured": True})
+        self.assertIsNone(status.call_args.args[0])
+
     def test_setup_detected_in_claude_code_opens_form_for_claude(self):
         with patch.dict(os.environ, {"CLAUDECODE": "1"}), \
                 patch.object(unified_setup, "setup_web", return_value={"client": "claude"}) as form:
