@@ -18,8 +18,8 @@ from runtime import FelixError, local_lock, normalize_url, profile_name
 
 STATE_FILE = "felix-agent-claude.json"
 DESKTOP_STATE_FILE = "felix-agent-claude-desktop.json"
-DESKTOP_PROFILE_NAME = "Felix Agent"
-DESKTOP_PROFILE_LABEL = "Felix"
+LEGACY_DESKTOP_PROFILE_NAME = "Felix Agent"
+DEFAULT_AGENT_NAME = "Felix"
 TOKEN_KEY = "ANTHROPIC_AUTH_TOKEN"
 AUTO_COMPACT_WINDOW_KEY = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
 AUTO_COMPACT_WINDOW = "1000000"
@@ -140,6 +140,13 @@ def probe_count_tokens(client, operation, model):
                          status=status, operation=operation) from None
 
 
+def valid_agent_name(value):
+    if not isinstance(value, str):
+        return None
+    value = " ".join(value.split())
+    return value if 1 <= len(value) <= 80 and value.isprintable() else None
+
+
 def advertised_model(listing):
     data = listing.get("data") if isinstance(listing, dict) else None
     if not isinstance(data, list) or not all(isinstance(item, dict) for item in data):
@@ -148,12 +155,19 @@ def advertised_model(listing):
     return ids[0] if len(ids) == 1 and valid_model_id(ids[0]) else None
 
 
+def advertised_agent_name(listing):
+    data = listing.get("data") if isinstance(listing, dict) else None
+    if not isinstance(data, list) or len(data) != 1 or not isinstance(data[0], dict):
+        return None
+    return valid_agent_name(data[0].get("display_name"))
+
+
 def verify_messages(connection):
-    """Return (model_id, use_anthropic_mount) after proving this instance serves Messages.
+    """Return (model_id, use_anthropic_mount, agent_name) after proving this instance serves Messages.
 
     Servers with the /anthropic mount advertise one stable model ID
-    (``claude-felix``); older servers fall back to the configured model from
-    agent discovery on the classic endpoint.
+    (``claude-felix``) and the agent name as display_name; older servers fall
+    back to the configured model from agent discovery on the classic endpoint.
     """
     client = Client(connection)
     try:
@@ -167,14 +181,15 @@ def verify_messages(connection):
         model = agent.get("model") if isinstance(agent, dict) else None
         if not valid_model_id(model):
             raise FelixError("The server did not report a configured model. No configuration was changed.")
+        name = agent.get("name") if isinstance(agent, dict) else None
         probe_count_tokens(client, "messages.count_tokens", model)
-        return model, False
+        return model, False, valid_agent_name(name)
     model = advertised_model(listing)
     if model is None:
         raise FelixError("The server must advertise exactly one model on its /anthropic listing. "
                          "No configuration was changed.")
     probe_count_tokens(client, "anthropic.count_tokens", model)
-    return model, True
+    return model, True, advertised_agent_name(listing)
 
 
 def anthropic_base_url(connection, use_anthropic=False):
@@ -206,8 +221,9 @@ def desktop_values(connection):
     model = advertised_model(listing)
     if model is None:
         raise FelixError("The server must advertise exactly one model on its /anthropic listing.")
-    result.update({"supported": True, "model_id": model,
-                   "model_entry": desktop_model_entry(model),
+    agent_name = advertised_agent_name(listing) or DEFAULT_AGENT_NAME
+    result.update({"supported": True, "model_id": model, "agent_name": agent_name,
+                   "model_entry": desktop_model_entry(model, agent_name),
                    "models_url": result["anthropic_base_url"] + "/v1/models",
                    "note": "In Claude Desktop choose Developer → Configure Third-Party Inference, enter "
                            "these values with the model entry declaring supports1m and prefer1m (so Desktop "
@@ -216,8 +232,9 @@ def desktop_values(connection):
     return result
 
 
-def desktop_model_entry(model):
-    return {"name": model, "labelOverride": DESKTOP_PROFILE_LABEL, "supports1m": True, "prefer1m": True}
+def desktop_model_entry(model, agent_name=None):
+    return {"name": model, "labelOverride": agent_name or DEFAULT_AGENT_NAME,
+            "supports1m": True, "prefer1m": True}
 
 
 def claude_desktop_config_dir():
@@ -276,7 +293,7 @@ def parse_desktop_meta(raw):
 
 def desktop_empty_state():
     return {"version": 1, "connection": None, "profile_id": None,
-            "profile_name": DESKTOP_PROFILE_NAME,
+            "profile_name": DEFAULT_AGENT_NAME,
             "profile_before": {"present": False},
             "entry_before": {"present": False},
             "meta_existed": False,
@@ -290,7 +307,8 @@ def desktop_state_document(raw):
         return desktop_empty_state()
     try:
         value = json.loads(raw)
-        if value["version"] != 1 or value.get("profile_name") != DESKTOP_PROFILE_NAME:
+        stored_name = value.get("profile_name")
+        if value["version"] != 1 or not isinstance(stored_name, str) or valid_agent_name(stored_name) != stored_name:
             raise ValueError()
         if value["connection"] is not None:
             profile_name(value["connection"])
@@ -364,11 +382,12 @@ def configure_desktop(connections, name):
         meta = parse_desktop_meta(meta_raw)
         state = desktop_state_document(state_raw)
         connection = connections.load(name)
-        model, use_anthropic = verify_messages(connection)
+        model, use_anthropic, advertised_name = verify_messages(connection)
         if not use_anthropic:
             raise FelixError("Claude Desktop gateway needs the /anthropic mount (server 0027fbb6 or later); "
                              "this server only offers the classic endpoint — use Claude Code setup instead. "
                              "No configuration was changed.")
+        profile_title = advertised_name or DEFAULT_AGENT_NAME
         entries = meta["entries"]
         if state["connection"] is not None:
             profile_id = state["profile_id"]
@@ -377,7 +396,16 @@ def configure_desktop(connections, name):
             profile_path = desktop_profile_path(config_dir, profile_id)
             profile_raw = read_local(profile_path)
         else:
-            existing = next((item for item in entries if item.get("name") == DESKTOP_PROFILE_NAME), None)
+            existing = next((item for item in entries if item.get("name") == profile_title), None)
+            if existing is None and profile_title != LEGACY_DESKTOP_PROFILE_NAME:
+                legacy = next((item for item in entries if item.get("name") == LEGACY_DESKTOP_PROFILE_NAME), None)
+                if legacy is not None:
+                    legacy_path = desktop_profile_path(config_dir, legacy["id"])
+                    legacy_raw = read_local(legacy_path)
+                    legacy_profile = (parse_desktop_json(legacy_raw, f"profile {legacy['id']}")
+                                      if legacy_raw is not None else None)
+                    if legacy_profile in (None, {}):
+                        existing = legacy
             if existing is not None:
                 profile_id = existing["id"]
             else:
@@ -390,7 +418,7 @@ def configure_desktop(connections, name):
             existing_profile = (parse_desktop_json(profile_raw, f"profile {profile_id}")
                                 if profile_raw is not None else None)
             if existing_profile not in (None, {}):
-                raise FelixError("A Claude Desktop profile named 'Felix Agent' already exists without Felix "
+                raise FelixError(f"A Claude Desktop profile named '{profile_title}' already exists without Felix "
                                  "setup ownership. Rename or remove it in Developer → Configure Third-Party "
                                  "Inference, then retry. Configuration was left unchanged.")
             state["profile_before"] = ({"present": True, "value": existing_profile}
@@ -406,18 +434,18 @@ def configure_desktop(connections, name):
             "inferenceGatewayBaseUrl": base_url,
             "inferenceGatewayAuthScheme": "bearer",
             "inferenceGatewayApiKey": connection["api_key"],
-            "inferenceModels": [desktop_model_entry(model)],
+            "inferenceModels": [desktop_model_entry(model, profile_title)],
         }
         applied = {key: value for key, value in profile.items() if key != "inferenceGatewayApiKey"}
         existing_entry = next((item for item in entries if item.get("id") == profile_id), None)
         if existing_entry is None:
-            entries.append({"id": profile_id, "name": DESKTOP_PROFILE_NAME})
+            entries.append({"id": profile_id, "name": profile_title})
         else:
-            existing_entry["name"] = DESKTOP_PROFILE_NAME
+            existing_entry["name"] = profile_title
         meta["appliedId"] = profile_id
         state["connection"] = name
         state["profile_id"] = profile_id
-        state["profile_name"] = DESKTOP_PROFILE_NAME
+        state["profile_name"] = profile_title
         state["applied"] = applied
         state["applied_key_sha256"] = token_digest(connection["api_key"])
         profile_bytes = (json.dumps(profile, indent=2) + "\n").encode()
@@ -431,12 +459,12 @@ def configure_desktop(connections, name):
                              "Retry without another editor.")
         desktop_replace_files({profile_path: profile_bytes, meta_path: meta_bytes, state_path: state_bytes},
                               {profile_path: profile_raw, meta_path: meta_raw, state_path: state_raw})
-    note = ("Quit and reopen Claude Desktop after setup to load the Felix Agent profile. Setup verified "
+    note = (f"Quit and reopen Claude Desktop after setup to load the {profile_title} profile. Setup verified "
             "the /anthropic model listing and a no-work count_tokens probe without running a model turn; "
             "the profile declares a 1M context window (supports1m/prefer1m), so Desktop no longer assumes "
             "200K. Live turns require server bbe8a9b2 (#618) or later. The saved API Contact key is copied "
             "into the private Claude Desktop profile file; revert-claude-desktop restores prior configuration.")
-    return {"connection": name, "profile_id": profile_id, "profile_name": DESKTOP_PROFILE_NAME,
+    return {"connection": name, "profile_id": profile_id, "profile_name": profile_title,
             "model": model, "base_url": base_url, "profile_path": str(profile_path),
             "config_path": str(config_dir), "active": True,
             "credential_source": "native", "credential_copied_to_private_config": True,
@@ -539,7 +567,7 @@ def configure(connections, name):
         raw, state_raw, doc, state = read_documents()
         env = current_env(doc)
         connection = connections.load(name)
-        model, use_anthropic = verify_messages(connection)
+        model, use_anthropic, _agent_name = verify_messages(connection)
         # Claude Code's assumed window for unrecognized gateway IDs varies by
         # version; pin 1M so automatic compaction stays a high backstop above
         # the server's own compaction threshold. Manual /compact remains available.

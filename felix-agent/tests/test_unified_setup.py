@@ -127,7 +127,7 @@ class UnifiedSetupTests(fixtures.StateCase):
 
     def test_claude_desktop_selection_configures_desktop_profile(self):
         with patch('claude_setup.configure_desktop', return_value={
-                'connection': 'one', 'profile_name': 'Felix Agent', 'active': True}) as configure:
+                'connection': 'one', 'profile_name': 'Felix', 'active': True}) as configure:
             result = unified_setup.connect(self.store, 'one', {**self.payload, 'client': 'claude-desktop'})
         self.assertEqual(result['client'], 'claude-desktop')
         self.assertEqual(configure.call_args.args[1], 'one')

@@ -304,7 +304,7 @@ class ClaudeSetupTests(fixtures.StateCase):
         meta = json.loads((self.desktop / "_meta.json").read_text())
         self.assertEqual(meta["appliedId"], profile_id)
         self.assertEqual(meta["entries"], [{"id": other_id, "name": "Other"},
-                                            {"id": profile_id, "name": "Felix Agent"}])
+                                            {"id": profile_id, "name": "Felix"}])
         self.assertEqual(json.loads((self.desktop / (other_id + ".json")).read_text()), other_profile)
         self.assertNotIn(fixtures.TEST_KEY, json.dumps(result))
         state = json.loads((self.desktop.parent / claude_setup.DESKTOP_STATE_FILE).read_text())
@@ -344,9 +344,11 @@ class ClaudeSetupTests(fixtures.StateCase):
         with patch("claude_setup.Client.request", side_effect=self.anthropic_request):
             result = claude_setup.configure_desktop(self.store, "one")
         self.assertEqual(result["profile_id"], felix_id)
+        self.assertEqual(result["profile_name"], "Felix")
         meta = json.loads((self.desktop / "_meta.json").read_text())
         self.assertEqual(meta["appliedId"], felix_id)
-        self.assertEqual([entry["id"] for entry in meta["entries"]], [other_id, felix_id])
+        self.assertEqual(meta["entries"], [{"id": other_id, "name": "Other"},
+                                            {"id": felix_id, "name": "Felix"}])
         self.assertEqual(json.loads((self.desktop / (felix_id + ".json")).read_text())["inferenceModels"][0]["supports1m"], True)
         reverted = claude_setup.revert_desktop(self.store, "one")
         self.assertTrue(reverted["reverted"])
@@ -372,7 +374,7 @@ class ClaudeSetupTests(fixtures.StateCase):
 
     def test_desktop_setup_refuses_existing_nonempty_profile_without_ownership(self):
         felix_id = "6ae263d4-c00d-4a2d-bf2a-a9242db1da6e"
-        self.desktop_meta([{"id": felix_id, "name": "Felix Agent"}], felix_id)
+        self.desktop_meta([{"id": felix_id, "name": "Felix"}], felix_id)
         original = {"inferenceProvider": "gateway", "inferenceGatewayApiKey": "existing-secret"}
         (self.desktop / (felix_id + ".json")).write_text(json.dumps(original))
         with patch("claude_setup.Client.request", side_effect=self.anthropic_request):
@@ -401,6 +403,30 @@ class ClaudeSetupTests(fixtures.StateCase):
         self.assertTrue(reverted["retained_custom_profile"])
         self.assertEqual(profile_path.read_text(), before)
         self.assertFalse(claude_setup.desktop_status()["active"])
+
+    def test_desktop_setup_uses_advertised_agent_name(self):
+        def named_request(name, **kwargs):
+            self.calls.append((name, kwargs))
+            if name == "anthropic.models.list":
+                return {"object": "list", "has_more": False,
+                        "data": [{"id": "claude-felix", "type": "model", "display_name": "Jali"}]}
+            if name == "anthropic.count_tokens":
+                raise FelixError("Felix returned HTTP 400 for anthropic.count_tokens.", status=400,
+                                 error_type="invalid_request_error", operation="anthropic.count_tokens")
+            raise AssertionError("unexpected operation " + name)
+
+        with patch("claude_setup.Client.request", side_effect=named_request):
+            result = claude_setup.configure_desktop(self.store, "one")
+            values = claude_setup.desktop_values(self.store.load("one"))
+        self.assertEqual(result["profile_name"], "Jali")
+        self.assertEqual(values["agent_name"], "Jali")
+        self.assertEqual(values["model_entry"]["labelOverride"], "Jali")
+        profile = json.loads((self.desktop / (result["profile_id"] + ".json")).read_text())
+        self.assertEqual(profile["inferenceModels"][0]["labelOverride"], "Jali")
+        meta = json.loads((self.desktop / "_meta.json").read_text())
+        self.assertIn({"id": result["profile_id"], "name": "Jali"}, meta["entries"])
+        self.assertIn("load the Jali profile", result["note"])
+        self.assertEqual(claude_setup.desktop_status()["profile_name"], "Jali")
 
 
 if __name__ == "__main__":
