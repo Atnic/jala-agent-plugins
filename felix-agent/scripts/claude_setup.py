@@ -15,11 +15,16 @@ from runtime import FelixError, local_lock, normalize_url, profile_name
 
 STATE_FILE = "felix-agent-claude.json"
 TOKEN_KEY = "ANTHROPIC_AUTH_TOKEN"
+AUTO_COMPACT_WINDOW_KEY = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
+AUTO_COMPACT_WINDOW = "1000000"
+LEGACY_COMPACT_KEY = "DISABLE_AUTO_COMPACT"
 ENV_KEYS = ("ANTHROPIC_BASE_URL", TOKEN_KEY, "ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL",
-            "DISABLE_AUTO_COMPACT")
+            AUTO_COMPACT_WINDOW_KEY, LEGACY_COMPACT_KEY)
 # Non-secret env values whose prior state revert restores. The auth token is
 # never persisted in state (mirroring codex_setup's SETTINGS exclusion): revert
-# removes the applied token instead of restoring a previous one.
+# removes the applied token instead of restoring a previous one. The legacy
+# DISABLE_AUTO_COMPACT key stays accepted in state version 1 so setups written
+# by plugin 0.6.1 can migrate cleanly.
 VALUE_KEYS = tuple(key for key in ENV_KEYS if key != TOKEN_KEY)
 
 
@@ -36,7 +41,7 @@ def settings_path():
 
 def empty_state():
     return {"version": 1, "connection": None, "before": {}, "applied": {},
-            "applied_token_sha256": None, "env_before_present": False}
+            "applied_token_sha256": None, "env_before_present": False, "retired": []}
 
 
 def token_digest(value):
@@ -68,6 +73,10 @@ def state_document(raw):
                 raise ValueError()
         if any(not isinstance(item, str) for item in value["applied"].values()):
             raise ValueError()
+        retired = value.get("retired", [])
+        if not isinstance(retired, list) or any(key not in VALUE_KEYS for key in retired):
+            raise ValueError()
+        value["retired"] = retired
         return value
     except (ValueError, KeyError, TypeError, FelixError):
         raise FelixError("Felix Claude Code setup state is invalid. Configuration was left unchanged.") from None
@@ -98,7 +107,7 @@ def commit(doc, state, raw, state_raw):
 def is_applied_value(key, env, state):
     if key == TOKEN_KEY:
         return token_digest(env.get(key)) == state.get("applied_token_sha256")
-    return env.get(key) == state["applied"].get(key)
+    return key in state["applied"] and env.get(key) == state["applied"][key]
 
 
 def current_env(doc):
@@ -214,26 +223,39 @@ def configure(connections, name):
         env = current_env(doc)
         connection = connections.load(name)
         model, use_anthropic = verify_messages(connection)
-        # Automatic compaction keys off Claude Code's locally assumed window for
-        # gateway IDs, which need not match the serving model — disable it by
-        # default on this setup path; manual /compact remains available.
+        # Claude Code's assumed window for unrecognized gateway IDs varies by
+        # version; pin 1M so automatic compaction stays a high backstop above
+        # the server's own compaction threshold. Manual /compact remains available.
         applied = {"ANTHROPIC_BASE_URL": anthropic_base_url(connection, use_anthropic),
                    "ANTHROPIC_MODEL": model,
                    "ANTHROPIC_SMALL_FAST_MODEL": model,
-                   "DISABLE_AUTO_COMPACT": "1"}
+                   AUTO_COMPACT_WINDOW_KEY: AUTO_COMPACT_WINDOW}
+        legacy_applied = is_applied_value(LEGACY_COMPACT_KEY, env, state)
+        # Keys this setup removed during migration, kept so revert can restore
+        # their pre-first-setup value.
+        retired = [key for key in state.get("retired", [])
+                   if key != LEGACY_COMPACT_KEY or LEGACY_COMPACT_KEY not in env]
         if state["connection"] is None:
             state["before"] = {key: ({"present": True, "value": env[key]} if key in env else {"present": False})
                                for key in VALUE_KEYS}
             state["env_before_present"] = doc.get(("env",)) is not MISSING
+            retired = []
         else:
             for key in VALUE_KEYS:
+                if key == LEGACY_COMPACT_KEY and LEGACY_COMPACT_KEY in state.get("retired", []) and key not in env:
+                    continue
                 current = {"present": True, "value": env[key]} if key in env else {"present": False}
                 if not is_applied_value(key, env, state) and current != state["before"].get(key):
                     state["before"][key] = current
+            if legacy_applied and LEGACY_COMPACT_KEY not in retired:
+                retired.append(LEGACY_COMPACT_KEY)
         for key, value in applied.items():
             doc = doc.edit(("env", key), value)
+        if legacy_applied:
+            doc = doc.edit(("env", LEGACY_COMPACT_KEY))
         doc = doc.edit(("env", "ANTHROPIC_AUTH_TOKEN"), connection["api_key"])
         state["connection"], state["applied"] = name, applied
+        state["retired"] = retired
         state["applied_token_sha256"] = token_digest(connection["api_key"])
         if connections.load(name) != connection:
             raise FelixError("The saved Felix connection changed during verification. Run setup again.")
@@ -245,15 +267,15 @@ def configure(connections, name):
                 "model listing and a no-work count_tokens probe without running a model turn; the advertised "
                 "model ID is stable across server model changes. Live turns require server bbe8a9b2 (#618) "
                 "or later for system-role acceptance (included in every server with the /anthropic mount). "
-                "Automatic compaction is disabled for this setup (DISABLE_AUTO_COMPACT=1); manual /compact "
-                "still works.")
+                "Automatic compaction uses a 1M-token window (CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000) "
+                "above the server's own compaction threshold; manual /compact still works.")
     else:
         note = ("Start a new Claude Code session after switching instances. This older server has no "
                 "/anthropic mount: configured the classic endpoint with the configured model from agent "
                 "discovery. Rerun setup after upgrading the server to 0027fbb6 or later to switch to the "
                 "stable model ID. Live turns require server bbe8a9b2 (#618) or later for system-role acceptance. "
-                "Automatic compaction is disabled for this setup (DISABLE_AUTO_COMPACT=1); manual /compact "
-                "still works.")
+                "Automatic compaction uses a 1M-token window (CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000) "
+                "above the server's own compaction threshold; manual /compact still works.")
     return {"connection": name, "model": model, "base_url": applied["ANTHROPIC_BASE_URL"],
             "config_path": str(settings_path()), "active": True,
             "credential_source": "native", "credential_copied_to_private_config": True,
@@ -291,6 +313,11 @@ def revert(connections, name):
                 previous = state["before"].get(key, {"present": False}) if key != TOKEN_KEY else {"present": False}
                 doc = doc.edit(("env", key), previous["value"]) if previous["present"] else doc.edit(("env", key))
                 restored.append(key)
+            elif key == LEGACY_COMPACT_KEY and key in state.get("retired", []) and key not in env:
+                previous = state["before"].get(key, {"present": False})
+                if previous["present"]:
+                    doc = doc.edit(("env", key), previous["value"])
+                    restored.append(key)
             elif key in env:
                 retained.append(key)
         env_now = doc.get(("env",))
