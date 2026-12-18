@@ -83,6 +83,9 @@ class UnifiedSetupTests(fixtures.StateCase):
         self.assertEqual(self.store.load('one')['base_url'], 'https://replacement.example/v1')
 
     def test_form_submission_handles_all_fields_and_returns_no_key(self):
+        # The unified form is a saved-connection chooser: save first, then post
+        # the {connection, client, model_name} shape the page actually sends.
+        self.store.save('one', 'https://one.example', fixtures.TEST_KEY)
         with unified_setup.setup_server(self.store, 'one', config=self.config) as server:
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
@@ -90,30 +93,33 @@ class UnifiedSetupTests(fixtures.StateCase):
                 conn = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=5)
                 conn.request('GET', '/')
                 html = conn.getresponse().read().decode()
-                self.assertIn('Connect to Felix instance', html)
+                self.assertIn('Set up a Felix client', html)
                 self.assertNotIn('__CLIENT_OPTIONS__', html)
                 self.assertNotIn(fixtures.TEST_KEY, html)
                 headers = {'Content-Type': 'application/json', 'Origin': f'http://127.0.0.1:{server.server_port}',
                            'X-Setup-Token': server.setup_url.split('#session=', 1)[1]}
-                conn.request('POST', '/api/setup', body=json.dumps(self.payload), headers=headers)
+                posted = {'connection': 'one', 'client': 'opencode', 'model_name': 'My assistant'}
+                conn.request('POST', '/api/setup', body=json.dumps(posted), headers=headers)
                 response = conn.getresponse()
                 body = response.read().decode()
                 self.assertEqual(response.status, 200)
                 self.assertEqual(json.loads(body)['client'], 'opencode')
                 self.assertNotIn(fixtures.TEST_KEY, body)
+                doc = opencode_setup.Document(self.config.read_bytes()).value
+                self.assertEqual(doc['providers']['felix-agent-one']['models']['felix']['name'], 'My assistant')
                 conn.close()
             finally:
                 server.shutdown()
                 thread.join(timeout=2)
 
     def test_cli_explicit_connection_and_options(self):
-        with patch('manage.Connections', return_value=self.store), patch('manage.importlib.util.find_spec', return_value=object()), patch('unified_setup.setup_web', return_value={'client': 'codex'}) as setup, patch('sys.stdout', io.StringIO()):
-            self.assertEqual(main(['--connection', 'one', 'setup-client', '--client', 'codex', '--model-name', 'My assistant']), 0)
-            self.assertEqual(setup.call_args.kwargs['client'], 'codex')
-            self.assertEqual(setup.call_args.kwargs['model_name'], 'My assistant')
-            setup.reset_mock()
+        with patch('manage.Connections', return_value=self.store), patch('manage.importlib.util.find_spec', return_value=object()), patch('sys.stdout', io.StringIO()):
+            with patch('unified_setup.setup_web', return_value={'client': 'codex'}) as setup:
+                self.assertEqual(main(['--connection', 'one', 'setup-client', '--client', 'codex', '--model-name', 'My assistant']), 0)
+                self.assertEqual(setup.call_args.kwargs['client'], 'codex')
+                self.assertEqual(setup.call_args.kwargs['model_name'], 'My assistant')
+            # Unmocked, the real form refuses an empty connection store.
             self.assertEqual(main(['setup-client']), 1)
-            setup.assert_not_called()
 
 
 if __name__ == '__main__':

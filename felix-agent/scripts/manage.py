@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 import sys
 
-from client import Client, OPERATIONS
+from client import Client, OPERATIONS, is_durable_stream
 from runtime import Connections, FelixError, credential_runtime, detect_host, profile_name, state_dir
 from sessions import Sessions
 
@@ -46,9 +46,11 @@ def parser():
     launcher.add_argument("--config", help="Explicit OpenCode JSON/JSONC config path")
     launcher.add_argument("--executable", default="opencode", help="Compatible OpenCode CLI executable")
     launcher.add_argument("arguments", nargs=argparse.REMAINDER, help="OpenCode arguments after --")
-    commands.add_parser("setup-claude", help="Explain why Claude Code cannot use Felix yet (no Anthropic Messages API)")
-    commands.add_parser("revert-claude", help="Explain that no Felix Claude Code setup exists to revert")
-    detected = commands.add_parser("setup-detected", help="Configure the detected harness (Codex or OpenCode) to use Felix; Claude Code is unsupported")
+    claude = commands.add_parser("setup-claude", help="Open shared client setup with Claude Code preselected, or apply a saved connection")
+    claude.add_argument("--reuse-saved-key", action="store_true", help="Apply --connection directly without opening the chooser")
+    commands.add_parser("claude-status", help="Inspect the saved Felix Claude Code setup without exposing keys")
+    commands.add_parser("revert-claude", help="Remove the Felix Messages endpoint from Claude Code settings")
+    detected = commands.add_parser("setup-detected", help="Configure the detected harness (Codex, OpenCode, or Claude Code) to use Felix")
     detected.add_argument("--client", choices=["auto", "codex", "opencode", "claude"], default="auto",
                           help="Client to configure (default: detect from the environment)")
     detected.add_argument("--reuse-saved-key", action="store_true", help="Apply --connection directly without opening the chooser")
@@ -66,11 +68,13 @@ def parser():
     connections.add_argument("--check", action="store_true", help="Verify current access with agent discovery")
     api = commands.add_parser("api", help="Invoke one supported API operation")
     api.add_argument("operation", choices=sorted(OPERATIONS))
-    for field in ["agent", "session", "turn", "subagent", "file", "environment", "artifact"]:
+    for field in ["agent", "session", "turn", "subagent", "file", "environment", "artifact", "response"]:
         api.add_argument(f"--{field}-id")
     api.add_argument("--query", action="append", default=[], metavar="KEY=VALUE", help="Repeat for pagination/filters")
     api.add_argument("--body-file", help="JSON request file; '-' reads stdin")
-    api.add_argument("--idempotency-key", help="For message input only; never automatically retries")
+    api.add_argument("--idempotency-key", help="For work-creating operations only; never automatically retries")
+    api.add_argument("--anthropic-version", help="Send anthropic-version header (Messages API; selects the Anthropic file-upload shape)")
+    api.add_argument("--anthropic-beta", help="Send anthropic-beta header (accepted and ignored by Felix today)")
     api.add_argument("--file", help="Local file for files.upload")
     api.add_argument("--purpose", choices=["user_data", "vision", "assistants"], default="user_data")
     api.add_argument("--expires-after", type=int, help="Upload TTL in seconds")
@@ -104,11 +108,7 @@ def read_file(path, *, as_json=False):
     return json.loads(text) if as_json else text
 
 
-CLAUDE_UNSUPPORTED = (
-    "Claude Code cannot use a Felix connection yet: Felix inference serves the OpenAI Responses API, "
-    "and Claude Code requires the Anthropic Messages API, which Felix does not expose. "
-    "Configure Codex or OpenCode instead with setup-codex or setup-opencode "
-    "(which also work from this Claude Code session), or use setup-detected in a Codex/OpenCode shell.")
+
 
 
 def _detected_client(requested="auto"):
@@ -130,14 +130,32 @@ def run(args, connections, saved_connection=None):
         from unified_setup import setup_web
         return setup_web(connections, args.client_connection or args.connection, client=args.client, model_name=args.model_name,
                          auth_mode=args.auth_mode, transport=args.transport, config=args.config)
-    if args.command in {"setup-claude", "revert-claude"}:
-        raise FelixError(CLAUDE_UNSUPPORTED)
+    if args.command == "setup-claude":
+        if args.reuse_saved_key:
+            if not args.connection:
+                raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
+            from claude_setup import configure
+            return configure(connections, args.connection)
+        from unified_setup import setup_web
+        return setup_web(connections, args.connection, client="claude")
+    if args.command == "claude-status":
+        from claude_setup import status
+        return status(args.connection)
+    if args.command == "revert-claude":
+        if not args.connection:
+            raise FelixError("Choose an explicit --connection NAME.")
+        from claude_setup import revert
+        return revert(connections, args.connection)
     if args.command == "setup-detected":
         client = _detected_client(args.client)
-        if client == "claude":
-            raise FelixError(CLAUDE_UNSUPPORTED)
         if args.reuse_saved_key and not args.connection:
             raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
+        if client == "claude":
+            if args.reuse_saved_key:
+                from claude_setup import configure
+                return configure(connections, args.connection)
+            from unified_setup import setup_web
+            return setup_web(connections, args.connection, client="claude")
         if client == "codex":
             if args.reuse_saved_key:
                 from codex_setup import configure
@@ -153,10 +171,11 @@ def run(args, connections, saved_connection=None):
                          transport=args.transport, model_name=args.model_name)
     if args.command == "revert-detected":
         client = _detected_client(args.client)
-        if client == "claude":
-            raise FelixError(CLAUDE_UNSUPPORTED + " No Felix setup was ever written for Claude Code, so there is nothing to revert here; use revert-codex or revert-opencode for those hosts.")
         if not args.connection:
             raise FelixError("Choose an explicit --connection NAME.")
+        if client == "claude":
+            from claude_setup import revert
+            return revert(connections, args.connection)
         if client == "codex":
             from codex_setup import revert
             return revert(connections, args.connection)
@@ -221,7 +240,7 @@ def run(args, connections, saved_connection=None):
         return result
     client = Client(saved_connection if saved_connection is not None else connections.load(args.connection))
     if args.command == "api":
-        params = {field: getattr(args, field) for field in ["agent_id", "session_id", "turn_id", "subagent_id", "file_id", "environment_id", "artifact_id"]}
+        params = {field: getattr(args, field) for field in ["agent_id", "session_id", "turn_id", "subagent_id", "file_id", "environment_id", "artifact_id", "response_id"]}
         query = []
         for pair in args.query:
             if "=" not in pair:
@@ -236,9 +255,10 @@ def run(args, connections, saved_connection=None):
             return {"connection": args.connection, "data": client.pages(args.operation, params=params, query=query)}
         response = client.request(args.operation, params=params, query=query, body=body,
                                   idempotency_key=args.idempotency_key, upload=args.file, purpose=args.purpose,
-                                  expires_after=args.expires_after, output=args.output, seconds=args.seconds)
+                                  expires_after=args.expires_after, output=args.output, seconds=args.seconds,
+                                  anthropic_version=args.anthropic_version, anthropic_beta=args.anthropic_beta)
         result = {"connection": args.connection, "result": response}
-        if isinstance(response, dict) and "events" in response and OPERATIONS[args.operation].kind != "upload":
+        if isinstance(response, dict) and "events" in response and is_durable_stream(args.operation):
             session_ids = {e.get("session_id") or (e["session"].get("id") if isinstance(e.get("session"), dict) else None)
                            for e in response["events"] if isinstance(e, dict)}
             if args.session_id:
@@ -292,17 +312,17 @@ def main(argv=None):
             except FelixError:
                 detected_client = None
         codex_command = args.command in {"setup-client", "setup-codex", "codex-status", "revert-codex"} or detected_client == "codex"
-        local_command = args.command in {"operations", "setup-client", "codex-status", "setup-codex", "opencode-status", "setup-opencode", "install-env", "run-opencode", "revert-opencode", "setup-claude", "revert-claude", "setup-detected", "revert-detected"} or (args.command == "connections" and args.action in {"add", "list"})
+        local_command = args.command in {"operations", "setup-client", "codex-status", "setup-codex", "opencode-status", "setup-opencode", "install-env", "run-opencode", "revert-opencode", "setup-claude", "claude-status", "revert-claude", "setup-detected", "revert-detected"} or (args.command == "connections" and args.action in {"add", "list"})
         if not local_command and not args.connection:
             raise FelixError("Every connection operation requires an explicit --connection NAME before the command.")
         if args.connection and args.command != "setup-client":
             profile_name(args.connection)
-        if args.command in {"setup-codex", "setup-opencode"} and args.reuse_saved_key and not args.connection:
+        if args.command in {"setup-codex", "setup-opencode", "setup-claude"} and args.reuse_saved_key and not args.connection:
             raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
         # Reuse this plugin's isolated dependency runtime without changing host Python.
         python = state_dir() / "runtime" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         if importlib.util.find_spec("keyring") is None or (codex_command and importlib.util.find_spec("tomlkit") is None):
-            if args.command in {"setup-client", "setup-codex", "setup-opencode", "setup-detected"} or (args.command == "connections" and args.action in {"add", "setup"}):
+            if args.command in {"setup-client", "setup-codex", "setup-opencode", "setup-claude", "setup-detected"} or (args.command == "connections" and args.action in {"add", "setup"}):
                 python = credential_runtime()
             if python.exists() and Path(sys.prefix).resolve() != python.parent.parent.resolve():
                 os.execv(str(python), [str(python), str(Path(__file__).resolve()), *(argv if argv is not None else sys.argv[1:])])

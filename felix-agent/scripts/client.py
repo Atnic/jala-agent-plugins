@@ -1,4 +1,4 @@
-"""Bounded REST/SSE transport and the complete supported Felix Agents route catalog."""
+"""Bounded REST/SSE transport and the complete supported Felix route catalog."""
 
 from __future__ import annotations
 
@@ -57,7 +57,23 @@ OPERATIONS = {
     "artifacts.get": Operation("GET", "/agents/sessions/{session_id}/artifacts/{artifact_id}"),
     "artifacts.download": Operation("GET", "/agents/sessions/{session_id}/artifacts/{artifact_id}/content", "download"),
     "artifacts.delete": Operation("DELETE", "/agents/sessions/{session_id}/artifacts/{artifact_id}"),
+    "messages.create": Operation("POST", "/messages"),
+    "messages.create-stream": Operation("POST", "/messages", "sse"),
+    "messages.count_tokens": Operation("POST", "/messages/count_tokens"),
+    "responses.create": Operation("POST", "/responses"),
+    "responses.create-stream": Operation("POST", "/responses", "sse"),
+    "responses.get": Operation("GET", "/responses/{response_id}"),
+    "responses.cancel": Operation("POST", "/responses/{response_id}/cancel"),
+    "responses.delete": Operation("DELETE", "/responses/{response_id}"),
 }
+
+# Operations whose replays the server deduplicates under an Idempotency-Key.
+IDEMPOTENT_CREATES = {"messages.create", "messages.create-stream", "responses.create", "responses.create-stream"}
+
+
+def is_durable_stream(name):
+    """Agents API streams reconcile durable session state; inference streams do not."""
+    return OPERATIONS[name].kind == "events" or name == "sessions.create"
 
 
 def resource_path(operation, params):
@@ -75,16 +91,26 @@ class Client:
         self.timeout = timeout
 
     def request(self, name, *, params=None, query=None, body=None, idempotency_key=None,
-                upload=None, purpose="user_data", expires_after=None, output=None, seconds=20, timeout=None):
+                upload=None, purpose="user_data", expires_after=None, output=None, seconds=20, timeout=None,
+                anthropic_version=None, anthropic_beta=None):
         operation = OPERATIONS[name]
         route = resource_path(operation, params or {})
         headers = {"Authorization": "Bearer " + self.connection["api_key"], "Accept": "application/json"}
+        for header_name, header_value in (("anthropic-version", anthropic_version), ("anthropic-beta", anthropic_beta)):
+            if header_value is not None:
+                if not isinstance(header_value, str) or not re.fullmatch(r"[\x21-\x7e]{1,256}", header_value):
+                    raise FelixError("Anthropic headers must be 1–256 visible characters without spaces or controls.")
+                headers[header_name] = header_value
         if idempotency_key is not None:
-            events = body.get("events") if isinstance(body, dict) else None
-            if (name != "events.send" or not isinstance(events, list) or len(events) != 1
-                    or not isinstance(events[0], dict) or events[0].get("type") != "agent.session.input.message"
-                    or not isinstance(idempotency_key, str) or not re.fullmatch(r"[\x21-\x7e]{1,256}", idempotency_key)):
-                raise FelixError("An idempotency key is supported only for one message input event.")
+            if not isinstance(idempotency_key, str) or not re.fullmatch(r"[\x21-\x7e]{1,256}", idempotency_key):
+                raise FelixError("An idempotency key must be 1–256 visible characters without spaces.")
+            if name == "events.send":
+                events = body.get("events") if isinstance(body, dict) else None
+                if (not isinstance(events, list) or len(events) != 1
+                        or not isinstance(events[0], dict) or events[0].get("type") != "agent.session.input.message"):
+                    raise FelixError("An idempotency key is supported only for one message input event.")
+            elif name not in IDEMPOTENT_CREATES or not isinstance(body, dict):
+                raise FelixError("An idempotency key is supported only for message, Responses, and Messages creation.")
             headers["Idempotency-Key"] = idempotency_key
         data = None
         if operation.kind == "upload":
@@ -93,6 +119,10 @@ class Client:
             data, headers["Content-Type"] = multipart(upload, purpose, expires_after)
         elif upload is not None:
             raise FelixError("--file is supported only for files.upload.")
+        if operation.kind == "sse":
+            if not isinstance(body, dict):
+                raise FelixError("Streaming creation needs a JSON body; the stream flag is set for you.")
+            body = {**body, "stream": True}
         if body is not None:
             if operation.method != "POST":
                 raise FelixError("A JSON body is supported only for POST operations.")
@@ -100,7 +130,9 @@ class Client:
             if len(data) > 16 * 1024 * 1024:
                 raise FelixError("JSON body exceeds the client limit of 16 MiB.")
             headers["Content-Type"] = "application/json"
-        stream = operation.kind == "events" or (name == "sessions.create" and isinstance(body, dict) and body.get("stream") is True)
+        stream = operation.kind in ("events", "sse") or (
+            name in ("sessions.create", "messages.create", "responses.create")
+            and isinstance(body, dict) and body.get("stream") is True)
         if output is not None and operation.kind != "download":
             raise FelixError("--output is supported only for content downloads.")
         if operation.kind == "download" and output is None:
@@ -124,23 +156,31 @@ class Client:
             transport_socket = conn.sock
             response = conn.getresponse()
             if not 200 <= response.status < 300:
-                code = None
+                code, error_type = None, None
                 if response.getheader("Content-Type", "").lower().startswith("application/json"):
                     try:
                         envelope = json.loads(response.read(8192))
                         candidate = envelope.get("error", {}).get("code")
                         if isinstance(candidate, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,63}", candidate):
                             code = candidate
+                        candidate_type = envelope.get("error", {}).get("type")
+                        if isinstance(candidate_type, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,63}", candidate_type):
+                            error_type = candidate_type
                     except (ValueError, UnicodeError, AttributeError):
                         pass
-                raise FelixError(f"Felix returned HTTP {response.status} for {name}.", status=response.status,
-                                 code=code, operation=name,
-                                 mutation_may_have_been_admitted=operation.method != "GET" and response.status >= 500)
+                details = {"status": response.status, "code": code, "operation": name,
+                           "mutation_may_have_been_admitted": operation.method != "GET" and response.status >= 500}
+                if error_type is not None:
+                    details["error_type"] = error_type
+                if response.getheader("x-should-retry", "").strip().lower() == "false":
+                    details["should_retry"] = False
+                raise FelixError(f"Felix returned HTTP {response.status} for {name}.", **details)
             if stream:
                 if not response.getheader("Content-Type", "").lower().startswith("text/event-stream"):
                     raise FelixError("Felix did not return an event stream. Retrieve durable session state.")
+                durable = is_durable_stream(name)
                 try:
-                    return read_events(response, transport_socket, seconds)
+                    return read_events(response, transport_socket, seconds, durable=durable)
                 finally:
                     response.close()
             if operation.kind == "download":
@@ -232,7 +272,7 @@ def download(response, destination):
         os.unlink(temporary)
 
 
-def read_events(response, transport_socket, seconds):
+def read_events(response, transport_socket, seconds, durable=True):
     deadline = time.monotonic() + seconds
     events, buffer, size = [], b"", 0
     ended, reason = False, "deadline"
@@ -262,5 +302,7 @@ def read_events(response, transport_socket, seconds):
         pass
     except (OSError, http.client.HTTPException):
         reason = "disconnected"
-    return {"events": events, "stream_ended": ended, "stop_reason": reason,
-            "execution_cancelled": False, "completion_requires_durable_turn": True}
+    result = {"events": events, "stream_ended": ended, "stop_reason": reason}
+    if durable:
+        result.update({"execution_cancelled": False, "completion_requires_durable_turn": True})
+    return result

@@ -85,6 +85,15 @@ A named association with one Felix installation, used by this harness to communi
 **Felix Agents API**:
 The Felix interface through which an API Contact discovers Felix, maintains conversations, and requests work under that contact's permissions.
 
+**Felix Messages API**:
+The Felix interface serving a bounded Anthropic Messages-compatible surface to an API Contact. It is stateless on the wire: the caller resends full history per request. It is distinct from the Felix Agents API's server-held sessions.
+
+**Felix Responses API**:
+The Felix interface serving an OpenAI Responses-compatible surface to an API Contact, identified by response rather than by session. It is distinct from the Felix Messages API's Anthropic request shape.
+
+**Configured model**:
+The single provider model the Felix Owner selected for the installation's one Harness. Messages requests must name it exactly; the Responses API exposes it under the `felix` alias instead.
+
 **Active Felix Codex connection**:
 The Felix connection selected to answer Codex's own inference requests. It is separate from the connection explicitly selected for a plugin API operation.
 

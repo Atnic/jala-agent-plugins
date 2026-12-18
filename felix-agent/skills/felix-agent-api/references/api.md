@@ -1,6 +1,6 @@
-# Agents API workflows
+# Felix API workflows
 
-The CLI's `operations` command is the route catalog. Every remote command starts with `python3 <plugin-root>/scripts/manage.py --connection NAME`. The examples below show the remaining arguments. All commands return JSON; input/body files may use `-` to read stdin. Commands do not automatically retry writes.
+The CLI's `operations` command is the route catalog: Agents API conversations, plus the stateless Messages and Responses inference APIs. Every remote command starts with `python3 <plugin-root>/scripts/manage.py --connection NAME`. The examples below show the remaining arguments. All commands return JSON; input/body files may use `-` to read stdin. Commands do not automatically retry writes — including failed Messages and Responses POSTs, where an explicit identical resend (never an automatic retry) is the recovery path.
 
 ## Connections
 
@@ -103,6 +103,51 @@ Deletion uses `api files.delete`, `api artifacts.delete`, or `api sessions.delet
 
 The API has no event replay or `Last-Event-ID`; reconnect by subscribing again and reconciling items/turns by stable IDs. Historical completed turns do not replay. Streams can remain open after idle, and text deltas depend on the configured Harness. Progress items omit raw commands, tool arguments, and logs. Use durable `turns.items` for final evidence, not concatenated deltas alone. Exactly `(silent)` is a successful reply callers may suppress.
 
+## Messages API (stateless, Anthropic-shaped)
+
+The Messages API serves `POST /v1/messages` on the same connection and API Contact key as the Agents API; the CLI sends `Authorization: Bearer`, which Felix accepts alongside the `x-api-key` alias. There is no session handle: the client resends the full history on every request and Felix continues by exact-prefix matching over its stored transcript. The [Messages runtime contract](https://github.com/frdteknikelektro/felix-agent/blob/5bb710a0/docs/agents/messages-api.md) at upstream commit `5bb710a0` (2026-12-17) is authoritative; this section summarizes only what plugin users need operationally.
+
+```sh
+api messages.create --body-file /absolute/message.json
+api messages.create-stream --body-file /absolute/message.json --seconds 60
+api messages.count_tokens --body-file /absolute/count.json
+```
+
+A create body carries the required `model`, `messages`, and `max_tokens`:
+
+```json
+{"model":"<configured-model>","max_tokens":1024,"messages":[{"role":"user","content":"Write a report"}]}
+```
+
+- **Model pinning.** `model` must equal the Owner-configured model exactly — there is no `felix` alias on this API and no request can switch Harness or model. Learn the value from `api agents.get --agent-id agent_felix`, whose `model` field reports the configured model. A mismatch is a pre-admission 400. `max_tokens` is required but enforced on no Harness; Felix reports actual usage instead of truncating.
+- **Continuation.** Resend the whole transcript. An exact duplicate replays the stored Message (same `id`) with no new execution; a stored prefix plus a user-only suffix continues the same conversation. Changed, missing, truncated, or fabricated history — or a prefix shared by several conversations — is a terminal 409 `conflict_error` with `x-should-retry: false`. Unlike Responses, divergence never resyncs. Surface `should_retry: false` from the CLI error details instead of retrying.
+- **System role.** A `system` role inside `messages[]` is a 400; the top-level `system` field is the system channel. Real Claude Code currently sends a system-role message inside `messages[]`, which is why direct Claude Code setup is known-incompatible until the server folds those messages in ([frdteknikelektro/felix-agent#617](https://github.com/frdteknikelektro/felix-agent/issues/617)).
+- **Client tools.** A turn may pause with `tool_use` blocks and `stop_reason: "tool_use"`. Execute them locally, then resend the full history appending the assistant `tool_use` blocks and a user message with matching text `tool_result` blocks. Forced `tool_choice` (`any` or a named tool) is a 400, and the declared `tools` catalogue cannot change while calls are outstanding.
+- **Streaming.** `messages.create-stream` sets `stream: true` for you and collects standard Anthropic events (`message_start`, `content_block_start/delta/stop`, `message_delta`, `message_stop`, `ping`) into `result.events` with `stream_ended` and `stop_reason`. Text arrives as one final delta per block at completion, never per-token deltas. A mid-stream failure surfaces as a standard SSE `error` event.
+- **Token counting.** `messages.count_tokens` always returns 400 `invalid_request_error` (unsupported) on current Harnesses and admits no work. Report it plainly as unsupported; never present an estimate as a count.
+- **Idempotency.** `--idempotency-key KEY` is accepted on `messages.create` and `messages.create-stream`: an exact replay returns the stored response even after the conversation moved on, and the same key with different content is a terminal 409. The CLI still never retries a failed POST automatically.
+- **Media and files.** Image and document blocks take raw base64 sources or `{"type":"file","file_id":"file_…"}`. To upload for a `file_id`, pass `--anthropic-version 2023-06-01` to `api files.upload`: the same route then returns the Anthropic file object (`file_…` id, `downloadable: false`, `expires_at: null`). Without that header the existing OpenAI-shaped upload is unchanged. Remote URL sources are never fetched. Perception of delivered media depends on the configured Harness (promised only for OpenCode images today; see the server contract's support matrix).
+- **Errors.** One envelope everywhere: `{type:"error", error:{type, message}}`. The CLI surfaces the HTTP status and the Anthropic `error.type` as `error_type` in error details, plus `should_retry: false` where Felix marks a failure terminal.
+
+## Responses API (stateless, OpenAI-shaped)
+
+The Responses API serves `POST /v1/responses` plus retrieval, cancellation, and deletion of stored responses, on the same connection and key. The catalog covers the HTTP/SSE surface only; the WebSocket transport belongs to the native Codex/OpenCode provider setups. The [Responses runtime contract](https://github.com/frdteknikelektro/felix-agent/blob/5bb710a0/docs/agents/responses-api.md) is authoritative.
+
+```sh
+api responses.create --body-file /absolute/response.json
+api responses.create-stream --body-file /absolute/response.json --seconds 60
+api responses.get --response-id resp_…
+api responses.cancel --response-id resp_… --body-file /absolute/empty.json
+api responses.delete --response-id resp_…
+```
+
+- **Model alias.** `model` may be omitted or be any non-empty string; Felix ignores it, always runs the Owner-configured Harness and model, and returns `model: "felix"`. The alias never selects a backend model.
+- **Continuation.** Pass the previous response `id` as `previous_response_id` to continue the same session, or send full history under a Codex/OpenCode-style binding. `store: false` hides GET retrieval (404) but its id can still continue the session — a Felix extension, not Zero Data Retention. Divergent full history resyncs the same session here, unlike Messages.
+- **Client tools.** Declared `function` tools pause the response with `function_call` items. Return one `function_call_output` per call with `previous_response_id` set to the paused response; partial batches keep the remainder answerable, and new input without results abandons the rest.
+- **Input parts.** One user message: text, `input_image`, and `input_file` parts, each inline as a base64 data URL or by `file_id` from `api files.upload`. Remote URLs return 400. Parts travel with one request only; resend them when a later turn needs them again.
+- **Streaming and retries.** `responses.create-stream` collects the standard `response.*` events. To recover a dropped stream, repeat the create with the same `--idempotency-key` and `stream: true`. There is no `starting_after` resume and no automatic POST retry in the CLI.
+- **Cancel and delete.** Cancellation takes an empty JSON body (`{}`) and applies to background responses; cancelling a completed response is a 409. `responses.delete` deletes the stored response, not the session behind it.
+
 ## Contract sources
 
-Implemented against the Felix Agents routes and guides at upstream commit `8f409d4ec4758a72a8ac7467bbae87b648e2ca38` (2026-12-02): [API sessions](https://github.com/frdteknikelektro/felix-agent/blob/8f409d4ec4758a72a8ac7467bbae87b648e2ca38/docs/agents/api-sessions.md), [API keys](https://github.com/frdteknikelektro/felix-agent/blob/8f409d4ec4758a72a8ac7467bbae87b648e2ca38/docs/agents/felix-api-keys.md), and [routes](https://github.com/frdteknikelektro/felix-agent/tree/8f409d4ec4758a72a8ac7467bbae87b648e2ca38/src/server/agents-api). Runtime access and supported operations remain dependent on the installed release and Contact permissions.
+Implemented against the Felix Agents routes and guides at upstream commit `8f409d4ec4758a72a8ac7467bbae87b648e2ca38` (2026-12-02): [API sessions](https://github.com/frdteknikelektro/felix-agent/blob/8f409d4ec4758a72a8ac7467bbae87b648e2ca38/docs/agents/api-sessions.md), [API keys](https://github.com/frdteknikelektro/felix-agent/blob/8f409d4ec4758a72a8ac7467bbae87b648e2ca38/docs/agents/felix-api-keys.md), and [routes](https://github.com/frdteknikelektro/felix-agent/tree/8f409d4ec4758a72a8ac7467bbae87b648e2ca38/src/server/agents-api). The Messages and Responses surfaces were added against upstream commit `5bb710a0` (2026-12-17): the [Messages runtime contract](https://github.com/frdteknikelektro/felix-agent/blob/5bb710a0/docs/agents/messages-api.md) and [PRD](https://github.com/frdteknikelektro/felix-agent/blob/5bb710a0/docs/prds/anthropic-messages-api-compatibility.md), and the [Responses runtime contract](https://github.com/frdteknikelektro/felix-agent/blob/5bb710a0/docs/agents/responses-api.md). Runtime access and supported operations remain dependent on the installed release and Contact permissions; older Felix instances answer Messages routes with 404 and refuse Claude Code setup until upgraded.
