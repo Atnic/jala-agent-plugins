@@ -31,7 +31,7 @@
       <label for="client">Client</label>
       <select id="client" name="client" required>__CLIENT_OPTIONS__</select>
     </div>
-    <p class="client-note" id="client-note" hidden>Codex and Claude Code save a private copy of the saved key.</p>
+    <p class="client-note" id="client-note" hidden>Codex, Claude Code, and Claude Desktop save a private copy of the saved key.</p>
     <button class="primary" id="save" type="submit">Set up</button>
   </form>
   <p id="status" role="status" tabindex="-1"></p>
@@ -48,7 +48,7 @@
   const heading = document.getElementById('heading');
   const client = document.getElementById('client');
   const clientNote = document.getElementById('client-note');
-  const updateNote = () => { clientNote.hidden = !(client.value === 'codex' || client.value === 'claude'); };
+  const updateNote = () => { clientNote.hidden = !(client.value === 'codex' || client.value === 'claude' || client.value === 'claude-desktop'); };
   client.addEventListener('change', updateNote);
   updateNote();
   form.addEventListener('submit', async event => {
@@ -69,6 +69,7 @@
       status.dataset.state = 'success';
       status.textContent = result.client === 'codex' ? 'Restart Codex and start a new chat.'
         : result.client === 'claude' ? 'Restart Claude Code and start a new session.'
+        : result.client === 'claude-desktop' ? 'Quit and reopen Claude Desktop, then start a new session.'
         : 'Ready. Return to OpenCode to start.';
       if (result.profiles_with_overrides?.length) {
         status.textContent += ' Profiles may override this setup: ' + result.profiles_with_overrides.join(', ') + '.';

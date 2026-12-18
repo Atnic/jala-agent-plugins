@@ -22,7 +22,10 @@ class UnifiedSetupTests(fixtures.StateCase):
         super().setUp()
         self.codex = self.home / 'codex'
         self.config = self.home / 'opencode.jsonc'
-        self.environment = patch.dict(os.environ, {'CODEX_HOME': str(self.codex)})
+        self.environment = patch.dict(os.environ, {
+            'CODEX_HOME': str(self.codex),
+            'CLAUDE_DESKTOP_CONFIG_DIR': str(self.home / 'claude-desktop' / 'configLibrary'),
+        })
         self.environment.start()
         self.addCleanup(self.environment.stop)
         self.network = patch('unified_setup.Client.request', return_value={'id': 'agent_felix'})
@@ -116,6 +119,19 @@ class UnifiedSetupTests(fixtures.StateCase):
         from manage import parser
         parsed = parser().parse_args(['setup-client', '--client', 'claude'])
         self.assertEqual(parsed.client, 'claude')
+
+    def test_setup_client_parser_accepts_claude_desktop(self):
+        from manage import parser
+        parsed = parser().parse_args(['setup-client', '--client', 'claude-desktop'])
+        self.assertEqual(parsed.client, 'claude-desktop')
+
+    def test_claude_desktop_selection_configures_desktop_profile(self):
+        with patch('claude_setup.configure_desktop', return_value={
+                'connection': 'one', 'profile_name': 'Felix Agent', 'active': True}) as configure:
+            result = unified_setup.connect(self.store, 'one', {**self.payload, 'client': 'claude-desktop'})
+        self.assertEqual(result['client'], 'claude-desktop')
+        self.assertEqual(configure.call_args.args[1], 'one')
+        self.assertNotIn(fixtures.TEST_KEY, json.dumps(result))
 
     def test_cli_explicit_connection_and_options(self):
         with patch('manage.Connections', return_value=self.store), patch('manage.importlib.util.find_spec', return_value=object()), patch('sys.stdout', io.StringIO()):

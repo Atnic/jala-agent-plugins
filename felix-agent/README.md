@@ -1,6 +1,6 @@
 # Felix Agent management and Agents API
 
-A skill and Python CLI plugin for Codex and Claude Code to manage [Felix Agent](https://felix-agent.farid-inawan.dev/) and communicate with multiple named local or remote instances. `felix-agent-api` covers the supported Agents API (discovery, sessions, turns, events, files, environment file staging, published artifacts) plus the stateless Messages and Responses inference APIs. `felix-agent-opencode-setup` configures OpenCode and launches it with a saved credential. `felix-agent-codex-setup` selects a saved Felix connection as Codex's active model provider. `felix-agent-claude-setup` selects a saved Felix connection as Claude Code's Messages endpoint. `felix-agent-setup` manages local installations with the [official Docker Compose starter](https://github.com/frdteknikelektro/felix-agent-starter), connections, and custom skills.
+A skill and Python CLI plugin for Codex, Claude Code, and Claude Desktop to manage [Felix Agent](https://felix-agent.farid-inawan.dev/) and communicate with multiple named local or remote instances. `felix-agent-api` covers the supported Agents API (discovery, sessions, turns, events, files, environment file staging, published artifacts) plus the stateless Messages and Responses inference APIs. `felix-agent-opencode-setup` configures OpenCode and launches it with a saved credential. `felix-agent-codex-setup` selects a saved Felix connection as Codex's active model provider. `felix-agent-claude-setup` selects a saved Felix connection as Claude Code's Messages endpoint or Claude Desktop's Third-Party Inference profile. `felix-agent-setup` manages local installations with the [official Docker Compose starter](https://github.com/frdteknikelektro/felix-agent-starter), connections, and custom skills.
 
 ## Add connections and set up clients
 
@@ -13,13 +13,14 @@ python3 felix-agent/scripts/manage.py connections list
 
 The key is verified and saved in the OS credential store. To update an existing connection's URL or key, use `--connection NAME connections setup`.
 
-Set up a client through the shared form. Select a saved connection and choose Codex, OpenCode, or Claude Code, or preselect the client:
+Set up a client through the shared form. Select a saved connection and choose Codex, OpenCode, Claude Code, or Claude Desktop, or preselect the client:
 
 ```sh
 python3 felix-agent/scripts/manage.py setup-client
 python3 felix-agent/scripts/manage.py setup-client --client codex
 python3 felix-agent/scripts/manage.py setup-client --client opencode
 python3 felix-agent/scripts/manage.py setup-client --client claude
+python3 felix-agent/scripts/manage.py setup-client --client claude-desktop
 ```
 
 The interactive `setup-codex` and `setup-opencode` commands are compatibility aliases for the same form, with the client preselected. Add `--connection NAME` to preselect a saved connection. For scripted direct activation, use the client-specific command with `--connection NAME --reuse-saved-key`. Use `--model-name "My assistant"` to set the displayed model label; the API model ID remains `felix`. Codex receives its documented private bearer copy.
@@ -31,6 +32,7 @@ Setup prompts select the client; a bare prompt targets the harness the agent is 
 | “Setup Felix Codex” / “Revert Setup Felix Codex” | Codex |
 | “Setup Felix OpenCode” / “Revert Setup Felix OpenCode” | OpenCode |
 | “Setup Felix Claude” / “Revert Setup Felix Claude” | Claude Code (Messages API) |
+| “Setup Felix Claude Desktop” / “Revert Setup Felix Claude Desktop” | Claude Desktop (Third-Party Inference profile) |
 | “Setup Felix” / “Revert Setup Felix” | Detected current harness |
 
 ```sh
@@ -99,9 +101,9 @@ The saved key stays in native credential storage and the launched child environm
 
 Stable client identity or eligible response IDs can retain Felix continuity. `store:false` controls public response retrieval independently of durable continuation and is not Zero Data Retention. Setup needs no compatibility shim or per-request fresh session identity. WebSocket request-size reductions do not imply inference-token savings or guaranteed lower latency. The server's [ADR-0074](https://github.com/frdteknikelektro/felix-agent/blob/main/docs/adr/0074-responses-websocket-transport.md) records version-specific acceptance.
 
-The shared client setup form defaults the displayed model name to **Felix**. It accepts an optional **Model name**, also available as `--model-name "My assistant"` on `setup-client`, `setup-codex`, or `setup-opencode`; the API model ID remains `felix`. Existing connection-specific provider IDs stay stable. Later setup runs preserve a custom label when the option is omitted.
+The shared client setup form defaults the displayed model name to **Felix**. It accepts an optional **Model name**, also available as `--model-name "My assistant"` on `setup-client`, `setup-codex`, or `setup-opencode`; the API model ID remains `felix`. Existing connection-specific provider IDs stay stable. Later setup runs preserve a custom label when the option is omitted. The model name has no effect for Claude Code or Claude Desktop, whose setup uses the advertised model ID.
 
-## Claude Code: the Messages API
+## Claude Code and Claude Desktop: the Messages API
 
 Claude Code uses a saved connection through the server's Anthropic-shaped Messages API. Set it up through the shared chooser or directly:
 
@@ -112,7 +114,16 @@ python3 felix-agent/scripts/manage.py claude-status
 python3 felix-agent/scripts/manage.py --connection NAME revert-claude
 ```
 
-Setup reads the server's `/anthropic` model listing (exactly one advertised ID, `claude-felix` — stable across server model changes) and probes the Messages route with a no-work `count_tokens` request (its 400 unsupported is the expected proof; a 404 refuses setup until the server is upgraded). Live turns require server `bbe8a9b2` ([frdteknikelektro/felix-agent#618](https://github.com/frdteknikelektro/felix-agent/pull/618)) or later (system-role acceptance), and Claude Code with many MCP tools needs the long-tool-name fix `ade07478` ([frdteknikelektro/felix-agent#619](https://github.com/frdteknikelektro/felix-agent/pull/619)). It writes `env` settings into Claude Code's `settings.json` (honoring `CLAUDE_CONFIG_DIR`, otherwise `~/.claude`): `ANTHROPIC_BASE_URL` at `<mount>/anthropic`, the saved key as `ANTHROPIC_AUTH_TOKEN` in the private settings file, and both `ANTHROPIC_MODEL` and `ANTHROPIC_SMALL_FAST_MODEL` pinned to the advertised model ID, plus `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000` (pins the client auto-compact window above the server's own compaction threshold so the server compacts first; manual `/compact` still works). On older servers without the `/anthropic` mount (pre-`0027fbb6`), setup falls back to the classic endpoint with the configured model from `agents.get` and says so in its result note; rerunning setup after an upgrade migrates in place. Revert restores the non-secret env values from before the first setup, removes the applied auth token (setup never persists a token in its state), and preserves later customizations; other settings and OS credentials stay untouched. Restart Claude Code (new session) after switching instances. Claude Desktop uses its built-in Third-Party Inference gateway mode instead of `settings.json`; `manage.py --connection NAME claude-desktop-values` prints the non-secret values. See [Claude setup](skills/felix-agent-claude-setup/SKILL.md) and the server's [Messages runtime contract](https://github.com/frdteknikelektro/felix-agent/blob/5bb710a0/docs/agents/messages-api.md) for limits.
+Setup reads the server's `/anthropic` model listing (exactly one advertised ID, `claude-felix` — stable across server model changes) and probes the Messages route with a no-work `count_tokens` request (its 400 unsupported is the expected proof; a 404 refuses setup until the server is upgraded). Live turns require server `bbe8a9b2` ([frdteknikelektro/felix-agent#618](https://github.com/frdteknikelektro/felix-agent/pull/618)) or later (system-role acceptance), and Claude Code with many MCP tools needs the long-tool-name fix `ade07478` ([frdteknikelektro/felix-agent#619](https://github.com/frdteknikelektro/felix-agent/pull/619)). It writes `env` settings into Claude Code's `settings.json` (honoring `CLAUDE_CONFIG_DIR`, otherwise `~/.claude`): `ANTHROPIC_BASE_URL` at `<mount>/anthropic`, the saved key as `ANTHROPIC_AUTH_TOKEN` in the private settings file, and both `ANTHROPIC_MODEL` and `ANTHROPIC_SMALL_FAST_MODEL` pinned to the advertised model ID, plus `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000` (pins the client auto-compact window above the server's own compaction threshold so the server compacts first; manual `/compact` still works). On older servers without the `/anthropic` mount (pre-`0027fbb6`), setup falls back to the classic endpoint with the configured model from `agents.get` and says so in its result note; rerunning setup after an upgrade migrates in place. Revert restores the non-secret env values from before the first setup, removes the applied auth token (setup never persists a token in its state), and preserves later customizations; other settings and OS credentials stay untouched. Restart Claude Code (new session) after switching instances. Claude Desktop uses its built-in Third-Party Inference gateway mode instead of `settings.json`:
+
+```sh
+python3 felix-agent/scripts/manage.py setup-client --client claude-desktop
+python3 felix-agent/scripts/manage.py --connection NAME setup-claude-desktop --reuse-saved-key
+python3 felix-agent/scripts/manage.py claude-desktop-status
+python3 felix-agent/scripts/manage.py --connection NAME revert-claude-desktop
+```
+
+Desktop setup writes a local profile named `Felix Agent` into Claude Desktop's config library (macOS `~/Library/Application Support/Claude-3p/configLibrary`, Windows `%LOCALAPPDATA%\Claude-3p\configLibrary`, Linux `~/.config/Claude-3p/configLibrary`, or `CLAUDE_DESKTOP_CONFIG_DIR` when set) and applies it in `_meta.json`, preserving other profiles. The profile configures the Gateway provider at `<mount>/anthropic` with Bearer auth and lists `claude-felix` with `supports1m` and `prefer1m` so Desktop uses a 1M context window instead of assuming 200K for an unrecognized ID. The saved key is copied into the private profile file (mode 0600); the profile state stores only its digest. A non-empty existing `Felix Agent` profile without Felix setup ownership is refused rather than overwritten. Quit and reopen Claude Desktop after setup or revert. Revert removes the profile or restores its pre-first-setup contents and entry, restores the previously applied profile, and preserves later customizations. `manage.py --connection NAME claude-desktop-values` prints non-secret values for manual setup. See [Claude setup](skills/felix-agent-claude-setup/SKILL.md) and the server's [Messages runtime contract](https://github.com/frdteknikelektro/felix-agent/blob/5bb710a0/docs/agents/messages-api.md) for limits.
 
 ## Local installation management
 

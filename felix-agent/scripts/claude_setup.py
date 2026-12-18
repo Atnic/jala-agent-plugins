@@ -6,14 +6,20 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import sys
+import uuid
 
 from client import Client
-from codex_setup import read_local, replace_files
+from codex_setup import private_write, read_local, replace_files
 from jsonc_config import Document, MISSING
 from runtime import FelixError, local_lock, normalize_url, profile_name
 
 
 STATE_FILE = "felix-agent-claude.json"
+DESKTOP_STATE_FILE = "felix-agent-claude-desktop.json"
+DESKTOP_PROFILE_NAME = "Felix Agent"
+DESKTOP_PROFILE_LABEL = "Felix"
 TOKEN_KEY = "ANTHROPIC_AUTH_TOKEN"
 AUTO_COMPACT_WINDOW_KEY = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
 AUTO_COMPACT_WINDOW = "1000000"
@@ -201,11 +207,329 @@ def desktop_values(connection):
     if model is None:
         raise FelixError("The server must advertise exactly one model on its /anthropic listing.")
     result.update({"supported": True, "model_id": model,
+                   "model_entry": desktop_model_entry(model),
                    "models_url": result["anthropic_base_url"] + "/v1/models",
                    "note": "In Claude Desktop choose Developer → Configure Third-Party Inference, enter "
-                           "these values with Models left empty for discovery, and type your API Contact "
-                           "key yourself; never paste it into chat."})
+                           "these values with the model entry declaring supports1m and prefer1m (so Desktop "
+                           "uses a 1M window), and type your API Contact key yourself; never paste it into "
+                           "chat. Or run --connection NAME setup-claude-desktop to write the profile."})
     return result
+
+
+def desktop_model_entry(model):
+    return {"name": model, "labelOverride": DESKTOP_PROFILE_LABEL, "supports1m": True, "prefer1m": True}
+
+
+def claude_desktop_config_dir():
+    override = os.environ.get("CLAUDE_DESKTOP_CONFIG_DIR")
+    if override:
+        path = Path(override).expanduser().absolute()
+    elif sys.platform == "darwin":
+        path = Path.home() / "Library" / "Application Support" / "Claude-3p" / "configLibrary"
+    elif sys.platform == "win32":
+        path = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "Claude-3p" / "configLibrary"
+    else:
+        path = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "Claude-3p" / "configLibrary"
+    if path.is_symlink():
+        raise FelixError("Claude Desktop config directory must not be a symbolic link for this operation.")
+    return path
+
+
+def desktop_paths():
+    config_dir = claude_desktop_config_dir()
+    return config_dir, config_dir / "_meta.json", config_dir.parent / DESKTOP_STATE_FILE
+
+
+def desktop_profile_path(config_dir, profile_id):
+    return config_dir / (profile_id + ".json")
+
+
+def parse_desktop_json(raw, label):
+    if raw is None:
+        return None
+    try:
+        value = json.loads(raw.decode("utf-8"))
+        if not isinstance(value, dict):
+            raise ValueError()
+        return value
+    except (ValueError, UnicodeError, TypeError):
+        raise FelixError(f"Claude Desktop {label} is invalid or has incompatible contents. "
+                         "Configuration was left unchanged.") from None
+
+
+def parse_desktop_meta(raw):
+    if raw is None:
+        return {"appliedId": "", "entries": []}
+    value = parse_desktop_json(raw, "_meta.json")
+    entries = value.setdefault("entries", [])
+    if not isinstance(entries, list) or any(
+            not isinstance(item, dict) or not isinstance(item.get("id"), str)
+            or not re.fullmatch(r"[a-f0-9-]{36}", item["id"])
+            or not isinstance(item.get("name"), str) for item in entries):
+        raise FelixError("Claude Desktop _meta.json is invalid or has incompatible contents. "
+                         "Configuration was left unchanged.")
+    if not isinstance(value.setdefault("appliedId", ""), str):
+        raise FelixError("Claude Desktop _meta.json is invalid or has incompatible contents. "
+                         "Configuration was left unchanged.")
+    return value
+
+
+def desktop_empty_state():
+    return {"version": 1, "connection": None, "profile_id": None,
+            "profile_name": DESKTOP_PROFILE_NAME,
+            "profile_before": {"present": False},
+            "entry_before": {"present": False},
+            "meta_existed": False,
+            "applied_id_before": None,
+            "applied": {},
+            "applied_key_sha256": None}
+
+
+def desktop_state_document(raw):
+    if raw is None:
+        return desktop_empty_state()
+    try:
+        value = json.loads(raw)
+        if value["version"] != 1 or value.get("profile_name") != DESKTOP_PROFILE_NAME:
+            raise ValueError()
+        if value["connection"] is not None:
+            profile_name(value["connection"])
+        profile_id = value["profile_id"]
+        if value["connection"] is None:
+            if profile_id is not None:
+                raise ValueError()
+        elif not isinstance(profile_id, str) or not re.fullmatch(r"[a-f0-9-]{36}", profile_id):
+            raise ValueError()
+        for field in ("profile_before", "entry_before"):
+            item = value[field]
+            if not isinstance(item, dict) or type(item.get("present")) is not bool:
+                raise ValueError()
+            if item["present"] and not isinstance(item.get("value"), dict):
+                raise ValueError()
+        if type(value["meta_existed"]) is not bool:
+            raise ValueError()
+        if value.get("applied_id_before") is not None and not isinstance(value["applied_id_before"], str):
+            raise ValueError()
+        if not isinstance(value["applied"], dict) or "inferenceGatewayApiKey" in value["applied"]:
+            raise ValueError()
+        if value.get("applied_key_sha256") is not None and not isinstance(value["applied_key_sha256"], str):
+            raise ValueError()
+        return value
+    except (ValueError, KeyError, TypeError, FelixError):
+        raise FelixError("Felix Claude Desktop setup state is invalid. Configuration was left unchanged.") from None
+
+
+def desktop_replace_files(changes, originals):
+    written = []
+    try:
+        for path, raw in changes.items():
+            if read_local(path) != originals[path]:
+                raise FelixError("Claude Desktop configuration changed during verification. "
+                                 "Retry after the other editor finishes.")
+            if raw is None:
+                if path.is_symlink():
+                    raise FelixError("Claude Desktop setup cannot replace symbolic links.")
+                path.unlink(missing_ok=True)
+            else:
+                private_write(path, raw)
+            written.append(path)
+    except Exception:
+        rollback_failed = False
+        for path in reversed(written):
+            try:
+                if originals[path] is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    private_write(path, originals[path])
+            except Exception:
+                rollback_failed = True
+        raise FelixError("Claude Desktop setup could not finish. Check local file permissions and retry.",
+                         rollback_completed=not rollback_failed,
+                         configuration_changed=rollback_failed) from None
+
+
+def desktop_profile_matches(profile, state):
+    applied = state["applied"]
+    return (isinstance(profile, dict)
+            and set(profile) == set(applied) | {"inferenceGatewayApiKey"}
+            and all(profile.get(key) == value for key, value in applied.items())
+            and token_digest(profile.get("inferenceGatewayApiKey")) == state.get("applied_key_sha256"))
+
+
+def configure_desktop(connections, name):
+    name = profile_name(name)
+    config_dir, meta_path, state_path = desktop_paths()
+    with local_lock(connections.home, "claude-desktop:" + str(config_dir)):
+        meta_raw, state_raw = read_local(meta_path), read_local(state_path)
+        meta = parse_desktop_meta(meta_raw)
+        state = desktop_state_document(state_raw)
+        connection = connections.load(name)
+        model, use_anthropic = verify_messages(connection)
+        if not use_anthropic:
+            raise FelixError("Claude Desktop gateway needs the /anthropic mount (server 0027fbb6 or later); "
+                             "this server only offers the classic endpoint — use Claude Code setup instead. "
+                             "No configuration was changed.")
+        entries = meta["entries"]
+        if state["connection"] is not None:
+            profile_id = state["profile_id"]
+            if not isinstance(profile_id, str):
+                raise FelixError("Felix Claude Desktop setup state is invalid. Configuration was left unchanged.")
+            profile_path = desktop_profile_path(config_dir, profile_id)
+            profile_raw = read_local(profile_path)
+        else:
+            existing = next((item for item in entries if item.get("name") == DESKTOP_PROFILE_NAME), None)
+            if existing is not None:
+                profile_id = existing["id"]
+            else:
+                ids = {item["id"] for item in entries}
+                profile_id = str(uuid.uuid4())
+                while profile_id in ids:
+                    profile_id = str(uuid.uuid4())
+            profile_path = desktop_profile_path(config_dir, profile_id)
+            profile_raw = read_local(profile_path)
+            existing_profile = (parse_desktop_json(profile_raw, f"profile {profile_id}")
+                                if profile_raw is not None else None)
+            if existing_profile not in (None, {}):
+                raise FelixError("A Claude Desktop profile named 'Felix Agent' already exists without Felix "
+                                 "setup ownership. Rename or remove it in Developer → Configure Third-Party "
+                                 "Inference, then retry. Configuration was left unchanged.")
+            state["profile_before"] = ({"present": True, "value": existing_profile}
+                                       if profile_raw is not None else {"present": False})
+            state["entry_before"] = ({"present": True, "value": dict(existing)}
+                                     if existing is not None else {"present": False})
+            state["meta_existed"] = meta_raw is not None
+            state["applied_id_before"] = meta.get("appliedId") if meta_raw is not None else None
+        base_url = anthropic_base_url(connection, True)
+        profile = {
+            "inferenceProvider": "gateway",
+            "inferenceCredentialKind": "static",
+            "inferenceGatewayBaseUrl": base_url,
+            "inferenceGatewayAuthScheme": "bearer",
+            "inferenceGatewayApiKey": connection["api_key"],
+            "inferenceModels": [desktop_model_entry(model)],
+        }
+        applied = {key: value for key, value in profile.items() if key != "inferenceGatewayApiKey"}
+        existing_entry = next((item for item in entries if item.get("id") == profile_id), None)
+        if existing_entry is None:
+            entries.append({"id": profile_id, "name": DESKTOP_PROFILE_NAME})
+        else:
+            existing_entry["name"] = DESKTOP_PROFILE_NAME
+        meta["appliedId"] = profile_id
+        state["connection"] = name
+        state["profile_id"] = profile_id
+        state["profile_name"] = DESKTOP_PROFILE_NAME
+        state["applied"] = applied
+        state["applied_key_sha256"] = token_digest(connection["api_key"])
+        profile_bytes = (json.dumps(profile, indent=2) + "\n").encode()
+        meta_bytes = (json.dumps(meta, indent=2) + "\n").encode()
+        state_bytes = (json.dumps(state, indent=2) + "\n").encode()
+        if connections.load(name) != connection:
+            raise FelixError("The saved Felix connection changed during verification. Run setup again.")
+        if (read_local(meta_path) != meta_raw or read_local(state_path) != state_raw
+                or read_local(profile_path) != profile_raw):
+            raise FelixError("Claude Desktop configuration changed during verification. "
+                             "Retry without another editor.")
+        desktop_replace_files({profile_path: profile_bytes, meta_path: meta_bytes, state_path: state_bytes},
+                              {profile_path: profile_raw, meta_path: meta_raw, state_path: state_raw})
+    note = ("Quit and reopen Claude Desktop after setup to load the Felix Agent profile. Setup verified "
+            "the /anthropic model listing and a no-work count_tokens probe without running a model turn; "
+            "the profile declares a 1M context window (supports1m/prefer1m), so Desktop no longer assumes "
+            "200K. Live turns require server bbe8a9b2 (#618) or later. The saved API Contact key is copied "
+            "into the private Claude Desktop profile file; revert-claude-desktop restores prior configuration.")
+    return {"connection": name, "profile_id": profile_id, "profile_name": DESKTOP_PROFILE_NAME,
+            "model": model, "base_url": base_url, "profile_path": str(profile_path),
+            "config_path": str(config_dir), "active": True,
+            "credential_source": "native", "credential_copied_to_private_config": True,
+            "restart_claude_desktop": True, "note": note}
+
+
+def desktop_status(name=None):
+    config_dir, meta_path, state_path = desktop_paths()
+    meta = parse_desktop_meta(read_local(meta_path))
+    state = desktop_state_document(read_local(state_path))
+    selected = state["connection"]
+    matches = selected is not None and (name is None or profile_name(name) == selected)
+    profile_id = state["profile_id"]
+    profile_path = desktop_profile_path(config_dir, profile_id) if profile_id else None
+    profile_raw = read_local(profile_path) if profile_path is not None else None
+    profile = parse_desktop_json(profile_raw, f"profile {profile_id}") if profile_raw is not None else None
+    entry_present = profile_id is not None and any(item.get("id") == profile_id for item in meta["entries"])
+    configured = bool(matches and entry_present and profile is not None)
+    active = bool(configured and meta.get("appliedId") == profile_id
+                  and desktop_profile_matches(profile, state))
+    models = profile.get("inferenceModels") if configured else None
+    model = (models[0].get("name") if isinstance(models, list) and models
+             and isinstance(models[0], dict) else None)
+    return {"connection": selected if matches else None,
+            "profile_id": profile_id if matches else None,
+            "profile_name": state["profile_name"] if matches else None,
+            "configured": configured, "active": active,
+            "base_url": profile.get("inferenceGatewayBaseUrl") if configured else None,
+            "model": model if configured else None,
+            "credential_in_config": bool(profile.get("inferenceGatewayApiKey")) if configured else False,
+            "config_path": str(config_dir),
+            "profile_path": str(profile_path) if profile_path is not None and matches else None}
+
+
+def revert_desktop(connections, name):
+    name = profile_name(name)
+    config_dir, meta_path, state_path = desktop_paths()
+    with local_lock(connections.home, "claude-desktop:" + str(config_dir)):
+        meta_raw, state_raw = read_local(meta_path), read_local(state_path)
+        state = desktop_state_document(state_raw)
+        if state["connection"] != name:
+            return {"connection": name, "reverted": False, "credential_removed": False}
+        meta = parse_desktop_meta(meta_raw)
+        profile_id = state["profile_id"]
+        profile_path = desktop_profile_path(config_dir, profile_id)
+        profile_raw = read_local(profile_path)
+        profile = parse_desktop_json(profile_raw, f"profile {profile_id}") if profile_raw is not None else None
+        if profile is not None and not desktop_profile_matches(profile, state):
+            return {"connection": name, "reverted": False, "retained_custom_profile": True,
+                    "profile_path": str(profile_path), "credential_removed": False}
+        entries = meta["entries"]
+        if state["entry_before"]["present"]:
+            before_entry = dict(state["entry_before"]["value"])
+            restored_entries, replaced = [], False
+            for item in entries:
+                if item.get("id") == profile_id:
+                    if not replaced:
+                        restored_entries.append(before_entry)
+                        replaced = True
+                else:
+                    restored_entries.append(item)
+            if not replaced:
+                restored_entries.append(before_entry)
+            entries = restored_entries
+        else:
+            entries = [item for item in entries if item.get("id") != profile_id]
+        meta["entries"] = entries
+        if state["meta_existed"]:
+            old = state.get("applied_id_before")
+            ids = {item["id"] for item in entries}
+            if isinstance(old, str) and (old in ids or old == ""):
+                meta["appliedId"] = old
+            elif entries:
+                meta["appliedId"] = entries[0]["id"]
+            else:
+                meta["appliedId"] = ""
+            meta_bytes = (json.dumps(meta, indent=2) + "\n").encode()
+        elif entries:
+            meta["appliedId"] = entries[0]["id"]
+            meta_bytes = (json.dumps(meta, indent=2) + "\n").encode()
+        else:
+            meta_bytes = None
+        profile_bytes = None
+        if state["profile_before"]["present"]:
+            profile_bytes = (json.dumps(state["profile_before"]["value"], indent=2) + "\n").encode()
+        state_bytes = (json.dumps(desktop_empty_state(), indent=2) + "\n").encode()
+        desktop_replace_files({profile_path: profile_bytes, meta_path: meta_bytes, state_path: state_bytes},
+                              {profile_path: profile_raw, meta_path: meta_raw, state_path: state_raw})
+    return {"connection": name, "reverted": True,
+            "restored_profile": bool(state["profile_before"]["present"]),
+            "profile_removed": not state["profile_before"]["present"],
+            "restored_meta_entry": bool(state["entry_before"]["present"]),
+            "credential_removed": False, "restart_claude_desktop": True}
 
 
 def configure(connections, name):
