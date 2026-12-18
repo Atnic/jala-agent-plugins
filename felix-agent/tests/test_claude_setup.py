@@ -279,6 +279,9 @@ class ClaudeSetupTests(fixtures.StateCase):
         other_id = "a8688b3b-4eb7-4621-87b8-b7112ce7db57"
         other_profile = {"inferenceProvider": "gateway", "inferenceGatewayBaseUrl": "https://other.example"}
         self.desktop.mkdir(parents=True)
+        app_config_path = self.desktop.parent / "claude_desktop_config.json"
+        original_app_config = {"deploymentMode": "1p", "preferences": {"keep": True}}
+        app_config_path.write_text(json.dumps(original_app_config, indent=2) + "\n")
         (self.desktop / (other_id + ".json")).write_text(json.dumps(other_profile) + "\n")
         original_meta = self.desktop_meta([{"id": other_id, "name": "Other"}], other_id)
         with patch("claude_setup.Client.request", side_effect=self.anthropic_request):
@@ -305,6 +308,8 @@ class ClaudeSetupTests(fixtures.StateCase):
         self.assertEqual(meta["appliedId"], profile_id)
         self.assertEqual(meta["entries"], [{"id": other_id, "name": "Other"},
                                             {"id": profile_id, "name": "Felix"}])
+        self.assertEqual(json.loads(app_config_path.read_text()),
+                         {"deploymentMode": "3p", "preferences": {"keep": True}})
         self.assertEqual(json.loads((self.desktop / (other_id + ".json")).read_text()), other_profile)
         self.assertNotIn(fixtures.TEST_KEY, json.dumps(result))
         state = json.loads((self.desktop.parent / claude_setup.DESKTOP_STATE_FILE).read_text())
@@ -321,14 +326,17 @@ class ClaudeSetupTests(fixtures.StateCase):
         self.assertTrue(status["configured"])
         self.assertTrue(status["active"])
         self.assertTrue(status["credential_in_config"])
+        self.assertEqual(status["deployment_mode"], "3p")
         self.assertNotIn(fixtures.TEST_KEY, json.dumps(status))
         reverted = claude_setup.revert_desktop(self.store, "two")
         self.assertTrue(reverted["reverted"])
         self.assertTrue(reverted["profile_removed"])
         self.assertFalse(reverted["restored_profile"])
         self.assertFalse(reverted["restored_meta_entry"])
+        self.assertTrue(reverted["restored_deployment_mode"])
         self.assertFalse(profile_path.exists())
         self.assertEqual(json.loads((self.desktop / "_meta.json").read_text()), original_meta)
+        self.assertEqual(json.loads(app_config_path.read_text()), original_app_config)
         self.assertTrue((self.desktop / (other_id + ".json")).exists())
         self.assertFalse(claude_setup.desktop_status()["configured"])
         self.assertFalse(claude_setup.revert_desktop(self.store, "two")["reverted"])
@@ -350,12 +358,15 @@ class ClaudeSetupTests(fixtures.StateCase):
         self.assertEqual(meta["entries"], [{"id": other_id, "name": "Other"},
                                             {"id": felix_id, "name": "Felix"}])
         self.assertEqual(json.loads((self.desktop / (felix_id + ".json")).read_text())["inferenceModels"][0]["supports1m"], True)
+        app_config_path = self.desktop.parent / "claude_desktop_config.json"
+        self.assertEqual(json.loads(app_config_path.read_text()), {"deploymentMode": "3p"})
         reverted = claude_setup.revert_desktop(self.store, "one")
         self.assertTrue(reverted["reverted"])
         self.assertTrue(reverted["restored_profile"])
         self.assertTrue(reverted["restored_meta_entry"])
         self.assertEqual(json.loads((self.desktop / (felix_id + ".json")).read_text()), {})
         self.assertEqual(json.loads((self.desktop / "_meta.json").read_text()), original_meta)
+        self.assertFalse(app_config_path.exists())
 
     def test_desktop_setup_switches_connection_and_revert_restores_absent_meta(self):
         with patch("claude_setup.Client.request", side_effect=self.anthropic_request):
@@ -404,6 +415,34 @@ class ClaudeSetupTests(fixtures.StateCase):
         self.assertEqual(profile_path.read_text(), before)
         self.assertFalse(claude_setup.desktop_status()["active"])
 
+    def test_desktop_status_and_revert_accept_desktop_sealed_key(self):
+        with patch("claude_setup.Client.request", side_effect=self.anthropic_request):
+            result = claude_setup.configure_desktop(self.store, "one")
+        profile_path = self.desktop / (result["profile_id"] + ".json")
+        profile = json.loads(profile_path.read_text())
+        profile["inferenceGatewayApiKey"] = "__sealed__:v1:app-encrypted-value"
+        profile_path.write_text(json.dumps(profile, indent=2) + "\n")
+        status = claude_setup.desktop_status()
+        self.assertTrue(status["configured"])
+        self.assertTrue(status["active"])
+        self.assertTrue(status["credential_in_config"])
+        reverted = claude_setup.revert_desktop(self.store, "one")
+        self.assertTrue(reverted["reverted"])
+        self.assertTrue(reverted["profile_removed"])
+        self.assertFalse(profile_path.exists())
+
+    def test_desktop_status_inactive_when_app_config_opens_default_mode(self):
+        with patch("claude_setup.Client.request", side_effect=self.anthropic_request):
+            claude_setup.configure_desktop(self.store, "one")
+        app_config_path = self.desktop.parent / "claude_desktop_config.json"
+        app_config = json.loads(app_config_path.read_text())
+        app_config["deploymentMode"] = "1p"
+        app_config_path.write_text(json.dumps(app_config, indent=2) + "\n")
+        status = claude_setup.desktop_status()
+        self.assertTrue(status["configured"])
+        self.assertFalse(status["active"])
+        self.assertEqual(status["deployment_mode"], "1p")
+
     def test_desktop_setup_uses_advertised_agent_name(self):
         def named_request(name, **kwargs):
             self.calls.append((name, kwargs))
@@ -425,7 +464,7 @@ class ClaudeSetupTests(fixtures.StateCase):
         self.assertEqual(profile["inferenceModels"][0]["labelOverride"], "Jali")
         meta = json.loads((self.desktop / "_meta.json").read_text())
         self.assertIn({"id": result["profile_id"], "name": "Jali"}, meta["entries"])
-        self.assertIn("load the Jali profile", result["note"])
+        self.assertIn("with the Jali profile applied", result["note"])
         self.assertEqual(claude_setup.desktop_status()["profile_name"], "Jali")
 
 
