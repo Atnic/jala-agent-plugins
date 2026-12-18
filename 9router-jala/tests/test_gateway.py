@@ -265,6 +265,9 @@ model = "keep this table value"
         model = next(item for item in catalog["models"] if item["slug"] == "9router-jala")
         self.assertIs(model["supports_search_tool"], True)
         self.assertTrue(all(item.get("supports_search_tool") is True for item in catalog["models"]))
+        self.assertEqual(model["context_window"], 1000000)
+        self.assertEqual(model["effective_context_window_percent"], 90)
+        self.assertTrue(all(item.get("context_window") and item.get("effective_context_window_percent") for item in catalog["models"]))
         self.assertNotIn("GPT-", model["description"])
         self.assertEqual(config_path.stat().st_mode & 0o777, 0o600)
         self.assertEqual(Path(parsed["model_catalog_json"]).stat().st_mode & 0o777, 0o600)
@@ -278,9 +281,11 @@ model = "keep this table value"
         catalog = json.loads(bundled_asset.read_text())
         template = catalog["models"][0]
         template.pop("supports_search_tool", None)
+        template.pop("context_window", None)
+        template.pop("effective_context_window_percent", None)
         added = {**template, "slug": "9router-new-model"}
         added.pop("supports_search_tool", None)
-        disabled = {**template, "slug": "9router-disabled-model", "supports_search_tool": False}
+        disabled = {**template, "slug": "9router-disabled-model", "supports_search_tool": False, "context_window": 128000}
         catalog["models"] = [template, added, disabled]
         asset.write_text(json.dumps(catalog))
         root = Path(self.temporary.name) / "codex-home"
@@ -292,6 +297,12 @@ model = "keep this table value"
         installed = json.loads(Path(parsed["model_catalog_json"]).read_text())
         self.assertEqual({item["slug"] for item in installed["models"]}, {"9router-jala", "9router-new-model", "9router-disabled-model"})
         self.assertTrue(all(item.get("supports_search_tool") is True for item in installed["models"]))
+        by_slug = {item["slug"]: item for item in installed["models"]}
+        self.assertEqual(by_slug["9router-jala"]["context_window"], 1000000)
+        self.assertEqual(by_slug["9router-new-model"]["context_window"], 1000000)
+        self.assertEqual(by_slug["9router-new-model"]["effective_context_window_percent"], 90)
+        self.assertEqual(by_slug["9router-disabled-model"]["context_window"], 128000)
+        self.assertEqual(by_slug["9router-disabled-model"]["effective_context_window_percent"], 90)
 
     def test_codex_web_setup_configures_provider_after_key_verification(self):
         root = Path(self.temporary.name) / "codex-home"

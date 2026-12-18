@@ -39,6 +39,10 @@ GATEWAY = "https://9router.jala.tech"
 KEYRING_SERVICE = "tech.jala.9router"
 KEYRING_ACCOUNT = "api-key"
 CODEX_PROVIDER = "9router-jala"
+# Default Codex client context budget for catalog entries that do not
+# define their own; an explicit per-model value is kept instead.
+CODEX_CONTEXT_WINDOW = 1000000
+CODEX_CONTEXT_WINDOW_EFFECTIVE_PERCENT = 90
 CODEX_SETUP_VALUES = {
     "model": CODEX_PROVIDER,
     "model_provider": CODEX_PROVIDER,
@@ -255,6 +259,10 @@ def prepare_codex_config(key):
         for item in catalog.get("models", []):
             if isinstance(item, dict):
                 item["supports_search_tool"] = True
+                # Entries added later that omit context fields get the
+                # defined default; an explicit value is kept.
+                item.setdefault("context_window", CODEX_CONTEXT_WINDOW)
+                item.setdefault("effective_context_window_percent", CODEX_CONTEXT_WINDOW_EFFECTIVE_PERCENT)
     except (OSError, ValueError, TypeError):
         raise ValueError("The bundled Codex model catalog is missing or invalid.") from None
     catalog_text = json.dumps(catalog, ensure_ascii=True, indent=2) + "\n"
