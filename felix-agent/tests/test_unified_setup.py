@@ -112,6 +112,11 @@ class UnifiedSetupTests(fixtures.StateCase):
                 server.shutdown()
                 thread.join(timeout=2)
 
+    def test_setup_client_parser_accepts_claude(self):
+        from manage import parser
+        parsed = parser().parse_args(['setup-client', '--client', 'claude'])
+        self.assertEqual(parsed.client, 'claude')
+
     def test_cli_explicit_connection_and_options(self):
         with patch('manage.Connections', return_value=self.store), patch('manage.importlib.util.find_spec', return_value=object()), patch('sys.stdout', io.StringIO()):
             with patch('unified_setup.setup_web', return_value={'client': 'codex'}) as setup:
