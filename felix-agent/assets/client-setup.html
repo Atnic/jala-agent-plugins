@@ -67,7 +67,9 @@
       if (!response.ok) throw new Error(result.error || 'Client setup could not be completed.');
       heading.textContent = 'Client ready';
       status.dataset.state = 'success';
-      status.textContent = result.client === 'codex' ? 'Restart Codex and start a new chat.' : 'Ready. Return to OpenCode to start.';
+      status.textContent = result.client === 'codex' ? 'Restart Codex and start a new chat.'
+        : result.client === 'claude' ? 'Restart Claude Code and start a new session.'
+        : 'Ready. Return to OpenCode to start.';
       if (result.profiles_with_overrides?.length) {
         status.textContent += ' Profiles may override this setup: ' + result.profiles_with_overrides.join(', ') + '.';
       }
