@@ -17,14 +17,11 @@ STATE_FILE = "felix-agent-claude.json"
 TOKEN_KEY = "ANTHROPIC_AUTH_TOKEN"
 AUTO_COMPACT_WINDOW_KEY = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
 AUTO_COMPACT_WINDOW = "1000000"
-LEGACY_COMPACT_KEY = "DISABLE_AUTO_COMPACT"
 ENV_KEYS = ("ANTHROPIC_BASE_URL", TOKEN_KEY, "ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL",
-            AUTO_COMPACT_WINDOW_KEY, LEGACY_COMPACT_KEY)
+            AUTO_COMPACT_WINDOW_KEY)
 # Non-secret env values whose prior state revert restores. The auth token is
 # never persisted in state (mirroring codex_setup's SETTINGS exclusion): revert
-# removes the applied token instead of restoring a previous one. The legacy
-# DISABLE_AUTO_COMPACT key stays accepted in state version 1 so setups written
-# by plugin 0.6.1 can migrate cleanly.
+# removes the applied token instead of restoring a previous one.
 VALUE_KEYS = tuple(key for key in ENV_KEYS if key != TOKEN_KEY)
 
 
@@ -41,7 +38,7 @@ def settings_path():
 
 def empty_state():
     return {"version": 1, "connection": None, "before": {}, "applied": {},
-            "applied_token_sha256": None, "env_before_present": False, "retired": []}
+            "applied_token_sha256": None, "env_before_present": False}
 
 
 def token_digest(value):
@@ -73,10 +70,6 @@ def state_document(raw):
                 raise ValueError()
         if any(not isinstance(item, str) for item in value["applied"].values()):
             raise ValueError()
-        retired = value.get("retired", [])
-        if not isinstance(retired, list) or any(key not in VALUE_KEYS for key in retired):
-            raise ValueError()
-        value["retired"] = retired
         return value
     except (ValueError, KeyError, TypeError, FelixError):
         raise FelixError("Felix Claude Code setup state is invalid. Configuration was left unchanged.") from None
@@ -230,32 +223,19 @@ def configure(connections, name):
                    "ANTHROPIC_MODEL": model,
                    "ANTHROPIC_SMALL_FAST_MODEL": model,
                    AUTO_COMPACT_WINDOW_KEY: AUTO_COMPACT_WINDOW}
-        legacy_applied = is_applied_value(LEGACY_COMPACT_KEY, env, state)
-        # Keys this setup removed during migration, kept so revert can restore
-        # their pre-first-setup value.
-        retired = [key for key in state.get("retired", [])
-                   if key != LEGACY_COMPACT_KEY or LEGACY_COMPACT_KEY not in env]
         if state["connection"] is None:
             state["before"] = {key: ({"present": True, "value": env[key]} if key in env else {"present": False})
                                for key in VALUE_KEYS}
             state["env_before_present"] = doc.get(("env",)) is not MISSING
-            retired = []
         else:
             for key in VALUE_KEYS:
-                if key == LEGACY_COMPACT_KEY and LEGACY_COMPACT_KEY in state.get("retired", []) and key not in env:
-                    continue
                 current = {"present": True, "value": env[key]} if key in env else {"present": False}
                 if not is_applied_value(key, env, state) and current != state["before"].get(key):
                     state["before"][key] = current
-            if legacy_applied and LEGACY_COMPACT_KEY not in retired:
-                retired.append(LEGACY_COMPACT_KEY)
         for key, value in applied.items():
             doc = doc.edit(("env", key), value)
-        if legacy_applied:
-            doc = doc.edit(("env", LEGACY_COMPACT_KEY))
         doc = doc.edit(("env", "ANTHROPIC_AUTH_TOKEN"), connection["api_key"])
         state["connection"], state["applied"] = name, applied
-        state["retired"] = retired
         state["applied_token_sha256"] = token_digest(connection["api_key"])
         if connections.load(name) != connection:
             raise FelixError("The saved Felix connection changed during verification. Run setup again.")
@@ -313,11 +293,6 @@ def revert(connections, name):
                 previous = state["before"].get(key, {"present": False}) if key != TOKEN_KEY else {"present": False}
                 doc = doc.edit(("env", key), previous["value"]) if previous["present"] else doc.edit(("env", key))
                 restored.append(key)
-            elif key == LEGACY_COMPACT_KEY and key in state.get("retired", []) and key not in env:
-                previous = state["before"].get(key, {"present": False})
-                if previous["present"]:
-                    doc = doc.edit(("env", key), previous["value"])
-                    restored.append(key)
             elif key in env:
                 retained.append(key)
         env_now = doc.get(("env",))
