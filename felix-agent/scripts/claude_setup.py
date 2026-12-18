@@ -175,7 +175,10 @@ def configure(connections, name):
             "restart_claude_code": True,
             "note": "Start a new Claude Code session after switching instances. Setup verified agent discovery "
                     "and the Messages route without running a model turn; small/fast calls use the same "
-                    "configured model, which Felix requires on every Messages request."}
+                    "configured model, which Felix requires on every Messages request. Known limitation: "
+                    "current Claude Code sends a system-role message inside messages[] that Felix rejects "
+                    "with 400 today, so live Claude Code turns fail until the server folds system-role "
+                    "messages in (frdteknikelektro/felix-agent#617)."}
 
 
 def status(name=None):
