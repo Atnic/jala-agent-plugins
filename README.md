@@ -63,7 +63,7 @@ See [`crisp-jala/README.md`](crisp-jala/README.md) for setup and local installat
 
 ### `felix-agent`
 
-Set up and manage local deployments and custom skills, communicate with named local/remote instances through the Agents, Messages, and Responses APIs, or select a saved connection as the Codex, OpenCode, or Claude Code provider. Provider setup prompts: “Setup Felix Codex”, “Setup Felix OpenCode”, “Setup Felix Claude”, bare “Setup Felix” (detected harness), and “Revert Setup Felix …” counterparts. Claude Code live turns require a server at `bbe8a9b2` (Messages system-role acceptance) or later. API and client setup use Python 3.9+, local browser forms, and the OS credential store; local deployment management also requires Git and Docker Compose v2. See [setup and API access](felix-agent/README.md).
+Set up and manage deployments and custom skills, communicate with named local/remote instances through the Agents, Messages, and Responses APIs, or select a saved connection as the Codex, OpenCode, or Claude Code provider. Provider setup prompts: “Setup Felix Codex”, “Setup Felix OpenCode”, “Setup Felix Claude”, bare “Setup Felix” (detected harness), and “Revert Setup Felix …” counterparts. Claude Code live turns require a server at `bbe8a9b2` (Messages system-role acceptance) or later. API and client setup use Python 3.9+, local browser forms, and the OS credential store; local deployment management also requires Git and Docker Compose v2. See [setup and API access](felix-agent/README.md).
 
 ### `figma-ui`
 
