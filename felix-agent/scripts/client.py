@@ -23,6 +23,9 @@ class Operation:
     method: str
     path: str
     kind: str = "json"
+    # "v1" routes under the connection's /v1 base; "anthropic" routes under
+    # the /anthropic/v1 alias mount for Anthropic-format clients.
+    mount: str = "v1"
 
 
 OPERATIONS = {
@@ -65,10 +68,15 @@ OPERATIONS = {
     "responses.get": Operation("GET", "/responses/{response_id}"),
     "responses.cancel": Operation("POST", "/responses/{response_id}/cancel"),
     "responses.delete": Operation("DELETE", "/responses/{response_id}"),
+    "anthropic.models.list": Operation("GET", "/models", mount="anthropic"),
+    "anthropic.messages.create": Operation("POST", "/messages", mount="anthropic"),
+    "anthropic.messages.create-stream": Operation("POST", "/messages", "sse", mount="anthropic"),
+    "anthropic.count_tokens": Operation("POST", "/messages/count_tokens", mount="anthropic"),
 }
 
 # Operations whose replays the server deduplicates under an Idempotency-Key.
-IDEMPOTENT_CREATES = {"messages.create", "messages.create-stream", "responses.create", "responses.create-stream"}
+IDEMPOTENT_CREATES = {"messages.create", "messages.create-stream", "responses.create", "responses.create-stream",
+                      "anthropic.messages.create", "anthropic.messages.create-stream"}
 
 
 def is_durable_stream(name):
@@ -131,7 +139,7 @@ class Client:
                 raise FelixError("JSON body exceeds the client limit of 16 MiB.")
             headers["Content-Type"] = "application/json"
         stream = operation.kind in ("events", "sse") or (
-            name in ("sessions.create", "messages.create", "responses.create")
+            name in ("sessions.create", "messages.create", "responses.create", "anthropic.messages.create")
             and isinstance(body, dict) and body.get("stream") is True)
         if output is not None and operation.kind != "download":
             raise FelixError("--output is supported only for content downloads.")
@@ -141,7 +149,11 @@ class Client:
             raise FelixError("Stream duration must be greater than 0 and at most 300 seconds.")
         if stream:
             headers["Accept"] = "text/event-stream"
-        path = self.base.path + route
+        if operation.mount == "anthropic":
+            root = self.base.path[:-3] if self.base.path.endswith("/v1") else self.base.path
+            path = root + "/anthropic/v1" + route
+        else:
+            path = self.base.path + route
         if query:
             path += "?" + urlencode(query)
         connection_class = http.client.HTTPSConnection if self.base.scheme == "https" else http.client.HTTPConnection

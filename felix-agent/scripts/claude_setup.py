@@ -105,38 +105,104 @@ def current_env(doc):
     return {} if env is MISSING else {key: value for key, value in env.items() if isinstance(value, str)}
 
 
-def verify_messages(connection):
-    """Return the Owner-configured model after proving this instance serves Messages.
+def valid_model_id(value):
+    return (isinstance(value, str) and bool(value.strip()) and len(value) <= 256
+            and not any(ord(c) < 33 or ord(c) == 127 for c in value))
+
+
+def probe_count_tokens(client, operation, model):
+    """Prove a Messages route with a no-work probe.
 
     ``count_tokens`` admits no turn and stores nothing, and today always answers
     400 unsupported on a Messages-capable instance — exactly the evidence needed
-    without running model work during setup.
+    without running model work during setup. Only that Anthropic-envelope answer
+    proves the route with the right model; any other 400 must not pass setup.
     """
-    client = Client(connection)
-    agent = client.request("agents.get", params={"agent_id": "agent_felix"})
-    model = agent.get("model") if isinstance(agent, dict) else None
-    if not isinstance(model, str) or not model.strip() or len(model) > 256 or any(ord(c) < 33 or ord(c) == 127 for c in model):
-        raise FelixError("Felix did not report a configured model. No configuration was changed.")
     try:
-        client.request("messages.count_tokens",
-                       body={"model": model, "messages": [{"role": "user", "content": "ping"}]})
+        client.request(operation, body={"model": model, "messages": [{"role": "user", "content": "ping"}]})
     except FelixError as error:
         status = error.details.get("status")
-        # Only the Anthropic-envelope unsupported answer proves this is the Messages route
-        # with the right model; any other 400 (validation, gateway) must not pass setup.
         if status == 400 and error.details.get("error_type") == "invalid_request_error":
-            return model
+            return
         if status == 404:
-            raise FelixError("This Felix instance does not expose the Anthropic Messages API. "
-                             "Upgrade Felix, then run setup again. No configuration was changed.") from None
-        raise FelixError("Could not verify the Felix Messages API for this connection. No configuration was changed.",
-                         status=status, operation="messages.count_tokens") from None
-    return model
+            raise FelixError("This server instance does not expose the Anthropic Messages API. "
+                             "Upgrade the server, then run setup again. No configuration was changed.") from None
+        raise FelixError("Could not verify the Messages API for this connection. No configuration was changed.",
+                         status=status, operation=operation) from None
 
 
-def anthropic_base_url(connection):
+def advertised_model(listing):
+    data = listing.get("data") if isinstance(listing, dict) else None
+    if not isinstance(data, list) or not all(isinstance(item, dict) for item in data):
+        return None
+    ids = [item.get("id") for item in data]
+    return ids[0] if len(ids) == 1 and valid_model_id(ids[0]) else None
+
+
+def verify_messages(connection):
+    """Return (model_id, use_anthropic_mount) after proving this instance serves Messages.
+
+    Servers with the /anthropic mount advertise one stable model ID
+    (``claude-felix``); older servers fall back to the configured model from
+    agent discovery on the classic endpoint.
+    """
+    client = Client(connection)
+    try:
+        listing = client.request("anthropic.models.list")
+    except FelixError as error:
+        if error.details.get("status") != 404:
+            raise FelixError("Could not verify the server's model listing for this connection. "
+                             "No configuration was changed.",
+                             status=error.details.get("status"), operation="anthropic.models.list") from None
+        agent = client.request("agents.get", params={"agent_id": "agent_felix"})
+        model = agent.get("model") if isinstance(agent, dict) else None
+        if not valid_model_id(model):
+            raise FelixError("The server did not report a configured model. No configuration was changed.")
+        probe_count_tokens(client, "messages.count_tokens", model)
+        return model, False
+    model = advertised_model(listing)
+    if model is None:
+        raise FelixError("The server must advertise exactly one model on its /anthropic listing. "
+                         "No configuration was changed.")
+    probe_count_tokens(client, "anthropic.count_tokens", model)
+    return model, True
+
+
+def anthropic_base_url(connection, use_anthropic=False):
     value = normalize_url(connection["base_url"])
-    return value[:-3] if value.endswith("/v1") else value
+    root = value[:-3] if value.endswith("/v1") else value
+    return root + "/anthropic" if use_anthropic else root
+
+
+def desktop_values(connection):
+    """Non-secret Claude Desktop gateway values for one saved connection."""
+    client = Client(connection)
+    result = {"provider": "Gateway", "auth_scheme": "Bearer",
+              "anthropic_base_url": anthropic_base_url(connection, True)}
+    try:
+        listing = client.request("anthropic.models.list")
+    except FelixError as error:
+        if error.details.get("status") != 404:
+            raise FelixError("Could not verify the server's model listing for this connection.",
+                             status=error.details.get("status"), operation="anthropic.models.list") from None
+        agent = client.request("agents.get", params={"agent_id": "agent_felix"})
+        model = agent.get("model") if isinstance(agent, dict) else None
+        result.update({"supported": False, "model_id": model if valid_model_id(model) else None,
+                       "legacy_base_url": anthropic_base_url(connection),
+                       "server_requirement": "Claude Desktop gateway needs the /anthropic mount "
+                                             "(server 0027fbb6 or later); this server only offers the "
+                                             "classic endpoint — use Claude Code setup instead.",
+                       "note": "Enter your API Contact key yourself in Claude Desktop; never paste it into chat."})
+        return result
+    model = advertised_model(listing)
+    if model is None:
+        raise FelixError("The server must advertise exactly one model on its /anthropic listing.")
+    result.update({"supported": True, "model_id": model,
+                   "models_url": result["anthropic_base_url"] + "/v1/models",
+                   "note": "In Claude Desktop choose Developer → Configure Third-Party Inference, enter "
+                           "these values with Models left empty for discovery, and type your API Contact "
+                           "key yourself; never paste it into chat."})
+    return result
 
 
 def configure(connections, name):
@@ -146,8 +212,8 @@ def configure(connections, name):
         raw, state_raw, doc, state = read_documents()
         env = current_env(doc)
         connection = connections.load(name)
-        model = verify_messages(connection)
-        applied = {"ANTHROPIC_BASE_URL": anthropic_base_url(connection),
+        model, use_anthropic = verify_messages(connection)
+        applied = {"ANTHROPIC_BASE_URL": anthropic_base_url(connection, use_anthropic),
                    "ANTHROPIC_MODEL": model,
                    "ANTHROPIC_SMALL_FAST_MODEL": model}
         if state["connection"] is None:
@@ -169,15 +235,20 @@ def configure(connections, name):
         if read_local(settings_path()) != raw or read_local(home / STATE_FILE) != state_raw:
             raise FelixError("Claude Code configuration changed during verification. Retry without another editor.")
         commit(doc, state, raw, state_raw)
+    if use_anthropic:
+        note = ("Start a new Claude Code session after switching instances. Setup verified the /anthropic "
+                "model listing and a no-work count_tokens probe without running a model turn; the advertised "
+                "model ID is stable across server model changes. Live turns require server bbe8a9b2 (#618) "
+                "or later for system-role acceptance (included in every server with the /anthropic mount).")
+    else:
+        note = ("Start a new Claude Code session after switching instances. This older server has no "
+                "/anthropic mount: configured the classic endpoint with the configured model from agent "
+                "discovery. Rerun setup after upgrading the server to 0027fbb6 or later to switch to the "
+                "stable model ID. Live turns require server bbe8a9b2 (#618) or later for system-role acceptance.")
     return {"connection": name, "model": model, "base_url": applied["ANTHROPIC_BASE_URL"],
             "config_path": str(settings_path()), "active": True,
             "credential_source": "native", "credential_copied_to_private_config": True,
-            "restart_claude_code": True,
-            "note": "Start a new Claude Code session after switching instances. Setup verified agent discovery "
-                    "and the Messages route without running a model turn; small/fast calls use the same "
-                    "configured model, which the server requires on every Messages request. Live Claude Code "
-                    "turns require server bbe8a9b2 (#618) or later, which folds Claude Code's system-role "
-                    "messages into the system channel; older instances reject them with 400."}
+            "restart_claude_code": True, "note": note}
 
 
 def status(name=None):

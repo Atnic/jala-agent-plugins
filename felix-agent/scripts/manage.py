@@ -49,6 +49,7 @@ def parser():
     claude = commands.add_parser("setup-claude", help="Open shared client setup with Claude Code preselected, or apply a saved connection")
     claude.add_argument("--reuse-saved-key", action="store_true", help="Apply --connection directly without opening the chooser")
     commands.add_parser("claude-status", help="Inspect the saved Felix Claude Code setup without exposing keys")
+    commands.add_parser("claude-desktop-values", help="Print non-secret Claude Desktop gateway values for a saved connection")
     commands.add_parser("revert-claude", help="Remove the Felix Messages endpoint from Claude Code settings")
     detected = commands.add_parser("setup-detected", help="Configure the detected harness (Codex, OpenCode, or Claude Code) to use Felix")
     detected.add_argument("--client", choices=["auto", "codex", "opencode", "claude"], default="auto",
@@ -123,7 +124,9 @@ def _detected_client(requested="auto"):
 
 def run(args, connections, saved_connection=None):
     if args.command == "operations":
-        return {name: {"method": op.method, "path": "/v1" + op.path, "kind": op.kind} for name, op in OPERATIONS.items()}
+        return {name: {"method": op.method,
+                       "path": ("/anthropic/v1" if op.mount == "anthropic" else "/v1") + op.path,
+                       "kind": op.kind} for name, op in OPERATIONS.items()}
     if args.command == "connections" and args.action == "list":
         return {"connections": connections.list(), "note": "Saved verification is historical; use status --check for current access."}
     if args.command == "setup-client":
@@ -141,6 +144,12 @@ def run(args, connections, saved_connection=None):
     if args.command == "claude-status":
         from claude_setup import status
         return status(args.connection)
+    if args.command == "claude-desktop-values":
+        if not args.connection:
+            raise FelixError("Choose an explicit --connection NAME.")
+        from claude_setup import desktop_values
+        value = saved_connection if saved_connection is not None else connections.load(args.connection)
+        return {"connection": args.connection, **desktop_values(value)}
     if args.command == "revert-claude":
         if not args.connection:
             raise FelixError("Choose an explicit --connection NAME.")

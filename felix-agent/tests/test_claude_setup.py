@@ -26,7 +26,11 @@ class ClaudeSetupTests(fixtures.StateCase):
         self.calls = []
 
         def fake_request(name, **kwargs):
+            # Default: older server without the /anthropic mount (legacy fallback path).
             self.calls.append((name, kwargs))
+            if name == "anthropic.models.list":
+                raise FelixError("Felix returned HTTP 404 for anthropic.models.list.", status=404,
+                                 error_type="not_found_error", operation="anthropic.models.list")
             if name == "agents.get":
                 return {"id": "agent_felix", "model": "configured-model-x"}
             if name == "messages.count_tokens":
@@ -35,6 +39,8 @@ class ClaudeSetupTests(fixtures.StateCase):
                                  operation="messages.count_tokens")
             raise AssertionError("unexpected operation " + name)
 
+        self.fake_request = fake_request
+
         self.network = patch("claude_setup.Client.request", side_effect=fake_request)
         self.request = self.network.start()
         self.addCleanup(self.network.stop)
@@ -42,30 +48,86 @@ class ClaudeSetupTests(fixtures.StateCase):
     def settings_doc(self):
         return json.loads(self.settings.read_text())
 
+    def anthropic_request(self, name, **kwargs):
+        self.calls.append((name, kwargs))
+        if name == "anthropic.models.list":
+            return {"object": "list", "data": [{"id": "claude-felix", "type": "model"}], "has_more": False}
+        if name == "anthropic.count_tokens":
+            raise FelixError("Felix returned HTTP 400 for anthropic.count_tokens.",
+                             status=400, error_type="invalid_request_error",
+                             operation="anthropic.count_tokens")
+        raise AssertionError("unexpected operation " + name)
+
     def test_configure_writes_env_and_preserves_other_settings(self):
         self.settings.write_text(json.dumps({
             "model": "keep-me",
             "env": {"OTHER_SETTING": "keep", "ANTHROPIC_MODEL": "user-old-model"},
         }))
-        result = claude_setup.configure(self.store, "two")
+        with patch("claude_setup.Client.request", side_effect=self.anthropic_request):
+            result = claude_setup.configure(self.store, "two")
         env = self.settings_doc()["env"]
-        # Connection URL https://two.example/felix normalizes to .../felix/v1; Claude appends /v1/messages itself.
-        self.assertEqual(env["ANTHROPIC_BASE_URL"], "https://two.example/felix")
+        # Connection URL https://two.example/felix normalizes to .../felix/v1; the
+        # /anthropic mount goes after the mount root, and Claude appends /v1/messages.
+        self.assertEqual(env["ANTHROPIC_BASE_URL"], "https://two.example/felix/anthropic")
         self.assertEqual(env["ANTHROPIC_AUTH_TOKEN"], fixtures.TEST_KEY + "_two")
-        self.assertEqual(env["ANTHROPIC_MODEL"], "configured-model-x")
-        self.assertEqual(env["ANTHROPIC_SMALL_FAST_MODEL"], "configured-model-x")
+        self.assertEqual(env["ANTHROPIC_MODEL"], "claude-felix")
+        self.assertEqual(env["ANTHROPIC_SMALL_FAST_MODEL"], "claude-felix")
         self.assertEqual(env["OTHER_SETTING"], "keep")
         self.assertEqual(self.settings_doc()["model"], "keep-me")
-        self.assertEqual(result["model"], "configured-model-x")
+        self.assertEqual(result["model"], "claude-felix")
         self.assertTrue(result["active"])
+        self.assertIn("stable across server model changes", result["note"])
         self.assertNotIn(fixtures.TEST_KEY, json.dumps(result))
         self.assertNotIn(fixtures.TEST_KEY, (self.root / claude_setup.STATE_FILE).read_text())
         if os.name != "nt":
             self.assertEqual(stat.S_IMODE(self.settings.stat().st_mode), 0o600)
-        # Discovery first, then a no-work count_tokens probe carrying the configured model.
-        self.assertEqual([name for name, _ in self.calls], ["agents.get", "messages.count_tokens"])
+        # Model listing first, then a no-work count_tokens probe carrying the advertised ID.
+        self.assertEqual([name for name, _ in self.calls], ["anthropic.models.list", "anthropic.count_tokens"])
         probe = self.calls[1][1]["body"]
-        self.assertEqual(probe["model"], "configured-model-x")
+        self.assertEqual(probe["model"], "claude-felix")
+        status = claude_setup.status()
+        self.assertEqual(status["base_url"], "https://two.example/felix/anthropic")
+        self.assertEqual(status["model"], "claude-felix")
+        self.assertTrue(status["active"])
+
+    def test_legacy_fallback_when_server_has_no_anthropic_mount(self):
+        result = claude_setup.configure(self.store, "one")
+        env = self.settings_doc()["env"]
+        self.assertEqual(env["ANTHROPIC_BASE_URL"], "https://one.example")
+        self.assertEqual(env["ANTHROPIC_MODEL"], "configured-model-x")
+        self.assertEqual(env["ANTHROPIC_SMALL_FAST_MODEL"], "configured-model-x")
+        self.assertIn("older server has no /anthropic mount", result["note"])
+        self.assertEqual([name for name, _ in self.calls],
+                         ["anthropic.models.list", "agents.get", "messages.count_tokens"])
+
+    def test_models_listing_must_advertise_exactly_one_model(self):
+        self.settings.write_text("{}\n")
+        for data in ([], [{"id": "claude-felix"}, {"id": "other"}]):
+            def fake(name, **kwargs):
+                if name == "anthropic.models.list":
+                    return {"object": "list", "data": data}
+                raise AssertionError("unexpected operation " + name)
+            with patch("claude_setup.Client.request", side_effect=fake):
+                with self.assertRaises(FelixError) as caught:
+                    claude_setup.configure(self.store, "one")
+            self.assertIn("exactly one model", str(caught.exception))
+            self.assertEqual(self.settings.read_text(), "{}\n")
+            self.assertFalse((self.root / claude_setup.STATE_FILE).exists())
+
+    def test_rerun_migrates_legacy_install_and_revert_restores_originals(self):
+        original_env = {"ANTHROPIC_MODEL": "orig-model", "OTHER_SETTING": "keep"}
+        self.settings.write_text(json.dumps({"env": dict(original_env)}))
+        claude_setup.configure(self.store, "one")  # legacy-shaped install
+        self.assertEqual(self.settings_doc()["env"]["ANTHROPIC_MODEL"], "configured-model-x")
+        with patch("claude_setup.Client.request", side_effect=self.anthropic_request):
+            claude_setup.configure(self.store, "one")  # migrate to /anthropic values
+        env = self.settings_doc()["env"]
+        self.assertEqual(env["ANTHROPIC_BASE_URL"], "https://one.example/anthropic")
+        self.assertEqual(env["ANTHROPIC_MODEL"], "claude-felix")
+        result = claude_setup.revert(self.store, "one")
+        self.assertTrue(result["reverted"])
+        self.assertEqual(self.settings_doc().get("env", {}), original_env)
+        self.assertFalse(claude_setup.status()["configured"])
 
     def test_pre_messages_instance_is_refused_before_writing(self):
         original = '{"env": {"OTHER_SETTING": "keep"}}\n'
@@ -73,6 +135,9 @@ class ClaudeSetupTests(fixtures.StateCase):
 
         def legacy_request(name, **kwargs):
             self.calls.append((name, kwargs))
+            if name == "anthropic.models.list":
+                raise FelixError("Felix returned HTTP 404 for anthropic.models.list.", status=404,
+                                 error_type="not_found_error", operation="anthropic.models.list")
             if name == "agents.get":
                 return {"id": "agent_felix", "model": "configured-model-x"}
             raise FelixError("Felix returned HTTP 404 for messages.count_tokens.", status=404,
@@ -89,6 +154,9 @@ class ClaudeSetupTests(fixtures.StateCase):
         self.settings.write_text("{}\n")
 
         def gateway_request(name, **kwargs):
+            if name == "anthropic.models.list":
+                raise FelixError("Felix returned HTTP 404 for anthropic.models.list.", status=404,
+                                 error_type="not_found_error", operation="anthropic.models.list")
             if name == "agents.get":
                 return {"id": "agent_felix", "model": "configured-model-x"}
             raise FelixError("Felix returned HTTP 400 for messages.count_tokens.", status=400,
@@ -102,7 +170,7 @@ class ClaudeSetupTests(fixtures.StateCase):
 
     def test_probe_body_carries_no_count_tokens_foreign_fields(self):
         claude_setup.configure(self.store, "one")
-        probe = self.calls[1][1]["body"]
+        probe = next(kwargs["body"] for name, kwargs in self.calls if name == "messages.count_tokens")
         self.assertEqual(set(probe), {"model", "messages"})
 
     def test_switch_then_revert_restores_original_env(self):
@@ -160,12 +228,35 @@ class ClaudeSetupTests(fixtures.StateCase):
     def test_unified_connect_configures_claude_without_collecting_key_twice(self):
         payload = {"base_url": "https://one.example", "api_key": fixtures.TEST_KEY,
                    "model_name": "Felix", "client": "claude"}
-        with patch("unified_setup.Client.request", return_value={"id": "agent_felix", "model": "configured-model-x"}):
+        # unified_setup.Client and claude_setup.Client are the same class: dispatch by operation.
+        def dispatch(name, **_kwargs):
+            if name == "anthropic.models.list":
+                raise FelixError("Felix returned HTTP 404 for anthropic.models.list.", status=404,
+                                 error_type="not_found_error", operation="anthropic.models.list")
+            if name == "messages.count_tokens":
+                raise FelixError("Felix returned HTTP 400 for messages.count_tokens.", status=400,
+                                 error_type="invalid_request_error", operation="messages.count_tokens")
+            return {"id": "agent_felix", "model": "configured-model-x"}
+        with patch("unified_setup.Client.request", side_effect=dispatch):
             result = unified_setup.connect(self.store, "one", payload)
         self.assertEqual(result["client"], "claude")
         self.assertEqual(result["model"], "configured-model-x")
         self.assertNotIn(fixtures.TEST_KEY, json.dumps(result))
         self.assertEqual(self.settings_doc()["env"]["ANTHROPIC_AUTH_TOKEN"], fixtures.TEST_KEY)
+
+    def test_desktop_values_anthropic_and_legacy(self):
+        with patch("claude_setup.Client.request", side_effect=self.anthropic_request):
+            values = claude_setup.desktop_values(self.store.load("two"))
+        self.assertTrue(values["supported"])
+        self.assertEqual(values["anthropic_base_url"], "https://two.example/felix/anthropic")
+        self.assertEqual(values["model_id"], "claude-felix")
+        self.assertEqual(values["auth_scheme"], "Bearer")
+        self.assertNotIn(fixtures.TEST_KEY, json.dumps(values))
+        legacy = claude_setup.desktop_values(self.store.load("one"))  # default fake: legacy fallback
+        self.assertFalse(legacy["supported"])
+        self.assertEqual(legacy["legacy_base_url"], "https://one.example")
+        self.assertEqual(legacy["model_id"], "configured-model-x")
+        self.assertIn("0027fbb6", legacy["server_requirement"])
 
 
 if __name__ == "__main__":
