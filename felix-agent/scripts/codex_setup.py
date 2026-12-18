@@ -19,6 +19,13 @@ SETTINGS = ("model", "model_provider", "model_catalog_json", "forced_login_metho
 STATE_FILE = "felix-agent-codex.json"
 
 
+# Codex uses this as its client-side context budget/backstop above the
+# server compaction threshold; it is not a claim about the backend
+# model capacity (the public felix label hides the backend model).
+CONTEXT_WINDOW = 1000000
+EFFECTIVE_CONTEXT_WINDOW_PERCENT = 90
+
+
 def toml_module():
     try:
         import tomlkit
@@ -181,7 +188,7 @@ def catalog(name, model_name=None):
         "include_apps_usage_instructions": True, "default_reasoning_summary": "none",
         "support_verbosity": False, "default_verbosity": None, "apply_patch_tool_type": None,
         "truncation_policy": {"mode": "tokens", "limit": 10000},
-        "context_window": 256000, "effective_context_window_percent": 90,
+        "context_window": CONTEXT_WINDOW, "effective_context_window_percent": EFFECTIVE_CONTEXT_WINDOW_PERCENT,
         "experimental_supported_tools": [], "input_modalities": ["text", "image"],
         "supports_search_tool": True, "use_responses_lite": False,
         "node_repl_disabled": True, "tool_mode": "direct",
