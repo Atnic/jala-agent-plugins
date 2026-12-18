@@ -567,7 +567,7 @@ class SetupTests(StateCase):
         if token: headers["X-Setup-Token"] = server.setup_url.split("#session=", 1)[1]
         if origin: headers["Origin"] = base
         connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
-        connection.request("POST", "/api/setup", body=json.dumps({"base_url": "https://felix.example", "api_key": key}), headers=headers)
+        connection.request("POST", "/api/setup", body=json.dumps({"name": "test", "base_url": "https://felix.example", "api_key": key}), headers=headers)
         response = connection.getresponse()
         status, body = response.status, response.read()
         connection.close()
