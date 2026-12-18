@@ -175,8 +175,8 @@ def configure(connections, name):
             "restart_claude_code": True,
             "note": "Start a new Claude Code session after switching instances. Setup verified agent discovery "
                     "and the Messages route without running a model turn; small/fast calls use the same "
-                    "configured model, which Felix requires on every Messages request. Live Claude Code "
-                    "turns require Felix bbe8a9b2 (#618) or later, which folds Claude Code's system-role "
+                    "configured model, which the server requires on every Messages request. Live Claude Code "
+                    "turns require server bbe8a9b2 (#618) or later, which folds Claude Code's system-role "
                     "messages into the system channel; older instances reject them with 400."}
 
 
