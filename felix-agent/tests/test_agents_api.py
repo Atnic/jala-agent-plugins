@@ -259,11 +259,35 @@ class InferenceTransportTests(StateCase):
             "responses.get": ("GET", "/responses/{response_id}"),
             "responses.cancel": ("POST", "/responses/{response_id}/cancel"),
             "responses.delete": ("DELETE", "/responses/{response_id}"),
+            "anthropic.models.list": ("GET", "/models"),
+            "anthropic.messages.create": ("POST", "/messages"),
+            "anthropic.messages.create-stream": ("POST", "/messages"),
+            "anthropic.count_tokens": ("POST", "/messages/count_tokens"),
         }
         for name, (method, path) in expectations.items():
             with self.subTest(name=name):
                 self.assertIn(name, OPERATIONS)
                 self.assertEqual((OPERATIONS[name].method, OPERATIONS[name].path), (method, path))
+        for name in ("anthropic.models.list", "anthropic.messages.create",
+                     "anthropic.messages.create-stream", "anthropic.count_tokens"):
+            self.assertEqual(OPERATIONS[name].mount, "anthropic")
+
+    def test_anthropic_mount_resolves_against_connection_root(self):
+        received = []
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_args): pass
+            def do_GET(self):
+                received.append((self.path, self.headers.get("Authorization")))
+                payload = b'{"object":"list","data":[{"id":"claude-felix","type":"model"}]}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+        with serve(Handler) as server:
+            result = self.client(server).request("anthropic.models.list")
+        self.assertEqual(result["data"][0]["id"], "claude-felix")
+        self.assertEqual(received, [("/mounted/anthropic/v1/models", "Bearer " + TEST_KEY)])
 
     def test_messages_create_sends_bearer_body_and_returns_message(self):
         received = []
@@ -702,10 +726,9 @@ class UpstreamContractTests(StateCase):
         # Literal source routes plus the source-generated route families.
         patterns = set()
         route_files = [self.root / "src/server/agents-api" / name for name in ["routes.ts", "sessions.ts", "files.ts"]]
-        # Inference APIs share the catalog; their HTTP routes are plain literals.
+        # Inference APIs share the catalog; Responses routes are plain literals.
         # (The Responses WebSocket transport has no HTTP operation and stays out.)
-        route_files += [self.root / "src/server/messages-api/routes.ts",
-                        self.root / "src/server/responses-api/routes.ts"]
+        route_files += [self.root / "src/server/responses-api/routes.ts"]
         for route_file in route_files:
             text = route_file.read_text()
             for method, path in re.findall(r'method: "(GET|POST|DELETE)", pattern: "(/v1/[^"\n]+)"', text):
@@ -713,7 +736,16 @@ class UpstreamContractTests(StateCase):
         patterns.update({("GET", "/v1/agents/sessions/{}/" + kind) for kind in ["items", "turns"]})
         patterns.update({("GET", "/v1/agents/sessions/{}/subagents/{}" + suffix) for suffix in ["", "/items", "/turns", "/turns/{}", "/turns/{}/items"]})
         patterns.update({("GET", "/v1/agents/sessions/{}/artifacts/{}" + suffix) for suffix in ["", "/content"]})
-        catalog = {(op.method, re.sub(r"{\w+}", "{}", "/v1" + op.path)) for op in OPERATIONS.values()}
+        # Messages routes register over both prefixes programmatically; the
+        # catalog exposes both mounts plus the /anthropic models listing.
+        patterns.update({
+            ("POST", "/v1/messages"), ("POST", "/v1/messages/count_tokens"),
+            ("POST", "/anthropic/v1/messages"), ("POST", "/anthropic/v1/messages/count_tokens"),
+            ("GET", "/anthropic/v1/models"),
+        })
+        catalog = {(op.method, re.sub(r"{\w+}", "{}",
+                                       ("/anthropic/v1" if op.mount == "anthropic" else "/v1") + op.path))
+                   for op in OPERATIONS.values()}
         self.assertEqual(patterns, catalog)
 
     def test_real_messages_create_replay_continuation_and_count_tokens(self):
@@ -759,6 +791,22 @@ class UpstreamContractTests(StateCase):
         self.assertEqual(types[-1], "message_stop")
         self.assertIn("content_block_delta", types)
         self.assertTrue(result["stream_ended"])
+
+    def test_real_anthropic_mount_models_and_messages(self):
+        listing = self.client.request("anthropic.models.list")
+        self.assertEqual([m["id"] for m in listing["data"]], ["claude-felix"])
+        body = {"model": "claude-felix", "max_tokens": 64,
+                "messages": [{"role": "user", "content": "Say hello via anthropic"}]}
+        message = self.client.request("anthropic.messages.create", body=body)
+        self.assertEqual(message["type"], "message")
+        self.assertEqual(message["content"][0]["text"], "ok")
+        # The alias and configured model share one store: /v1 replay returns the same id.
+        replay = self.client.request("messages.create", body=body)
+        self.assertEqual(replay["id"], message["id"])
+        with self.assertRaises(FelixError) as caught:
+            self.client.request("anthropic.count_tokens", body={"model": "claude-felix", "messages": body["messages"]})
+        self.assertEqual(caught.exception.details["status"], 400)
+        self.assertEqual(caught.exception.details["error_type"], "invalid_request_error")
 
     def test_real_responses_create_stream_get_and_delete(self):
         response = self.client.request("responses.create", body={"input": "Say hello", "store": True})
