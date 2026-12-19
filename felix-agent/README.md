@@ -1,6 +1,6 @@
 # Felix Agent management and Agents API
 
-A skill and Python CLI plugin for Codex, Claude Code, and Claude Desktop to manage [Felix Agent](https://felix-agent.farid-inawan.dev/) and communicate with multiple named local or remote instances. `felix-agent-api` covers the supported Agents API (discovery, sessions, turns, events, files, environment file staging, published artifacts) plus the stateless Messages and Responses inference APIs. `felix-agent-opencode-setup` configures OpenCode and launches it with a saved credential. `felix-agent-codex-setup` selects a saved Felix connection as Codex's active model provider. `felix-agent-claude-setup` selects a saved Felix connection as Claude Code's Messages endpoint or Claude Desktop's Third-Party Inference profile. `felix-agent-setup` manages local installations with the [official Docker Compose starter](https://github.com/frdteknikelektro/felix-agent-starter), connections, and custom skills.
+A skill and Python CLI plugin for Codex, Claude Code, and Claude Desktop to manage [Felix Agent](https://felix-agent.farid-inawan.dev/) and communicate with multiple named local or remote instances. `felix-agent-api` covers the supported Agents API (discovery, sessions, turns, events, files, environment file staging, published artifacts) plus the stateless Messages and Responses inference APIs. `felix-agent-opencode-setup` configures OpenCode and launches it with a saved credential. `felix-agent-codex-setup` selects a saved Felix connection as Codex's active model provider. `felix-agent-claude-setup` selects a saved Felix connection as Claude Code's Messages endpoint or Claude Desktop's Third-Party Inference profile. `felix-agent-setup` manages the single plugin-owned local Felix deployment, connections, and custom skills.
 
 ## Add connections and set up clients
 
@@ -127,11 +127,44 @@ Desktop setup names the local profile and its model label from the agent name th
 
 ## Local installation management
 
-Requires Git, Docker Desktop or Engine with Compose v2, and Python 3 for backups. Browser setup is preferred; the user enters credentials in Felix's setup, not in chat. The setup console's one-time link is a secret and should remain in the user's terminal. Terminal setup is a fallback. Codex Full Access is recommended when required; Claude Code has different permission controls. The plugin does not change host permissions.
+Requires Docker Desktop or Engine with Compose v2 and network access to the public container registry; Python 3 is required for backups. Git is not required for local deployment. Browser setup is preferred; the user enters credentials in Felix's Setup, not in chat. The setup console's one-time link is a secret and should remain in the user's terminal. Terminal setup is a fallback. Codex Full Access is recommended when required; Claude Code has different permission controls. The plugin does not change host permissions.
 
-New installations use `~/felix-agent` on macOS/Linux and `%USERPROFILE%\felix-agent` on Windows. For existing installations elsewhere, the skill offers a migration plan and preserves the original until verified. Before an upgrade or migration it stops Felix and creates a verified archive of `.env` only in `~/.felix-agent-backups`, retaining the latest per installation. Archives contain secrets; on Windows the user must ensure inherited ACLs protect the backup directory. Workspace data is not backed up; the Felix starter recommends backing up the complete workspace before upgrades. Archive integrity does not prove a successful restore.
+The plugin manages **one** local Felix deployment at `~/felix-agent` on macOS/Linux or `%USERPROFILE%\felix-agent` on Windows, with its own `docker-compose.yml`, `.env`, `workspace/`, and non-secret `felix-agent-deployment.json` metadata. There are no local deployment names, profiles, or side-by-side installations. Multiple named `Felix connection` profiles remain available for communication with local and remote Felix instances.
 
-The API channel uses contact identities that do not confer Owner permissions. Owner-only operations use the Owner Console where supported. Agents API conversations can request work from Felix; they do not provide A2A or API-created subagents. Supported operations depend on the deployed Felix release and host tools.
+Prepare or adopt the local deployment with the plugin-owned Compose template. `local setup` resolves the newest stable Felix release by default and pins its verified multi-architecture digest; use `--version` or `--digest` for an explicit target, and `--accept-drift` only after reviewing a modified existing Compose file:
+
+```sh
+python3 felix-agent/scripts/manage.py local setup
+python3 felix-agent/scripts/manage.py local setup --version 0.9.0
+python3 felix-agent/scripts/manage.py local status
+```
+
+Fresh setup writes the deployment files and pulls the pinned image. Run Felix's Setup Console or terminal Setup with the prepared files, then start and health-check the deployment through the plugin:
+
+```sh
+cd ~/felix-agent
+env UID="$(id -u)" GID="$(id -g)" docker compose --profile setup run --rm --service-ports setup-ui
+# Or terminal Setup:
+env UID="$(id -u)" GID="$(id -g)" docker compose --profile setup run --rm setup
+# After Setup completes and saves .env:
+python3 <plugin-root>/scripts/manage.py local start
+```
+
+On Windows Docker Desktop omit the `env UID=... GID=...` prefix. Never bind the Setup Console to a public interface, and never read or print its authenticated link.
+
+Existing starter installations at the standard path can be adopted or upgraded in place while preserving `.env`, `workspace/`, ports, and recognized overrides. If their Compose file or mounts differ from the plugin template, the plugin reports the diff and refuses to replace the file without `--accept-drift`. A deployment elsewhere can be moved only with an explicit single-deployment migration:
+
+```sh
+python3 felix-agent/scripts/manage.py local upgrade
+python3 felix-agent/scripts/manage.py local upgrade --version 0.9.0
+python3 felix-agent/scripts/manage.py local backup
+python3 felix-agent/scripts/manage.py local rollback
+python3 felix-agent/scripts/manage.py local migrate --from /absolute/existing-installation
+```
+
+`local upgrade` records the previous deployment, writes a verified backup of `.env` and deployment metadata to `~/.felix-agent-backups`, replaces the single deployment in place, and verifies health and the running image digest. It restores the previous files automatically on failure and reports the backup for later rollback. Archives contain secrets; on Windows the user must ensure inherited ACLs protect the backup directory. Workspace data is not backed up or restored; back up the complete `workspace/` directory separately before upgrades or migrations.
+
+An explicit `FELIX_IMAGE` in the environment or `.env` remains supported and is reported in `local status` with whether it is pinned. The plugin never silently rewrites an Owner override; `local upgrade` refuses while one is present unless an explicit `--version` or `--digest` is supplied to replace it (or the environment variable is unset). Publishing a new Felix release does not require a separate starter repository update before the plugin resolves it. Release resolution uses published GitHub release evidence when available and public Docker Hub stable-release metadata as the fallback for the upstream private repository, verifying the registry manifest digest and both supported architectures.
 
 ## Icon
 
