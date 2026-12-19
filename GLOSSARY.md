@@ -82,6 +82,9 @@ A contact represented by an API-channel identity; it is distinct from the Felix 
 **Felix connection**:
 A named association with one Felix installation, used by this harness to communicate as an API Contact. Multiple connections can represent different installations or contacts.
 
+**Local Felix deployment**:
+The single plugin-owned Docker Compose installation of Felix at `~/felix-agent` on macOS/Linux or `%USERPROFILE%\felix-agent` on Windows, containing its workspace, `.env`, plugin-owned Compose template, and deployment metadata. The plugin manages at most one local Felix deployment; it is distinct from the multiple named Felix connections used for API communication.
+
 **Felix Agents API**:
 The Felix interface through which an API Contact discovers Felix, maintains conversations, and requests work under that contact's permissions.
 

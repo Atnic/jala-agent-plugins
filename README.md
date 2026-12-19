@@ -63,7 +63,7 @@ See [`crisp-jala/README.md`](crisp-jala/README.md) for setup and local installat
 
 ### `felix-agent`
 
-Set up and manage deployments and custom skills, communicate with named local/remote instances through the Agents, Messages, and Responses APIs, or select a saved connection as the Codex, OpenCode, Claude Code, or Claude Desktop provider. Provider setup prompts: “Setup Felix Codex”, “Setup Felix OpenCode”, “Setup Felix Claude”, “Setup Felix Claude Desktop”, bare “Setup Felix” (detected harness), and “Revert Setup Felix …” counterparts. Claude Code live turns require a server at `bbe8a9b2` (Messages system-role acceptance) or later. API and client setup use Python 3.9+, local browser forms, and the OS credential store; local deployment management also requires Git and Docker Compose v2. See [setup and API access](felix-agent/README.md).
+Set up and manage deployments and custom skills, communicate with named local/remote instances through the Agents, Messages, and Responses APIs, or select a saved connection as the Codex, OpenCode, Claude Code, or Claude Desktop provider. Provider setup prompts: “Setup Felix Codex”, “Setup Felix OpenCode”, “Setup Felix Claude”, “Setup Felix Claude Desktop”, bare “Setup Felix” (detected harness), and “Revert Setup Felix …” counterparts. Claude Code live turns require a server at `bbe8a9b2` (Messages system-role acceptance) or later. API and client setup use Python 3.9+, local browser forms, and the OS credential store; local deployment management also requires Docker Compose v2 and manages one plugin-owned, digest-pinned deployment. See [setup and API access](felix-agent/README.md).
 
 ### `figma-ui`
 
@@ -296,7 +296,7 @@ Complete the selected plugin's requirements:
 | `jala-app` | Python 3.9+, an OS credential store, and the JALA-hosted sign-in service. See [setup](jala-app/README.md). |
 | `app-store-connect` | Python 3.9+, `pip` and network access for the first runtime install, App Store Connect API access and a team or individual `.p8` key; individual transaction reads additionally require an In-App Purchase key with matching issuer and app identifiers, plus Keychain, Windows Credential Manager, or Linux Secret Service; see [setup](app-store-connect/README.md). |
 | `crisp-jala` | Python 3.9+, native OS secret store, and browser network inspection for login-session capture; see [setup](crisp-jala/README.md). |
-| `felix-agent` | API: Python 3.9+, browser setup, and native OS credential store. Local deployment: also Docker Compose v2 and Git. See [setup](felix-agent/README.md). |
+| `felix-agent` | API: Python 3.9+, browser setup, and native OS credential store. Local deployment: also Docker Compose v2; manages one plugin-owned deployment without Git. See [setup](felix-agent/README.md). |
 | `figma-ui` | Figma Desktop and the local bridge; see [setup](figma-ui/README.md). |
 | `gog` | Local `gog` CLI and Google account authorization; see [setup](gog/README.md). |
 | `google-play-console` | Python 3.9+, `pip` and network access for the first runtime install, a Google Cloud Desktop OAuth client JSON file or optional service-account JSON, Play Console API permissions, and Keychain, Windows Credential Manager, or Linux Secret Service; see [setup](google-play-console/README.md). |

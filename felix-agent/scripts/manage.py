@@ -97,6 +97,27 @@ def parser():
     sessions.add_argument("--idempotency-key", help="Stable message key; generated and saved if omitted")
     sessions.add_argument("--retry-uncertain", action="store_true", help="Explicitly retry the same uncertain keyed submission")
     sessions.add_argument("--wait-seconds", type=float, default=20, help="0–300 seconds; timeout keeps execution running")
+    local = commands.add_parser("local", help="Manage the one plugin-owned local Felix deployment")
+    local_actions = local.add_subparsers(dest="action", required=True)
+    for action, help_text in (
+        ("setup", "Prepare the local deployment and pull the Setup image"),
+        ("upgrade", "Verify, back up, replace, and health-check the local deployment"),
+    ):
+        command = local_actions.add_parser(action, help=help_text)
+        command.add_argument("--version", help="Explicit stable Felix version, such as 0.9.0")
+        command.add_argument("--digest", help="Explicit multi-architecture sha256 image digest")
+        command.add_argument("--accept-drift", action="store_true",
+                             help="Explicitly approve replacing a modified Compose file that differs from the template")
+    local_actions.add_parser("start", help="Start and health-check the prepared local deployment after Setup")
+    local_actions.add_parser("status", help="Inspect the single local deployment without revealing secrets")
+    local_actions.add_parser("backup", help="Create a verified backup of .env and deployment metadata")
+    local_actions.add_parser("rollback", help="Restore the latest backup and health-check the restored deployment")
+    migrate = local_actions.add_parser("migrate", help="Move one existing local Felix deployment to the standard path")
+    migrate.add_argument("--from", dest="source", required=True, help="Existing local Felix installation directory")
+    migrate.add_argument("--version", help="Optional explicit Felix version after migration")
+    migrate.add_argument("--digest", help="Optional explicit multi-architecture sha256 image digest")
+    migrate.add_argument("--accept-drift", action="store_true",
+                         help="Explicitly approve replacing a modified Compose file that differs from the template")
     return result
 
 
@@ -127,6 +148,25 @@ def _detected_client(requested="auto"):
 
 
 def run(args, connections, saved_connection=None):
+    if args.command == "local":
+        from local_deployment import LocalDeployment
+        deployment = LocalDeployment()
+        if args.action == "setup":
+            return deployment.setup(version=args.version, digest=args.digest, accept_drift=args.accept_drift)
+        if args.action == "start":
+            return deployment.start()
+        if args.action == "status":
+            return deployment.status()
+        if args.action == "backup":
+            return deployment.backup()
+        if args.action == "upgrade":
+            return deployment.upgrade(version=args.version, digest=args.digest, accept_drift=args.accept_drift)
+        if args.action == "rollback":
+            return deployment.rollback()
+        if args.action == "migrate":
+            return deployment.migrate(Path(args.source), version=args.version, digest=args.digest,
+                                      accept_drift=args.accept_drift)
+        raise FelixError("Unknown local action.")
     if args.command == "operations":
         return {name: {"method": op.method,
                        "path": ("/anthropic/v1" if op.mount == "anthropic" else "/v1") + op.path,
@@ -341,7 +381,7 @@ def main(argv=None):
             except FelixError:
                 detected_client = None
         codex_command = args.command in {"setup-client", "setup-codex", "codex-status", "revert-codex"} or detected_client == "codex"
-        local_command = args.command in {"operations", "setup-client", "codex-status", "setup-codex", "opencode-status", "setup-opencode", "install-env", "run-opencode", "revert-opencode", "setup-claude", "claude-status", "revert-claude", "setup-claude-desktop", "claude-desktop-status", "revert-claude-desktop", "setup-detected", "revert-detected"} or (args.command == "connections" and args.action in {"add", "list"})
+        local_command = args.command == "local" or args.command in {"operations", "setup-client", "codex-status", "setup-codex", "opencode-status", "setup-opencode", "install-env", "run-opencode", "revert-opencode", "setup-claude", "claude-status", "revert-claude", "setup-claude-desktop", "claude-desktop-status", "revert-claude-desktop", "setup-detected", "revert-detected"} or (args.command == "connections" and args.action in {"add", "list"})
         if not local_command and not args.connection:
             raise FelixError("Every connection operation requires an explicit --connection NAME before the command.")
         if args.connection and args.command != "setup-client":
@@ -350,7 +390,7 @@ def main(argv=None):
             raise FelixError("--reuse-saved-key requires an explicit --connection NAME.")
         # Reuse this plugin's isolated dependency runtime without changing host Python.
         python = state_dir() / "runtime" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-        if importlib.util.find_spec("keyring") is None or (codex_command and importlib.util.find_spec("tomlkit") is None):
+        if args.command != "local" and (importlib.util.find_spec("keyring") is None or (codex_command and importlib.util.find_spec("tomlkit") is None)):
             if args.command in {"setup-client", "setup-codex", "setup-opencode", "setup-claude", "setup-claude-desktop", "setup-detected"} or (args.command == "connections" and args.action in {"add", "setup"}):
                 python = credential_runtime()
             if python.exists() and Path(sys.prefix).resolve() != python.parent.parent.resolve():
